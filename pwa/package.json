@@ -11,7 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:strap": "node --test src/strap/strap.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -34,6 +34,7 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 | PWA                  | `pwa/`           | 3                 |
 | X2 TypeScript client | `pwa/lib_x2cli/` | 3                 |
 | X2 message codecs    | `pwa/gen/`       | 3                 |
+| strap emulator       | `pwa/src/strap/` | 2, 14             |
 | userproc             | `proc/<name>/`   | 7                 |
 | account service      | `accounts/`      | 3, 9              |
 | deployment           | `deploy/`        | 11                |
@@ -44,6 +45,13 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
   location hash: `#/trainer` (`src/pages/trainer.tsx`) or `#/sensor`
   (`src/pages/sensor.tsx`); `src/x2.ts` runs the one X2 `Client` of the app,
   which dials the gateway at `/.well-known/x2` of the page's origin.
+- `pwa/src/strap/`: the strap interface in the terms of Web Bluetooth
+  (`strap.ts`), the parser of Heart Rate Measurement and Battery Level into
+  records (`parse.ts`), the emulated Polar H10 (`emu.ts`), and the beat
+  sources it plays: a recording or a generated workout (`beats.ts`).  The
+  sensor page and the gym simulator share the parser; the live strap of step 1
+  replaces only the transport.  The modules import with `.ts` extensions so
+  node runs them with no build.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk.
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
@@ -61,6 +69,9 @@ Build the PWA in `pwa/`:
 ```
 cd pwa && pnpm install && pnpm build && pnpm typecheck
 ```
+
+`pnpm test:strap` in `pwa/` checks the strap emulator and the parser under
+`node --test`.
 
 `pnpm dev` in `pwa/` serves the PWA at http://127.0.0.1:5190 (`X2HEART_PORT`)
 and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`, or the
