@@ -26,21 +26,26 @@ Run every command from the top directory.
 
 ### Where each part lives
 <a href="#where-each-part-lives"></a>
-NOTE: today the repository holds `README.md`, `AGENTS.md` and `docs/` alone;
-the other directories come with stage 1 (docs/design.md, section 13).
+NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
+`pwa/`; the other directories come with stage 1 (docs/design.md, section 13).
 
 | part                 | directory        | design.md section |
 | -------------------- | ---------------- | ----------------- |
 | PWA                  | `pwa/`           | 3                 |
 | X2 TypeScript client | `pwa/lib_x2cli/` | 3                 |
+| X2 message codecs    | `pwa/gen/`       | 3                 |
 | userproc             | `proc/<name>/`   | 7                 |
 | account service      | `accounts/`      | 3, 9              |
 | deployment           | `deploy/`        | 11                |
 | test                 | `test/`          | 14                |
 
 - `pwa/`: TypeScript, React, Vite and pnpm; its layout follows
-  `/home/ykarakul/x2/ts/samp_synth`.
+  `/home/ykarakul/x2/ts/samp_synth`.  `src/app.tsx` picks the page from the
+  location hash: `#/trainer` (`src/pages/trainer.tsx`) or `#/sensor`
+  (`src/pages/sensor.tsx`); `src/x2.ts` runs the one X2 `Client` of the app,
+  which dials the gateway at `/.well-known/x2` of the page's origin.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk.
+- `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
   `summary`, `trimp`, `hrv`, `irregular`.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
@@ -51,11 +56,16 @@ the other directories come with stage 1 (docs/design.md, section 13).
 
 ### Building
 <a href="#building"></a>
-Build the PWA in `pwa/` (once it exists):
+Build the PWA in `pwa/`:
 
 ```
 cd pwa && pnpm install && pnpm build && pnpm typecheck
 ```
+
+`pnpm dev` in `pwa/` serves the PWA at http://127.0.0.1:5190 (`X2HEART_PORT`)
+and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`, or the
+first http gateway that `bin/x2cfg -p` prints in the x2 checkout (`X2ROOT`,
+default `../../x2` from `pwa/`) for the instance `X2INITDIR` names.
 
 TODO: decide how to build the C++ userprocs against x2sdk.
 
@@ -84,6 +94,7 @@ commit message:
 | copy             | source                   |
 | ---------------- | ------------------------ |
 | `pwa/lib_x2cli/` | `ts/lib_x2cli` of x2sdk  |
+| `pwa/gen/`       | `ts/gen` of x2sdk        |
 
 ### Documentation
 <a href="#documentation"></a>

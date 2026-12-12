@@ -1,0 +1,52 @@
+// The app shell: a bar with the pages and the state of the X2 link, and the
+// page the location hash names: #/trainer, the trainer screen, or #/sensor,
+// the sensor page.  An unknown hash shows the trainer screen.
+import { useEffect, useState } from 'react'
+import { SensorPage } from './pages/sensor'
+import { TrainerPage } from './pages/trainer'
+import { useX2, type LinkState } from './x2'
+
+const PAGES = [
+  { hash: '#/trainer', title: 'Тренер', page: TrainerPage },
+  { hash: '#/sensor', title: 'Датчик', page: SensorPage },
+]
+
+const LINK_TEXT: Record<LinkState, string> = {
+  dialing: 'X2: подключение',
+  live: 'X2: на связи',
+  offline: 'X2: нет связи',
+  ended: 'X2: отключено',
+}
+
+function useHash(): string {
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const onHash = () => setHash(location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  return hash
+}
+
+export function App() {
+  const hash = useHash()
+  const { client, link } = useX2()
+  const cur = PAGES.find((p) => p.hash === hash) ?? PAGES[0]
+  const Page = cur.page
+  return (
+    <>
+      <nav className="bar">
+        <span className="brand">x2heart</span>
+        {PAGES.map((p) => (
+          <a key={p.hash} href={p.hash} className={p === cur ? 'cur' : undefined}>
+            {p.title}
+          </a>
+        ))}
+        <span className={`link ${link}`}>{LINK_TEXT[link]}</span>
+      </nav>
+      <main>
+        <Page client={client} />
+      </main>
+    </>
+  )
+}
