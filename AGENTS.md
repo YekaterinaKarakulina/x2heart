@@ -29,18 +29,20 @@ Run every command from the top directory.
 NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 `pwa/`; the other directories come with stage 1 (docs/design.md, section 13).
 
-| part                 | directory        | design.md section |
-| -------------------- | ---------------- | ----------------- |
-| PWA                  | `pwa/`           | 3                 |
-| X2 TypeScript client | `pwa/lib_x2cli/` | 3                 |
-| X2 message codecs    | `pwa/gen/`       | 3                 |
-| strap emulator       | `pwa/src/strap/` | 2, 14             |
-| stream writer        | `pwa/src/`       | 6                 |
-| gym simulator        | `pwa/sim/`       | 14                |
-| userproc             | `proc/<name>/`   | 7                 |
-| account service      | `accounts/`      | 3, 9              |
-| deployment           | `deploy/`        | 11                |
-| test                 | `test/`          | 14                |
+| part                 | directory          | design.md section |
+| -------------------- | ------------------ | ----------------- |
+| PWA                  | `pwa/`             | 3                 |
+| X2 TypeScript client | `pwa/lib_x2cli/`   | 3                 |
+| X2 message codecs    | `pwa/gen/`         | 3                 |
+| strap emulator       | `pwa/src/strap/`   | 2, 14             |
+| stream writer        | `pwa/src/`         | 6                 |
+| gym simulator        | `pwa/sim/`         | 14                |
+| trainer screen       | `pwa/src/trainer/` | 7, 10             |
+| PWA checks           | `pwa/check/`       | 14                |
+| userproc             | `proc/<name>/`     | 7                 |
+| account service      | `accounts/`        | 3, 9              |
+| deployment           | `deploy/`          | 11                |
+| test                 | `test/`            | 14                |
 
 - `pwa/`: TypeScript, React, Vite and pnpm; its layout follows
   `/home/ykarakul/x2/ts/samp_synth`.  `src/app.tsx` picks the page from the
@@ -62,8 +64,16 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 - `pwa/sim/`: the gym simulator (`gym.ts`), one X2 client and one emulated
   strap per member, with the drops of the strap link and of the X2 connection;
   `check.ts` is `pnpm sim:check`; `fakegw.ts` is a gateway in the process that
-  holds streams in memory, for a run with no cluster.  It runs under tsx,
+  holds streams in memory, for a run with no cluster, and `fakews.ts` serves it
+  on a WebSocket port the browser's client dials.  It runs under tsx,
   since `lib_x2cli` imports without `.ts` extensions.
+- `pwa/src/trainer/`: the trainer screen's model: `floor.ts` follows
+  `/club/<c>/floor` and the streams of each member on the floor, `tile.ts`
+  computes the percent of the max heart rate, the zone, the alert and the
+  sensor state of a tile, and `settings.ts` holds the screen's settings and
+  their defaults.  `src/pages/trainer.tsx` draws the tiles.
+- `pwa/check/`: checks that drive the PWA in headless Chrome through
+  playwright-core; `trainer.ts` is `pnpm check:trainer`.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk.
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
@@ -91,7 +101,15 @@ cd pwa && pnpm install && pnpm build && pnpm typecheck
 40 members for 3 minutes with strap and X2 drops, and checks that every stream
 holds each record once, in order; `--fake` runs it on the gateway in the
 process, where no cluster starts.  Recordings for `--rr` go in `pwa/sim/rr/`,
-which git ignores.
+which git ignores.  `pnpm sim --fake --serve <port>` serves the fake gateway
+on `127.0.0.1:<port>` for `X2HEART_GW`, so `pnpm dev` shows the gym with no
+cluster.
+
+`pnpm check:trainer` in `pwa/` starts a local cluster (or takes `--initdir`,
+`--gw` or `--fake`), the dev server on port 5191 and the gym, opens
+`#/trainer` in `/usr/bin/google-chrome` headless, and checks the tiles: one
+per member, a member who leaves, no skin contact, a silent strap, an alert
+above a limit, and each zone.
 
 `pnpm dev` in `pwa/` serves the PWA at http://127.0.0.1:5190 (`X2HEART_PORT`)
 and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`, or the

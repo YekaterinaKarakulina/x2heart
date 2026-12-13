@@ -1,6 +1,7 @@
 // The app shell: a bar with the pages and the state of the X2 link, and the
 // page the location hash names: #/trainer, the trainer screen, or #/sensor,
-// the sensor page.  An unknown hash shows the trainer screen.
+// the sensor page, each with options after a ? (#/trainer?club=sever).  An
+// unknown hash shows the trainer screen.
 import { useEffect, useState } from 'react'
 import { SensorPage } from './pages/sensor'
 import { TrainerPage } from './pages/trainer'
@@ -31,7 +32,7 @@ function useHash(): string {
 export function App() {
   const hash = useHash()
   const { client, link } = useX2()
-  const cur = PAGES.find((p) => p.hash === hash) ?? PAGES[0]
+  const cur = PAGES.find((p) => p.hash === hash.split('?')[0]) ?? PAGES[0]
   const Page = cur.page
   return (
     <>

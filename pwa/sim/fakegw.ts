@@ -7,10 +7,14 @@
 //   stream itself, and each lane open gets a lane of its own;
 // - a Seqmsg at the writer's eof lands, one below it drops as a duplicate, and
 //   one past it gets a Future_seqno ack;
-// - a sync answers the writer's eof, and a fetch answers the records of a range.
+// - a sync answers the writer's eof, and a fetch answers the records of a range;
+//   a fetch whose range ends past the eof follows the tail: each record that
+//   lands later goes out to it, until the client aborts it;
+// - a heartbeat gets a heartbeat back.
 // Each connection takes the frames the client sends after a latency, and
 // drop() loses the frames still in flight with the connection, as a network
-// does.  The gateway admits every token.  It is a test double: what X2
+// does.  The gateway admits every token.  accept() takes a connection a
+// transport made, as the WebSocket listener of fakews.ts does for a browser.  It is a test double: what X2
 // promises about a write in append mode comes from x2 txt/x2/idempotency.md,
 // and the simulator's check against a cluster checks the same function.
 import * as algo from '../gen/algo_gen'
@@ -18,7 +22,11 @@ import * as ams from '../gen/ams_gen'
 import * as x2 from '../gen/x2_gen'
 import type { Conn, ConnSink, Dialer } from '../lib_x2cli/client'
 
-type FakeStream = { num: number; records: Uint8Array[]; lanes: Map<number, number> }
+// A fetch that follows a stream's tail: the connection it goes out on and the
+// fetch's request id.
+type Follow = { conn: FakeConn; rid: bigint }
+
+type FakeStream = { num: number; records: Uint8Array[]; lanes: Map<number, number>; follows: Follow[] }
 
 function Enc<T>(enc: (view: DataView, offset: number, msg: T) => number, msg: T, cap = 4096): Uint8Array {
   const buf = new Uint8Array(cap)
@@ -62,6 +70,12 @@ export class FakeGw {
     }
   }
 
+  // Take a connection a transport made, which reports to SINK; the
+  // connection is up already.
+  accept(sink: ConnSink): Conn {
+    return new FakeConn(this, sink)
+  }
+
   // The record frames of stream PATH.
   records(path: string): Uint8Array[] {
     return this.streams.get(path)?.records ?? []
@@ -71,7 +85,7 @@ export class FakeGw {
     if (dir) {
       this.dirs.add(path)
     } else if (!this.streams.has(path)) {
-      const s: FakeStream = { num: this.byNum.length + 1, records: [], lanes: new Map() }
+      const s: FakeStream = { num: this.byNum.length + 1, records: [], lanes: new Map(), follows: [] }
       this.byNum.push(s)
       this.streams.set(path, s)
     }
@@ -83,6 +97,24 @@ export class FakeGw {
 
   lane(): number {
     return this.nlane++
+  }
+
+  // Land PAYLOAD at the end of stream S, and send it to each fetch that
+  // follows S.
+  append(s: FakeStream, payload: Uint8Array): void {
+    s.records.push(payload)
+    const i = s.records.length - 1
+    for (const f of s.follows) {
+      f.conn.record(s, i)
+    }
+  }
+
+  // Stop the fetches that follow a stream on CONN, those of request RID
+  // alone when given.
+  unfollow(conn: FakeConn, rid?: bigint): void {
+    for (const s of this.byNum) {
+      s.follows = s.follows.filter((f) => f.conn !== conn || (rid !== undefined && f.rid !== rid))
+    }
   }
 }
 
@@ -100,6 +132,13 @@ class FakeConn implements Conn {
   close(): void {
     this.alive = false
     this.Lose()
+  }
+
+  // Send record I of stream S.
+  record(s: FakeStream, i: number): void {
+    const ts = new algo.UnTime(BigInt(i))
+    const rec = new x2.Txnmsg(Sid(s.num), BigInt(i), BigInt(i), BigInt(i), 1, 1, ts, ts, 1, s.records[i])
+    this.Out(Enc(x2.Txnmsg_Encode, rec, 128 + s.records[i].length))
   }
 
   // Lose the connection and the frames in flight; false when it was down.
@@ -127,6 +166,7 @@ class FakeConn implements Conn {
   }
 
   private Lose(): void {
+    this.gw.unfollow(this)
     for (const t of this.inflight) {
       clearTimeout(t)
     }
@@ -186,7 +226,7 @@ class FakeConn implements Conn {
         if (s) {
           const eof = BigInt(lane === 1 ? s.records.length : (s.lanes.get(lane) ?? 0))
           if (m.seq === eof) {
-            s.records.push(m.payload.slice())
+            gw.append(s, m.payload.slice())
             if (lane !== 1) {
               s.lanes.set(lane, Number(eof) + 1)
             }
@@ -210,13 +250,16 @@ class FakeConn implements Conn {
         const m = x2.UGFetchMsg_Decode(view, 0)
         const s = gw.stream(m.stream_id.stream)
         const recs = s?.records ?? []
-        const end = Math.min(recs.length, Number(BigInt.asUintN(64, m.end_seq) > BigInt(recs.length) ? BigInt(recs.length) : m.end_seq))
+        const want = BigInt.asUintN(64, m.end_seq)
+        const end = Math.min(recs.length, Number(want > BigInt(recs.length) ? BigInt(recs.length) : want))
         for (let i = Number(m.beg_seq); i < end; i++) {
-          const ts = new algo.UnTime(BigInt(i))
-          const rec = new x2.Txnmsg(Sid(s!.num), BigInt(i), BigInt(i), BigInt(i), 1, 1, ts, ts, 1, recs[i])
-          this.Out(Enc(x2.Txnmsg_Encode, rec, 128 + recs[i].length))
+          this.record(s!, i)
         }
-        this.End(m.request_id)
+        if (s && want > BigInt(recs.length)) {
+          s.follows.push({ conn: this, rid: m.request_id.value })
+        } else {
+          this.End(m.request_id)
+        }
         break
       }
       case T.UGCloseStreamMsg: {
@@ -226,6 +269,7 @@ class FakeConn implements Conn {
       }
       case T.UGEndRequestMsg: {
         const m = x2.UGEndRequestMsg_Decode(view, 0)
+        gw.unfollow(this, m.request_id.value)
         this.End(m.request_id, 1, m.text)
         break
       }
@@ -240,6 +284,9 @@ class FakeConn implements Conn {
         this.End(m.request_id)
         break
       }
+      case T.HbMsg:
+        this.Out(Enc(x2.HbMsg_Encode, new x2.HbMsg(), 16))
+        break
       default:
         break
     }

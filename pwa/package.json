@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test:strap": "node --test src/strap/strap.test.ts",
     "sim": "tsx sim/main.ts",
-    "sim:check": "tsx sim/check.ts"
+    "sim:check": "tsx sim/check.ts",
+    "check:trainer": "tsx check/trainer.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -24,9 +25,12 @@
     "@types/node": "^25.9.13",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^5.2.0",
+    "playwright-core": "^1.66.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "ws": "^8.23.2"
   }
 }

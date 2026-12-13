@@ -7,11 +7,16 @@
 import { MakeLink } from './cluster.ts'
 import { ParseOpts, USAGE } from './args.ts'
 import { RunGym } from './gym.ts'
+import { ServeFake } from './fakews.ts'
 
 const { gym, target, values } = ParseOpts(process.argv.slice(2), {})
 if (values.help || target === null) {
   console.log(`usage: pnpm sim [options]\n${USAGE}`)
   process.exit(values.help ? 0 : 1)
+}
+if ('fake' in target && values.serve !== undefined) {
+  const { port } = await ServeFake(target.fake, Number(values.serve))
+  console.log(`sim.serve  gw:127.0.0.1:${port}`)
 }
 const runs = await RunGym({ ...gym, link: () => MakeLink(target), log: (l) => console.log(l) })
 const failed = runs.filter((r) => r.error)

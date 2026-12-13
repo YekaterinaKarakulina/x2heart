@@ -18,9 +18,12 @@ export const USAGE = `options:
   --strap-drops <n>     per member and hour: the strap goes out of reach for 2-20 s
   --x2-drops <n>        per member and hour: the member's X2 connection drops
   --rr <file>           a file of RR intervals in ms, one per line; repeat to play several in turn
-  --over <user>         the member's heart rate climbs past its cap after a minute; repeatable
+  --over <user>         the member's heart rate climbs past its cap within about a minute; repeatable
   --nocontact <user@s>  the member's skin contact goes at second s of the run; repeatable
-  --stop <user@s>       the member's strap stops at second s of the run; repeatable`
+  --stop <user@s>       the member's strap stops at second s of the run; repeatable
+  --leave <user@s>      the member ends the workout and leaves the floor at second s; repeatable
+  --serve <port>        with --fake, serve the fake gateway to WebSocket clients on 127.0.0.1:<port>,
+                        where the dev server's relay reaches it (X2HEART_GW=127.0.0.1:<port>)`
 
 // The options of a run: the gym's, the target, and the rest by name.
 export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = true): { gym: Omit<GymOpts, 'link' | 'log'>; target: Target | null; values: Record<string, unknown> } {
@@ -44,6 +47,8 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       over: { type: 'string', multiple: true },
       nocontact: { type: 'string', multiple: true },
       stop: { type: 'string', multiple: true },
+      leave: { type: 'string', multiple: true },
+      serve: { type: 'string' },
       keep: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -68,6 +73,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
     over: (values.over as string[] | undefined) ?? d.over,
     nocontact: at(values.nocontact),
     stop: at(values.stop),
+    leave: at(values.leave),
   }
   let target: Target | null = null
   if (values.fake) {

@@ -38,3 +38,67 @@ body {
 main {
   padding: 1rem;
 }
+
+.floor-head {
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.warn {
+  color: #f44;
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+
+.tile {
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.4rem;
+  border: 3px solid transparent;
+  background: #333;
+}
+
+.tile .name {
+  font-weight: 600;
+}
+
+.tile .bpm {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.tile .unit {
+  font-size: 0.8rem;
+  font-weight: 400;
+  margin-left: 0.3rem;
+}
+
+.tile .pct,
+.tile .limit,
+.tile .sensor {
+  font-size: 0.85rem;
+}
+
+.tile.zone0 { background: #3a3a3a; }
+.tile.zone1 { background: #4a5560; }
+.tile.zone2 { background: #1f5f9f; }
+.tile.zone3 { background: #2e7d32; }
+.tile.zone4 { background: #b26a00; }
+.tile.zone5 { background: #b71c1c; }
+
+.tile.alert {
+  border-color: #fff;
+  animation: blink 1s step-start infinite;
+}
+
+.tile.off {
+  opacity: 0.55;
+}
+
+@keyframes blink {
+  50% { border-color: #f44; }
+}

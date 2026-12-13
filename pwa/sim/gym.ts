@@ -38,9 +38,10 @@ export type GymOpts = {
   strapDropsPerHour: number // per member: the strap goes out of reach
   x2DropsPerHour: number // per member: the X2 connection drops
   rr: string[] // files of RR intervals in ms, one per line, played in turn; none: the generator
-  over: string[] // members whose heart rate climbs past their limit after a minute
+  over: string[] // members whose heart rate climbs past their limit within about a minute
   nocontact: [string, number][] // a member and the second of the run its skin contact goes
   stop: [string, number][] // a member and the second of the run its strap stops for good
+  leave: [string, number][] // a member and the second of the run it ends its workout and leaves the floor
   link: (user: string) => Link // makes the X2 link of a member
   log: (line: string) => void
 }
@@ -58,6 +59,7 @@ export const GYM_DEFAULTS: Omit<GymOpts, 'link' | 'log'> = {
   over: [],
   nocontact: [],
   stop: [],
+  leave: [],
 }
 
 // The limits record of a member (docs/design.md, section 5).
@@ -145,7 +147,8 @@ class Member {
     const cap = capped ? Math.round(restBpm + (maxBpm - restBpm) * 0.75) : null
     let profile = RandomWorkout(o.seed * 1000 + i)
     if (over) {
-      profile = [{ sec: 60, from: 0.3, to: 1 }, { sec: 3600, from: 1, to: 1 }]
+      // the load ramps to max in 20 s, and the heart rate follows it with its lag
+      profile = [{ sec: 20, from: 0.3, to: 1 }, { sec: 3600, from: 1, to: 1 }]
     } else if (cap !== null) {
       // a capped member's workout keeps the heart rate 5 below the cap
       const top = Math.max(...profile.map((g) => Math.max(g.from, g.to)))
@@ -251,6 +254,11 @@ class Member {
             this.Halt()
           }),
         )
+      }
+    }
+    for (const [user, sec] of this.o.leave) {
+      if (user === this.run.user) {
+        this.timers.push(realClock.after(t0 + sec * 1000 - Date.now(), () => this.end()))
       }
     }
   }
