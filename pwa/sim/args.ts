@@ -1,0 +1,81 @@
+// The options pnpm sim and pnpm sim:check share: where X2 is and how the gym
+// runs.
+import { parseArgs } from 'node:util'
+import { FakeGw } from './fakegw.ts'
+import { InstanceTarget, type Target } from './cluster.ts'
+import { GYM_DEFAULTS, type GymOpts } from './gym.ts'
+
+export const USAGE = `options:
+  --initdir <dir>       write to the instance in <dir> as root (pnpm sim: default $X2INITDIR)
+  --gw <host:port>      write to this gateway; --token <id.secret> logs in, --env <cluster> checks it
+  --fake                write to the fake gateway in this process (fakegw.ts)
+  --n <members>         members on the floor (${GYM_DEFAULTS.n})
+  --sec <s>             length of the run; 0 runs until every workout ends
+  --spread <s>          members start at random within this many seconds (${GYM_DEFAULTS.spreadSec})
+  --club <c>            the club: /club/<c>/floor (${GYM_DEFAULTS.club})
+  --home <dir>          members' homes go under it: <dir>/gym01/heart (${GYM_DEFAULTS.home})
+  --seed <n>            the seed of every random choice (${GYM_DEFAULTS.seed})
+  --strap-drops <n>     per member and hour: the strap goes out of reach for 2-20 s
+  --x2-drops <n>        per member and hour: the member's X2 connection drops
+  --rr <file>           a file of RR intervals in ms, one per line; repeat to play several in turn
+  --over <user>         the member's heart rate climbs past its cap after a minute; repeatable
+  --nocontact <user@s>  the member's skin contact goes at second s of the run; repeatable
+  --stop <user@s>       the member's strap stops at second s of the run; repeatable`
+
+// The options of a run: the gym's, the target, and the rest by name.
+export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = true): { gym: Omit<GymOpts, 'link' | 'log'>; target: Target | null; values: Record<string, unknown> } {
+  const { values } = parseArgs({
+    args: argv,
+    options: {
+      initdir: { type: 'string' },
+      gw: { type: 'string' },
+      token: { type: 'string' },
+      env: { type: 'string' },
+      fake: { type: 'boolean' },
+      n: { type: 'string' },
+      sec: { type: 'string' },
+      spread: { type: 'string' },
+      club: { type: 'string' },
+      home: { type: 'string' },
+      seed: { type: 'string' },
+      'strap-drops': { type: 'string' },
+      'x2-drops': { type: 'string' },
+      rr: { type: 'string', multiple: true },
+      over: { type: 'string', multiple: true },
+      nocontact: { type: 'string', multiple: true },
+      stop: { type: 'string', multiple: true },
+      keep: { type: 'boolean' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  })
+  const d = { ...GYM_DEFAULTS, ...defaults }
+  const num = (v: unknown, dflt: number) => (v === undefined ? dflt : Number(v))
+  const at = (xs: unknown): [string, number][] =>
+    ((xs as string[] | undefined) ?? []).map((x) => {
+      const [u, s] = x.split('@')
+      return [u, Number(s ?? 0)]
+    })
+  const gym = {
+    n: num(values.n, d.n),
+    sec: num(values.sec, d.sec),
+    spreadSec: num(values.spread, d.spreadSec),
+    club: (values.club as string | undefined) ?? d.club,
+    home: (values.home as string | undefined) ?? d.home,
+    seed: num(values.seed, d.seed),
+    strapDropsPerHour: num(values['strap-drops'], d.strapDropsPerHour),
+    x2DropsPerHour: num(values['x2-drops'], d.x2DropsPerHour),
+    rr: (values.rr as string[] | undefined) ?? d.rr,
+    over: (values.over as string[] | undefined) ?? d.over,
+    nocontact: at(values.nocontact),
+    stop: at(values.stop),
+  }
+  let target: Target | null = null
+  if (values.fake) {
+    target = { fake: new FakeGw() }
+  } else if (values.gw) {
+    target = { gw: values.gw as string, token: values.token as string | undefined, env: values.env as string | undefined }
+  } else if (values.initdir || (useEnv && process.env.X2INITDIR)) {
+    target = InstanceTarget((values.initdir as string | undefined) ?? process.env.X2INITDIR!)
+  }
+  return { gym, target, values }
+}

@@ -35,6 +35,8 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 | X2 TypeScript client | `pwa/lib_x2cli/` | 3                 |
 | X2 message codecs    | `pwa/gen/`       | 3                 |
 | strap emulator       | `pwa/src/strap/` | 2, 14             |
+| stream writer        | `pwa/src/`       | 6                 |
+| gym simulator        | `pwa/sim/`       | 14                |
 | userproc             | `proc/<name>/`   | 7                 |
 | account service      | `accounts/`      | 3, 9              |
 | deployment           | `deploy/`        | 11                |
@@ -52,6 +54,16 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
   sensor page and the gym simulator share the parser; the live strap of step 1
   replaces only the transport.  The modules import with `.ts` extensions so
   node runs them with no build.
+- `pwa/src/x2log.ts` and `pwa/src/feed.ts`: the writer the sensor page and
+  the gym simulator share.  `AppendLog` holds the records of one stream in an
+  outbox until a sync or a reopen shows the stream holds them, and sends again
+  from the eof after a reopen; `MemberFeed` turns the parser's records into
+  the `hr`, `sensor` and `session` records.
+- `pwa/sim/`: the gym simulator (`gym.ts`), one X2 client and one emulated
+  strap per member, with the drops of the strap link and of the X2 connection;
+  `check.ts` is `pnpm sim:check`; `fakegw.ts` is a gateway in the process that
+  holds streams in memory, for a run with no cluster.  It runs under tsx,
+  since `lib_x2cli` imports without `.ts` extensions.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk.
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
@@ -59,8 +71,7 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
 - `deploy/`: docker compose, nginx with the PWA static files, TLS.
-- `test/`: the gym simulator, which plays 30-50 emulated straps into the
-  members' streams with forced link drops, and the checks on them.
+- `test/`: the replay checks of the userprocs.
 
 ### Building
 <a href="#building"></a>
@@ -72,6 +83,15 @@ cd pwa && pnpm install && pnpm build && pnpm typecheck
 
 `pnpm test:strap` in `pwa/` checks the strap emulator and the parser under
 `node --test`.
+
+`pnpm sim` in `pwa/` plays 40 members into the instance `X2INITDIR` names
+(`--initdir`, or `--gw host:port --token <t>`) until every workout ends;
+`--help` lists the options.  `pnpm sim:check` starts a local cluster with
+`bin/x2sup -temp -daemon` of `X2ROOT` (default `../../x2` from `pwa/`), plays
+40 members for 3 minutes with strap and X2 drops, and checks that every stream
+holds each record once, in order; `--fake` runs it on the gateway in the
+process, where no cluster starts.  Recordings for `--rr` go in `pwa/sim/rr/`,
+which git ignores.
 
 `pnpm dev` in `pwa/` serves the PWA at http://127.0.0.1:5190 (`X2HEART_PORT`)
 and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`, or the

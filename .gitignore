@@ -1,2 +1,4 @@
 # the pnpm store, which pnpm puts at the top of a checkout on another file system than the home directory
 .pnpm-store/
+# recordings of RR intervals that pnpm sim --rr plays; they stay out of git
+pwa/sim/rr/
