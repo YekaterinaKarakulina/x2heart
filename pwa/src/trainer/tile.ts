@@ -17,7 +17,7 @@ export type MemberView = {
   contact: boolean | null
   battery: number | null
   hrMax: number | null // from limits
-  cap: number | null // the limit a doctor or a test set: "не выше 140"
+  cap: number | null // the limit a doctor or a test set: "cap 140"
   age: number | null // from profile, for the estimate of the max heart rate
   zonePct: number[] | null // the member's own zone bounds, from profile
 }

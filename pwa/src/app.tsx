@@ -8,15 +8,15 @@ import { TrainerPage } from './pages/trainer'
 import { useX2, type LinkState } from './x2'
 
 const PAGES = [
-  { hash: '#/trainer', title: 'Тренер', page: TrainerPage },
-  { hash: '#/sensor', title: 'Датчик', page: SensorPage },
+  { hash: '#/trainer', title: 'Trainer', page: TrainerPage },
+  { hash: '#/sensor', title: 'Sensor', page: SensorPage },
 ]
 
 const LINK_TEXT: Record<LinkState, string> = {
-  dialing: 'X2: подключение',
-  live: 'X2: на связи',
-  offline: 'X2: нет связи',
-  ended: 'X2: отключено',
+  dialing: 'X2: connecting',
+  live: 'X2: online',
+  offline: 'X2: offline',
+  ended: 'X2: disconnected',
 }
 
 function useHash(): string {

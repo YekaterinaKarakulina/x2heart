@@ -169,7 +169,7 @@ class Member {
       hr_max: maxBpm,
       hr_cap: cap,
       rules: capped ? ['no_intervals'] : [],
-      text: capped ? `не выше ${cap}, без интервалов` : '',
+      text: capped ? `cap ${cap}, no intervals` : '',
     }
     this.run = {
       user,

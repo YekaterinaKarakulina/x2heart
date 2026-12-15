@@ -169,14 +169,14 @@ try {
   })
   Check(fewest < gym.n, `members who joined added tiles with no reload: from ${fewest} tiles`)
   await Until(page, `${LEAVE}'s tile goes when ${LEAVE} leaves the floor`, end, (s) => !tile(s, LEAVE) && s.length === gym.n - 1)
-  await Until(page, `${NOCONTACT} shows no skin contact`, end, (s) => tile(s, NOCONTACT)?.state === 'no-contact' && /нет контакта/.test(tile(s, NOCONTACT)!.text))
-  await Until(page, `${STOP} turns silent`, end, (s) => tile(s, STOP)?.state === 'silent' && /нет данных/.test(tile(s, STOP)!.text))
-  const snap = await Until(page, `${OVER} shows an alert above its limit`, end, (s) => tile(s, OVER)?.alert === 'over_cap' && /выше предела/.test(tile(s, OVER)!.text))
+  await Until(page, `${NOCONTACT} shows no skin contact`, end, (s) => tile(s, NOCONTACT)?.state === 'no-contact' && /no skin contact/.test(tile(s, NOCONTACT)!.text))
+  await Until(page, `${STOP} turns silent`, end, (s) => tile(s, STOP)?.state === 'silent' && /no data/.test(tile(s, STOP)!.text))
+  const snap = await Until(page, `${OVER} shows an alert above its limit`, end, (s) => tile(s, OVER)?.alert === 'over_cap' && /above cap/.test(tile(s, OVER)!.text))
   if (own.shot) {
     await page.screenshot({ path: own.shot })
   }
   const text = await page.innerText('main')
-  Check(!/диагноз|болезн|разрешен|запрещен|можно|нельзя/i.test(text), 'no text on the screen names a diagnosis or says which loads are allowed')
+  Check(!/diagnos|disease|allowed|forbidden|safe to/i.test(text), 'no text on the screen names a diagnosis or says which loads are allowed')
 
   const runs: MemberRun[] = await gymDone
   const byUser = new Map(runs.map((r) => [r.user, r]))

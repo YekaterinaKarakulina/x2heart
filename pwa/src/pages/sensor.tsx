@@ -4,5 +4,5 @@
 import type { Client } from '../../lib_x2cli/client'
 
 export function SensorPage(_props: { client: Client | null }) {
-  return <h1>Датчик</h1>
+  return <h1>Sensor</h1>
 }

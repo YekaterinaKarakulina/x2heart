@@ -15,10 +15,10 @@ import { TileOf, type Tile } from '../trainer/tile.ts'
 const DRAW_MS = 500
 
 const STATE_TEXT: Record<Tile['state'], string> = {
-  live: 'датчик на связи',
-  'link-down': 'датчик не на связи',
-  'no-contact': 'нет контакта с кожей',
-  silent: 'нет данных',
+  live: 'strap connected',
+  'link-down': 'strap out of range',
+  'no-contact': 'no skin contact',
+  silent: 'no data',
 }
 
 function TileView({ t }: { t: Tile }) {
@@ -37,22 +37,22 @@ function TileView({ t }: { t: Tile }) {
       <div className="name">{t.user}</div>
       <div className="bpm">
         {t.bpm && t.state !== 'silent' ? t.bpm : '—'}
-        <span className="unit">уд/мин</span>
+        <span className="unit">bpm</span>
       </div>
       <div className="pct">
-        {t.pct !== null && t.state !== 'silent' ? `${t.pct}% макс.` : ''}
-        {t.zone !== null && t.state !== 'silent' ? ` · зона ${t.zone}` : ''}
+        {t.pct !== null && t.state !== 'silent' ? `${t.pct}% of max` : ''}
+        {t.zone !== null && t.state !== 'silent' ? ` · zone ${t.zone}` : ''}
       </div>
       <div className="limit">
-        {t.hrMaxSrc === 'estimate' ? `макс. ≈${t.hrMax} (оценка)` : t.hrMax !== null ? `макс. ${t.hrMax}` : 'максимум не задан'}
-        {t.cap !== null ? ` · предел ${t.cap}` : ''}
+        {t.hrMaxSrc === 'estimate' ? `max ≈${t.hrMax} (estimate)` : t.hrMax !== null ? `max ${t.hrMax}` : 'no max set'}
+        {t.cap !== null ? ` · cap ${t.cap}` : ''}
       </div>
-      {t.alert === 'over_cap' && <div className="warn">выше предела {t.cap}</div>}
-      {t.alert === 'over_max' && <div className="warn">выше максимума {t.hrMax}</div>}
+      {t.alert === 'over_cap' && <div className="warn">above cap {t.cap}</div>}
+      {t.alert === 'over_max' && <div className="warn">above max {t.hrMax}</div>}
       <div className="sensor">
         {STATE_TEXT[t.state]}
-        {t.state === 'silent' && t.silentSec >= 0 ? ` ${t.silentSec} с` : ''}
-        {t.batteryLow ? ` · заряд ${t.battery}%` : ''}
+        {t.state === 'silent' && t.silentSec >= 0 ? ` ${t.silentSec} s` : ''}
+        {t.batteryLow ? ` · low battery ${t.battery}%` : ''}
       </div>
     </div>
   )
@@ -80,9 +80,9 @@ export function TrainerPage({ client }: { client: Client | null }) {
   return (
     <>
       <h1 className="floor-head">
-        Зал {settings.club}: {tiles.length} на полу
-        {alerts > 0 && <span className="warn"> · предупреждений: {alerts}</span>}
-        {floor?.status.state === 'failed' && <span className="warn"> · поток зала не читается: {floor.status.why}</span>}
+        Gym {settings.club}: {tiles.length} on the floor
+        {alerts > 0 && <span className="warn"> · alerts: {alerts}</span>}
+        {floor?.status.state === 'failed' && <span className="warn"> · cannot read the floor stream: {floor.status.why}</span>}
       </h1>
       <div className="tiles">
         {tiles.map((t) => (
