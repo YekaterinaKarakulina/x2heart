@@ -74,8 +74,8 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
   their defaults.  `src/pages/trainer.tsx` draws the tiles.
 - `pwa/check/`: checks that drive the PWA in headless Chrome through
   playwright-core; `trainer.ts` is `pnpm check:trainer`.
-- `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk.
-- `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk that `lib_x2cli` imports.
+- `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk 0.2.1 (`pwa/X2SDK_VERSION`).
+- `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk 0.2.1 that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
   `summary`, `trimp`, `hrv`, `irregular`.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
@@ -95,7 +95,7 @@ cd pwa && pnpm install && pnpm build && pnpm typecheck
 `node --test`.
 
 `pnpm sim` in `pwa/` plays 40 members into the instance `X2INITDIR` names
-(`--initdir`, or `--gw host:port --token <t>`) until every workout ends;
+(`--initdir`, or `--gw <host:port|url> --token <t>`) until every workout ends;
 `--help` lists the options.  `pnpm sim:check` starts a local cluster with
 `bin/x2sup -temp -daemon` of `X2ROOT` (default `../../x2` from `pwa/`), plays
 40 members for 3 minutes with strap and X2 drops, and checks that every stream
@@ -111,9 +111,30 @@ cluster.
 per member, a member who leaves, no skin contact, a silent strap, an alert
 above a limit, and each zone.
 
+The demo X2 runs both checks with no local cluster: the x2sdk 0.2.1 instance
+of x2-tix on the human's Hetzner server, environment `dev1`, whose root token
+the shell keeps in `/tmp/x2heart-hetzner.token`, out of git:
+
+```
+cd pwa
+DEMO="--gw wss://2-29-187-39.sslip.io/.well-known/x2 --token $(cat /tmp/x2heart-hetzner.token) --env dev1"
+pnpm sim:check $DEMO --n 5 --sec 30
+pnpm check:trainer $DEMO
+```
+
+WARNING: the checks write `/club/sim/floor` and the members' homes under
+`/home` into the instance the live x2-tix uses, and the streams stay there
+across runs and restarts.  pnpm echoes the command line, token included, so
+keep that output out of logs and commits.
+
+TODO: check whether a local cluster of the x2 checkout (4c412a8f80, an X2
+newer than 0.2.1) accepts the 0.2.1 client; until then a local cluster may
+refuse its login.
+
 `pnpm dev` in `pwa/` serves the PWA at http://127.0.0.1:5190 (`X2HEART_PORT`)
-and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`, or the
-first http gateway that `bin/x2cfg -p` prints in the x2 checkout (`X2ROOT`,
+and relays `/.well-known/x2` to the X2 gateway: `X2HEART_GW=host:port`
+or a `ws://`, `wss://`, `http://` or `https://` URL (`wss://` relays to
+`https://`), or the first http gateway that `bin/x2cfg -p` prints in the x2 checkout (`X2ROOT`,
 default `../../x2` from `pwa/`) for the instance `X2INITDIR` names.
 
 TODO: decide how to build the C++ userprocs against x2sdk.
@@ -137,13 +158,18 @@ TODO: decide how to build the C++ userprocs against x2sdk.
 ### Copies
 <a href="#copies"></a>
 These files are copies, and the next copy overwrites a change made here, so
-edit the source in x2sdk, copy it again, and name the source commit in the
-commit message:
+edit the source in x2sdk, copy it again, and name the source image or commit
+in the commit message:
 
-| copy             | source                   |
-| ---------------- | ------------------------ |
-| `pwa/lib_x2cli/` | `ts/lib_x2cli` of x2sdk  |
-| `pwa/gen/`       | `ts/gen` of x2sdk        |
+| copy             | source                        |
+| ---------------- | ----------------------------- |
+| `pwa/lib_x2cli/` | `ts/lib_x2cli` of x2sdk 0.2.1 |
+| `pwa/gen/`       | `ts/gen` of x2sdk 0.2.1       |
+
+`pwa/X2SDK_VERSION` names the image, its digest and the protocol: the image
+`ghcr.io/algox2/x2sdk:0.2.1` that the demo X2 runs.  The X2 server checks the
+client's revision at login: the 0.2.1 server refuses the newer client of x2
+bc1fd08311 with Bad_signature, so the copy follows the server the PWA dials.
 
 ### Documentation
 <a href="#documentation"></a>

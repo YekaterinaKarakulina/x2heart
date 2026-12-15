@@ -30,7 +30,6 @@ export enum ProctypeEnum {
    ams_sendtest = 5,
    atf_spdk = 26,
    ext = 22,
-   lsttool = 28,
    samp_meng = 23,
    user = 21,
    x2bench = 24,
@@ -53,7 +52,6 @@ export const ProctypeEnumName: Record<number, string> = {
    [5]: "ams_sendtest",
    [26]: "atf_spdk",
    [22]: "ext",
-   [28]: "lsttool",
    [23]: "samp_meng",
    [21]: "user",
    [24]: "x2bench",
@@ -135,6 +133,10 @@ export enum MsgHeader_type_Enum {
    ams_SampRpcAcctMsg = 2023,
    ams_SampRpcReplyMsg = 2022,
    ams_SampRpcReqMsg = 2021,
+   ams_SampTixReplyMsg = 2042,
+   ams_SampTixReqMsg = 2041,
+   ams_SampTixResetMsg = 2044,
+   ams_SampTixSeatMsg = 2043,
    ams_SampVodChatMsg = 2031,
    ams_SampVodClearMsg = 2036,
    ams_SampVodClipMsg = 2030,
@@ -187,8 +189,6 @@ export enum MsgHeader_type_Enum {
    x2_IndexMsg = 748,
    x2_Indexrec = 750,
    x2_JsonMsg = 667,
-   x2_KafkaBatchMsg = 3306,
-   x2_KafkaMarkerMsg = 3307,
    x2_Key = 640,
    x2_KeyedMsg = 639,
    x2_MetricBlockMsg = 3130,
@@ -245,14 +245,12 @@ export enum MsgHeader_type_Enum {
    x2_UGConnectMsg = 559,
    x2_UGCreateStreamMsg = 603,
    x2_UGCutMsg = 743,
-   x2_UGDefMetricMsg = 3140,
    x2_UGEndRequestMsg = 723,
    x2_UGFetchMsg = 554,
    x2_UGFetchSuspendMsg = 555,
    x2_UGFlushMetricMsg = 3129,
    x2_UGFollowKeyMsg = 3303,
    x2_UGOpenStreamMsg = 551,
-   x2_UGPubMetricMsg = 3141,
    x2_UGPubMsg = 552,
    x2_UGPubcreditMsg = 3121,
    x2_UGQueryIndexRecMsg = 3003,
@@ -265,113 +263,9 @@ export enum MsgHeader_type_Enum {
    x2_UGSubscribeMetricIdMsg = 760,
    x2_UGSubscribeMetricRegxMsg = 556,
    x2_UGSyncMsg = 701,
-   x2_UGUndefMetricMsg = 3139,
    x2_UGWatchMsg = 762,
    x2_UndefMetricMsg = 3102,
    x2_UpdateMetricMsg = 650,
-   x2srv_CmdMsg = 644,
-   x2srv_CmdatMsg = 741,
-   x2srv_CmdoutMsg = 645,
-   x2srv_CutMapMsg = 3115,
-   x2srv_CutMapReqMsg = 3114,
-   x2srv_CutMsg = 740,
-   x2srv_CutcompMsg = 3135,
-   x2srv_CutcompReqMsg = 3134,
-   x2srv_CutlinkMsg = 766,
-   x2srv_CutreqMsg = 3257,
-   x2srv_DataMsg = 616,
-   x2srv_DedupHitMsg = 3252,
-   x2srv_DevAttachMsg = 3259,
-   x2srv_DevGrantMsg = 3258,
-   x2srv_DevSeg = 3249,
-   x2srv_DevSegMsg = 3251,
-   x2srv_DevSegReqMsg = 3250,
-   x2srv_DevStore = 3248,
-   x2srv_DevSuper = 3246,
-   x2srv_DevTable = 3247,
-   x2srv_DevVolMsg = 3245,
-   x2srv_DevVolReqMsg = 3244,
-   x2srv_DgMsg = 734,
-   x2srv_ElectMsg = 604,
-   x2srv_EndRequestMsg = 721,
-   x2srv_FetchMsg = 617,
-   x2srv_FlushMetricMsg = 3128,
-   x2srv_FragMsg = 745,
-   x2srv_GrantAskMsg = 771,
-   x2srv_GrantMsg = 736,
-   x2srv_HelloMsg = 737,
-   x2srv_JsForwardMsg = 3263,
-   x2srv_LaneAskMsg = 3304,
-   x2srv_LaneGrantMsg = 3305,
-   x2srv_LaneMarkMsg = 724,
-   x2srv_LstCopy = 725,
-   x2srv_LstDevMsg = 3260,
-   x2srv_LstFrame = 731,
-   x2srv_LstHeader = 719,
-   x2srv_LstNoop = 718,
-   x2srv_LstOpenMsg = 1203,
-   x2srv_LstPaceMsg = 1207,
-   x2srv_LstPin = 1107,
-   x2srv_LstPromise = 1106,
-   x2srv_LstRawrec = 1200,
-   x2srv_LstReadMsg = 1210,
-   x2srv_LstResvMsg = 1201,
-   x2srv_LstSeglistMsg = 1212,
-   x2srv_LstSettle = 1105,
-   x2srv_LstStoreCloseMsg = 1213,
-   x2srv_LstStoreFindMsg = 1208,
-   x2srv_LstStoreOpenMsg = 1205,
-   x2srv_LstSyncMsg = 1202,
-   x2srv_LstUnlinkMsg = 1204,
-   x2srv_LstVolMsg = 1206,
-   x2srv_LstWriteMsg = 1209,
-   x2srv_Lstrec = 716,
-   x2srv_LststatMsg = 717,
-   x2srv_MemberHbMsg = 601,
-   x2srv_MemberInterestMsg = 664,
-   x2srv_NatsInboxMsg = 3117,
-   x2srv_NatsInterestMsg = 3120,
-   x2srv_NatsLivenessMsg = 3112,
-   x2srv_NatsQueueMsg = 3110,
-   x2srv_NatsTransitEchoMsg = 3138,
-   x2srv_NatsTransitMsg = 3111,
-   x2srv_NodeRexecMsg = 733,
-   x2srv_OnAppendMsg = 615,
-   x2srv_PartEofMsg = 730,
-   x2srv_PartEofReqMsg = 729,
-   x2srv_PartFloorMsg = 3255,
-   x2srv_PartFloorProposeMsg = 3256,
-   x2srv_PartStateMsg = 3262,
-   x2srv_PartitionLeaderMsg = 712,
-   x2srv_PreemptMsg = 3136,
-   x2srv_ProcEofMsg = 703,
-   x2srv_ProcKillMsg = 704,
-   x2srv_ProcReadMsg = 702,
-   x2srv_ProcStartMsg = 700,
-   x2srv_ProcStatusMsg = 705,
-   x2srv_QueryIndexRecMsg = 3002,
-   x2srv_QueryKeyMsg = 611,
-   x2srv_QueryPartMsg = 3261,
-   x2srv_QueryRangeMsg = 3126,
-   x2srv_QueryStreamMsg = 3253,
-   x2srv_QueryTimeMsg = 3123,
-   x2srv_ReadCancelMsg = 3119,
-   x2srv_RemDirRecurseMsg = 633,
-   x2srv_SnfsampleMsg = 3127,
-   x2srv_StartupMsg = 710,
-   x2srv_StreamCloseMsg = 3132,
-   x2srv_StreamHoldMsg = 772,
-   x2srv_StreamOpenMsg = 3131,
-   x2srv_StreamReclaimMsg = 3137,
-   x2srv_StreamStatMsg = 739,
-   x2srv_StreamStatReqMsg = 738,
-   x2srv_StreamStateMsg = 3254,
-   x2srv_SubscribeMetricCreditMsg = 759,
-   x2srv_SubscribeMetricIdMsg = 761,
-   x2srv_SubscribeMetricRateMsg = 764,
-   x2srv_SubscribeMetricRegxMsg = 756,
-   x2srv_SyscmdSnapMsg = 3133,
-   x2srv_X2nodeStateMsg = 646,
 }
 
 export const MsgHeader_type_EnumName: Record<number, string> = {
@@ -411,6 +305,10 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [2023]: "ams.SampRpcAcctMsg",
    [2022]: "ams.SampRpcReplyMsg",
    [2021]: "ams.SampRpcReqMsg",
+   [2042]: "ams.SampTixReplyMsg",
+   [2041]: "ams.SampTixReqMsg",
+   [2044]: "ams.SampTixResetMsg",
+   [2043]: "ams.SampTixSeatMsg",
    [2031]: "ams.SampVodChatMsg",
    [2036]: "ams.SampVodClearMsg",
    [2030]: "ams.SampVodClipMsg",
@@ -463,8 +361,6 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [748]: "x2.IndexMsg",
    [750]: "x2.Indexrec",
    [667]: "x2.JsonMsg",
-   [3306]: "x2.KafkaBatchMsg",
-   [3307]: "x2.KafkaMarkerMsg",
    [640]: "x2.Key",
    [639]: "x2.KeyedMsg",
    [3130]: "x2.MetricBlockMsg",
@@ -521,14 +417,12 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [559]: "x2.UGConnectMsg",
    [603]: "x2.UGCreateStreamMsg",
    [743]: "x2.UGCutMsg",
-   [3140]: "x2.UGDefMetricMsg",
    [723]: "x2.UGEndRequestMsg",
    [554]: "x2.UGFetchMsg",
    [555]: "x2.UGFetchSuspendMsg",
    [3129]: "x2.UGFlushMetricMsg",
    [3303]: "x2.UGFollowKeyMsg",
    [551]: "x2.UGOpenStreamMsg",
-   [3141]: "x2.UGPubMetricMsg",
    [552]: "x2.UGPubMsg",
    [3121]: "x2.UGPubcreditMsg",
    [3003]: "x2.UGQueryIndexRecMsg",
@@ -541,113 +435,9 @@ export const MsgHeader_type_EnumName: Record<number, string> = {
    [760]: "x2.UGSubscribeMetricIdMsg",
    [556]: "x2.UGSubscribeMetricRegxMsg",
    [701]: "x2.UGSyncMsg",
-   [3139]: "x2.UGUndefMetricMsg",
    [762]: "x2.UGWatchMsg",
    [3102]: "x2.UndefMetricMsg",
    [650]: "x2.UpdateMetricMsg",
-   [644]: "x2srv.CmdMsg",
-   [741]: "x2srv.CmdatMsg",
-   [645]: "x2srv.CmdoutMsg",
-   [3115]: "x2srv.CutMapMsg",
-   [3114]: "x2srv.CutMapReqMsg",
-   [740]: "x2srv.CutMsg",
-   [3135]: "x2srv.CutcompMsg",
-   [3134]: "x2srv.CutcompReqMsg",
-   [766]: "x2srv.CutlinkMsg",
-   [3257]: "x2srv.CutreqMsg",
-   [616]: "x2srv.DataMsg",
-   [3252]: "x2srv.DedupHitMsg",
-   [3259]: "x2srv.DevAttachMsg",
-   [3258]: "x2srv.DevGrantMsg",
-   [3249]: "x2srv.DevSeg",
-   [3251]: "x2srv.DevSegMsg",
-   [3250]: "x2srv.DevSegReqMsg",
-   [3248]: "x2srv.DevStore",
-   [3246]: "x2srv.DevSuper",
-   [3247]: "x2srv.DevTable",
-   [3245]: "x2srv.DevVolMsg",
-   [3244]: "x2srv.DevVolReqMsg",
-   [734]: "x2srv.DgMsg",
-   [604]: "x2srv.ElectMsg",
-   [721]: "x2srv.EndRequestMsg",
-   [617]: "x2srv.FetchMsg",
-   [3128]: "x2srv.FlushMetricMsg",
-   [745]: "x2srv.FragMsg",
-   [771]: "x2srv.GrantAskMsg",
-   [736]: "x2srv.GrantMsg",
-   [737]: "x2srv.HelloMsg",
-   [3263]: "x2srv.JsForwardMsg",
-   [3304]: "x2srv.LaneAskMsg",
-   [3305]: "x2srv.LaneGrantMsg",
-   [724]: "x2srv.LaneMarkMsg",
-   [725]: "x2srv.LstCopy",
-   [3260]: "x2srv.LstDevMsg",
-   [731]: "x2srv.LstFrame",
-   [719]: "x2srv.LstHeader",
-   [718]: "x2srv.LstNoop",
-   [1203]: "x2srv.LstOpenMsg",
-   [1207]: "x2srv.LstPaceMsg",
-   [1107]: "x2srv.LstPin",
-   [1106]: "x2srv.LstPromise",
-   [1200]: "x2srv.LstRawrec",
-   [1210]: "x2srv.LstReadMsg",
-   [1201]: "x2srv.LstResvMsg",
-   [1212]: "x2srv.LstSeglistMsg",
-   [1105]: "x2srv.LstSettle",
-   [1213]: "x2srv.LstStoreCloseMsg",
-   [1208]: "x2srv.LstStoreFindMsg",
-   [1205]: "x2srv.LstStoreOpenMsg",
-   [1202]: "x2srv.LstSyncMsg",
-   [1204]: "x2srv.LstUnlinkMsg",
-   [1206]: "x2srv.LstVolMsg",
-   [1209]: "x2srv.LstWriteMsg",
-   [716]: "x2srv.Lstrec",
-   [717]: "x2srv.LststatMsg",
-   [601]: "x2srv.MemberHbMsg",
-   [664]: "x2srv.MemberInterestMsg",
-   [3117]: "x2srv.NatsInboxMsg",
-   [3120]: "x2srv.NatsInterestMsg",
-   [3112]: "x2srv.NatsLivenessMsg",
-   [3110]: "x2srv.NatsQueueMsg",
-   [3138]: "x2srv.NatsTransitEchoMsg",
-   [3111]: "x2srv.NatsTransitMsg",
-   [733]: "x2srv.NodeRexecMsg",
-   [615]: "x2srv.OnAppendMsg",
-   [730]: "x2srv.PartEofMsg",
-   [729]: "x2srv.PartEofReqMsg",
-   [3255]: "x2srv.PartFloorMsg",
-   [3256]: "x2srv.PartFloorProposeMsg",
-   [3262]: "x2srv.PartStateMsg",
-   [712]: "x2srv.PartitionLeaderMsg",
-   [3136]: "x2srv.PreemptMsg",
-   [703]: "x2srv.ProcEofMsg",
-   [704]: "x2srv.ProcKillMsg",
-   [702]: "x2srv.ProcReadMsg",
-   [700]: "x2srv.ProcStartMsg",
-   [705]: "x2srv.ProcStatusMsg",
-   [3002]: "x2srv.QueryIndexRecMsg",
-   [611]: "x2srv.QueryKeyMsg",
-   [3261]: "x2srv.QueryPartMsg",
-   [3126]: "x2srv.QueryRangeMsg",
-   [3253]: "x2srv.QueryStreamMsg",
-   [3123]: "x2srv.QueryTimeMsg",
-   [3119]: "x2srv.ReadCancelMsg",
-   [633]: "x2srv.RemDirRecurseMsg",
-   [3127]: "x2srv.SnfsampleMsg",
-   [710]: "x2srv.StartupMsg",
-   [3132]: "x2srv.StreamCloseMsg",
-   [772]: "x2srv.StreamHoldMsg",
-   [3131]: "x2srv.StreamOpenMsg",
-   [3137]: "x2srv.StreamReclaimMsg",
-   [739]: "x2srv.StreamStatMsg",
-   [738]: "x2srv.StreamStatReqMsg",
-   [3254]: "x2srv.StreamStateMsg",
-   [759]: "x2srv.SubscribeMetricCreditMsg",
-   [761]: "x2srv.SubscribeMetricIdMsg",
-   [764]: "x2srv.SubscribeMetricRateMsg",
-   [756]: "x2srv.SubscribeMetricRegxMsg",
-   [3133]: "x2srv.SyscmdSnapMsg",
-   [646]: "x2srv.X2nodeStateMsg",
 };
 let _g_text_decoder = new TextDecoder('utf-8');
 let _g_text_encoder = new TextEncoder;
@@ -666,6 +456,10 @@ export enum ams_Msgtype {
     SampMengOrderTradeMsg = 2009,
     SampRpcReplyMsg = 2022,
     SampRpcReqMsg = 2021,
+    SampTixReplyMsg = 2042,
+    SampTixReqMsg = 2041,
+    SampTixResetMsg = 2044,
+    SampTixSeatMsg = 2043,
 }
 
 export function ams_MsgPrint(type: number, view: DataView, offset: number): {name: string, text: string} | null {
@@ -683,6 +477,10 @@ export function ams_MsgPrint(type: number, view: DataView, offset: number): {nam
     case 2009: return {name: "SampMengOrderTradeMsg", text: SampMengOrderTradeMsg_Print(SampMengOrderTradeMsg_Decode(view, offset))};
     case 2022: return {name: "SampRpcReplyMsg", text: SampRpcReplyMsg_Print(SampRpcReplyMsg_Decode(view, offset))};
     case 2021: return {name: "SampRpcReqMsg", text: SampRpcReqMsg_Print(SampRpcReqMsg_Decode(view, offset))};
+    case 2042: return {name: "SampTixReplyMsg", text: SampTixReplyMsg_Print(SampTixReplyMsg_Decode(view, offset))};
+    case 2041: return {name: "SampTixReqMsg", text: SampTixReqMsg_Print(SampTixReqMsg_Decode(view, offset))};
+    case 2044: return {name: "SampTixResetMsg", text: SampTixResetMsg_Print(SampTixResetMsg_Decode(view, offset))};
+    case 2043: return {name: "SampTixSeatMsg", text: SampTixSeatMsg_Print(SampTixSeatMsg_Decode(view, offset))};
     default: return null;
     }
 }
@@ -941,9 +739,6 @@ export function SampAggClickMsg_Decode(view: DataView, offset: number): SampAggC
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.time = UnTime_Decode(view,offset+8);
-    if (length < 16 || length > view.byteLength - offset || !(0 <= length - 16)) {
-        throw new RangeError("SampAggClickMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
     return parent;
 }
@@ -994,9 +789,6 @@ export function SampAggLateMsg_Decode(view: DataView, offset: number): SampAggLa
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.time = UnTime_Decode(view,offset+8);
-    if (length < 16 || length > view.byteLength - offset || !(0 <= length - 16)) {
-        throw new RangeError("SampAggLateMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
     return parent;
 }
@@ -1055,9 +847,6 @@ export function SampAggWindowMsg_Decode(view: DataView, offset: number): SampAgg
     parent.start = UnTime_Decode(view,offset+8);
     parent.end = UnTime_Decode(view,offset+16);
     parent.count = view.getBigUint64(offset+24,true);
-    if (length < 32 || length > view.byteLength - offset || !(0 <= length - 32)) {
-        throw new RangeError("SampAggWindowMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.page = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32,length-32));
     return parent;
 }
@@ -1582,9 +1371,6 @@ export function SampRpcReplyMsg_Decode(view: DataView, offset: number): SampRpcR
     parent.amount = view.getBigInt64(offset+20,true);
     parent.ok = view.getUint8(offset+28) !== 0;
     parent.balance = view.getBigInt64(offset+29,true);
-    if (length < 37 || length > view.byteLength - offset || !(0 <= length - 37)) {
-        throw new RangeError("SampRpcReplyMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+37,length-37));
     return parent;
 }
@@ -1647,9 +1433,6 @@ export function SampRpcReqMsg_Decode(view: DataView, offset: number): SampRpcReq
     parent.nonce = view.getBigUint64(offset+8,true);
     parent.acct = view.getUint32(offset+16,true);
     parent.amount = view.getBigInt64(offset+20,true);
-    if (length < 28 || length > view.byteLength - offset || !(0 <= length - 28)) {
-        throw new RangeError("SampRpcReqMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+28,length-28));
     return parent;
 }
@@ -1667,4 +1450,224 @@ export interface SampRpcReqMsgJson {
     acct: number; // Account the call is on
     amount: bigint; // Positive deposits, negative withdraws, 0 asks the balance
     client: string; // Name of the client making the call
+}
+
+export class SampTixReplyMsg {
+    nonce: bigint; // Nonce of the request this reply answers
+    want: number; // Seat the request asked for; 0 is the best free seat
+    seat: number; // Seat sold to the buyer; 0 when the request is refused
+    ok: boolean; // Y when the seat is sold to this buyer
+    client: string; // Name of the buyer the request came from
+    static size(): number {
+        return 25;
+    }
+    constructor(nonce?: bigint, want?: number, seat?: number, ok?: boolean, client?: string) {
+        this.nonce = nonce !== undefined ? nonce : BigInt("0");
+        this.want = want !== undefined ? want : Number(0);
+        this.seat = seat !== undefined ? seat : Number(0);
+        this.ok = ok !== undefined ? ok : Boolean(false);
+        this.client = client !== undefined ? client : "";
+    }
+}
+
+export function SampTixReplyMsg_Encode(view: DataView, offset: number, parent: SampTixReplyMsg) {
+    let length = 25;
+    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
+    if (_e_client.read < parent.client.length) {
+        throw new RangeError("SampTixReplyMsg_Encode: client does not fit in the target buffer");
+    }
+    length += _e_client.written;
+    view.setUint32(offset+0,2042,true);
+    if (length > 2147483647) {
+        throw new RangeError("SampTixReplyMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
+    }
+    view.setUint32(offset+4,length,true);
+    view.setBigUint64(offset+8,parent.nonce,true);
+    view.setUint32(offset+16,parent.want,true);
+    view.setUint32(offset+20,parent.seat,true);
+    view.setUint8(offset+24,parent.ok ? 1 : 0);
+    return length;
+}
+
+export function SampTixReplyMsg_Decode(view: DataView, offset: number): SampTixReplyMsg {
+    let parent = new SampTixReplyMsg;
+    let length = 0;
+    length = view.getUint32(offset+4,true);
+    parent.nonce = view.getBigUint64(offset+8,true);
+    parent.want = view.getUint32(offset+16,true);
+    parent.seat = view.getUint32(offset+20,true);
+    parent.ok = view.getUint8(offset+24) !== 0;
+    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+25,length-25));
+    return parent;
+}
+
+export function SampTixReplyMsg_Print(parent: SampTixReplyMsg): string {
+    return `nonce:${parent.nonce} want:${parent.want} seat:${parent.seat} ok:${parent.ok} client:${parent.client}`;
+}
+
+// SampTixReplyMsg_Openacr is the canonical text of the openacr layout of ams.SampTixReplyMsg,
+// whose hash is the layout's id on /sys/schema.
+export const SampTixReplyMsg_Openacr = "gendb.msg  ctype:ams.SampTixReplyMsg  payloadhdr:ams.MsgHeader  type:2042  len:25  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/client  fldtype:varlen  arg:char  offset:25  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/ok  fldtype:fixed  arg:bool  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/seat  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:ams.SampTixReplyMsg/want  fldtype:fixed  arg:u32  offset:16  width:4  aux:0\n";
+
+export interface SampTixReplyMsgJson {
+    nonce: bigint; // Nonce of the request this reply answers
+    want: number; // Seat the request asked for; 0 is the best free seat
+    seat: number; // Seat sold to the buyer; 0 when the request is refused
+    ok: boolean; // Y when the seat is sold to this buyer
+    client: string; // Name of the buyer the request came from
+}
+
+export class SampTixReqMsg {
+    nonce: bigint; // Number the buyer picks to find its reply
+    seat: number; // Seat asked for, 1 to the seat count; 0 asks for the best free seat
+    client: string; // Name of the buyer
+    static size(): number {
+        return 20;
+    }
+    constructor(nonce?: bigint, seat?: number, client?: string) {
+        this.nonce = nonce !== undefined ? nonce : BigInt("0");
+        this.seat = seat !== undefined ? seat : Number(0);
+        this.client = client !== undefined ? client : "";
+    }
+}
+
+export function SampTixReqMsg_Encode(view: DataView, offset: number, parent: SampTixReqMsg) {
+    let length = 20;
+    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
+    if (_e_client.read < parent.client.length) {
+        throw new RangeError("SampTixReqMsg_Encode: client does not fit in the target buffer");
+    }
+    length += _e_client.written;
+    view.setUint32(offset+0,2041,true);
+    if (length > 2147483647) {
+        throw new RangeError("SampTixReqMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
+    }
+    view.setUint32(offset+4,length,true);
+    view.setBigUint64(offset+8,parent.nonce,true);
+    view.setUint32(offset+16,parent.seat,true);
+    return length;
+}
+
+export function SampTixReqMsg_Decode(view: DataView, offset: number): SampTixReqMsg {
+    let parent = new SampTixReqMsg;
+    let length = 0;
+    length = view.getUint32(offset+4,true);
+    parent.nonce = view.getBigUint64(offset+8,true);
+    parent.seat = view.getUint32(offset+16,true);
+    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20));
+    return parent;
+}
+
+export function SampTixReqMsg_Print(parent: SampTixReqMsg): string {
+    return `nonce:${parent.nonce} seat:${parent.seat} client:${parent.client}`;
+}
+
+// SampTixReqMsg_Openacr is the canonical text of the openacr layout of ams.SampTixReqMsg,
+// whose hash is the layout's id on /sys/schema.
+export const SampTixReqMsg_Openacr = "gendb.msg  ctype:ams.SampTixReqMsg  payloadhdr:ams.MsgHeader  type:2041  len:20  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixReqMsg/client  fldtype:varlen  arg:char  offset:20  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixReqMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\ngendb.msgfield  msgfield:ams.SampTixReqMsg/seat  fldtype:fixed  arg:u32  offset:16  width:4  aux:0\n";
+
+export interface SampTixReqMsgJson {
+    nonce: bigint; // Number the buyer picks to find its reply
+    seat: number; // Seat asked for, 1 to the seat count; 0 asks for the best free seat
+    client: string; // Name of the buyer
+}
+
+export class SampTixResetMsg {
+    nonce: bigint; // Number the sender picks; the box office echoes it back
+    client: string; // Name of the sender of the reset
+    static size(): number {
+        return 16;
+    }
+    constructor(nonce?: bigint, client?: string) {
+        this.nonce = nonce !== undefined ? nonce : BigInt("0");
+        this.client = client !== undefined ? client : "";
+    }
+}
+
+export function SampTixResetMsg_Encode(view: DataView, offset: number, parent: SampTixResetMsg) {
+    let length = 16;
+    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
+    if (_e_client.read < parent.client.length) {
+        throw new RangeError("SampTixResetMsg_Encode: client does not fit in the target buffer");
+    }
+    length += _e_client.written;
+    view.setUint32(offset+0,2044,true);
+    if (length > 2147483647) {
+        throw new RangeError("SampTixResetMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
+    }
+    view.setUint32(offset+4,length,true);
+    view.setBigUint64(offset+8,parent.nonce,true);
+    return length;
+}
+
+export function SampTixResetMsg_Decode(view: DataView, offset: number): SampTixResetMsg {
+    let parent = new SampTixResetMsg;
+    let length = 0;
+    length = view.getUint32(offset+4,true);
+    parent.nonce = view.getBigUint64(offset+8,true);
+    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16));
+    return parent;
+}
+
+export function SampTixResetMsg_Print(parent: SampTixResetMsg): string {
+    return `nonce:${parent.nonce} client:${parent.client}`;
+}
+
+// SampTixResetMsg_Openacr is the canonical text of the openacr layout of ams.SampTixResetMsg,
+// whose hash is the layout's id on /sys/schema.
+export const SampTixResetMsg_Openacr = "gendb.msg  ctype:ams.SampTixResetMsg  payloadhdr:ams.MsgHeader  type:2044  len:16  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixResetMsg/client  fldtype:varlen  arg:char  offset:16  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixResetMsg/nonce  fldtype:fixed  arg:u64  offset:8  width:8  aux:0\n";
+
+export interface SampTixResetMsgJson {
+    nonce: bigint; // Number the sender picks; the box office echoes it back
+    client: string; // Name of the sender of the reset
+}
+
+export class SampTixSeatMsg {
+    seat: number; // Seat number, 1 to the seat count, nearest the stage first
+    client: string; // Name of the buyer who holds the seat
+    static size(): number {
+        return 12;
+    }
+    constructor(seat?: number, client?: string) {
+        this.seat = seat !== undefined ? seat : Number(0);
+        this.client = client !== undefined ? client : "";
+    }
+}
+
+export function SampTixSeatMsg_Encode(view: DataView, offset: number, parent: SampTixSeatMsg) {
+    let length = 12;
+    let _e_client = _g_text_encoder.encodeInto(parent.client,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
+    if (_e_client.read < parent.client.length) {
+        throw new RangeError("SampTixSeatMsg_Encode: client does not fit in the target buffer");
+    }
+    length += _e_client.written;
+    view.setUint32(offset+0,2043,true);
+    if (length > 2147483647) {
+        throw new RangeError("SampTixSeatMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
+    }
+    view.setUint32(offset+4,length,true);
+    view.setUint32(offset+8,parent.seat,true);
+    return length;
+}
+
+export function SampTixSeatMsg_Decode(view: DataView, offset: number): SampTixSeatMsg {
+    let parent = new SampTixSeatMsg;
+    let length = 0;
+    length = view.getUint32(offset+4,true);
+    parent.seat = view.getUint32(offset+8,true);
+    parent.client = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+12,length-12));
+    return parent;
+}
+
+export function SampTixSeatMsg_Print(parent: SampTixSeatMsg): string {
+    return `seat:${parent.seat} client:${parent.client}`;
+}
+
+// SampTixSeatMsg_Openacr is the canonical text of the openacr layout of ams.SampTixSeatMsg,
+// whose hash is the layout's id on /sys/schema.
+export const SampTixSeatMsg_Openacr = "gendb.msg  ctype:ams.SampTixSeatMsg  payloadhdr:ams.MsgHeader  type:2043  len:12  comment:\"\"\ngendb.msgfield  msgfield:ams.SampTixSeatMsg/client  fldtype:varlen  arg:char  offset:12  width:0  aux:0\ngendb.msgfield  msgfield:ams.SampTixSeatMsg/seat  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n";
+
+export interface SampTixSeatMsgJson {
+    seat: number; // Seat number, 1 to the seat count, nearest the stage first
+    client: string; // Name of the buyer who holds the seat
 }

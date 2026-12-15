@@ -20,17 +20,6 @@
 
 export {};
 
-export enum FileFlagsEnum {
-   read = 0x1,
-   write = 0x2,
-   append = 0x10,
-   _throw = 0x20,
-   temp = 0x40,
-   overlap = 0x80,
-   linear = 0x100,
-   printerr = 0x200,
-}
-
 export enum FldtypeEnum {
    fixed = 0,
    fixed_be = 1,
@@ -94,100 +83,6 @@ export function UnTime_Print(parent: UnTime): string {
 
 export interface UnTimeJson {
     value: bigint;
-}
-
-export class FileFlags {
-    value: number;
-
-    get append(): boolean {
-        return Boolean((this.value & 0b10000) >>> 4);
-    }
-    set append(x: number) {
-        this.value ^= 0b10000 & this.value;
-        this.value |= (+x << 4) & 0b10000;
-    }
-
-    get read(): boolean {
-        return Boolean((this.value & 0b1) >>> 0);
-    }
-    set read(x: number) {
-        this.value ^= 0b1 & this.value;
-        this.value |= (+x << 0) & 0b1;
-    }
-
-    get write(): boolean {
-        return Boolean((this.value & 0b10) >>> 1);
-    }
-    set write(x: number) {
-        this.value ^= 0b10 & this.value;
-        this.value |= (+x << 1) & 0b10;
-    }
-
-    get _throw(): boolean {
-        return Boolean((this.value & 0b100000) >>> 5);
-    }
-    set _throw(x: number) {
-        this.value ^= 0b100000 & this.value;
-        this.value |= (+x << 5) & 0b100000;
-    }
-
-    get temp(): boolean {
-        return Boolean((this.value & 0b1000000) >>> 6);
-    }
-    set temp(x: number) {
-        this.value ^= 0b1000000 & this.value;
-        this.value |= (+x << 6) & 0b1000000;
-    }
-
-    get overlap(): boolean {
-        return Boolean((this.value & 0b10000000) >>> 7);
-    }
-    set overlap(x: number) {
-        this.value ^= 0b10000000 & this.value;
-        this.value |= (+x << 7) & 0b10000000;
-    }
-
-    get linear(): boolean {
-        return Boolean((this.value & 0b100000000) >>> 8);
-    }
-    set linear(x: number) {
-        this.value ^= 0b100000000 & this.value;
-        this.value |= (+x << 8) & 0b100000000;
-    }
-
-    get printerr(): boolean {
-        return Boolean((this.value & 0b1000000000) >>> 9);
-    }
-    set printerr(x: number) {
-        this.value ^= 0b1000000000 & this.value;
-        this.value |= (+x << 9) & 0b1000000000;
-    }
-    static size(): number {
-        return 4;
-    }
-    constructor(value?: number) {
-        this.value = value !== undefined ? value : Number(0);
-    }
-}
-
-export function FileFlags_Encode(view: DataView, offset: number, parent: FileFlags) {
-    let length = 4;
-    view.setUint32(offset+0,parent.value,true);
-    return length;
-}
-
-export function FileFlags_Decode(view: DataView, offset: number): FileFlags {
-    let parent = new FileFlags;
-    parent.value = view.getUint32(offset+0,true);
-    return parent;
-}
-
-export function FileFlags_Print(parent: FileFlags): string {
-    return `${FileFlagsEnum[parent.value] ?? parent.value}`;
-}
-
-export interface FileFlagsJson {
-    value: number;
 }
 
 export class Fldtype {

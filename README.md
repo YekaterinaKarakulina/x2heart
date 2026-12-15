@@ -9,11 +9,13 @@
 
 - [docs/design.md](docs/design.md): дизайн, потоки, сообщения, обработчики, доступ, этапы.
 - [pwa/](pwa/): PWA на React и Vite: экран тренера и страница датчика, клиент X2
-  (pwa/lib_x2cli/ и pwa/gen/ — копии из x2sdk), эмулятор датчика (pwa/src/strap/) и запись
+  (pwa/lib_x2cli/ и pwa/gen/ — копии из x2sdk 0.2.1, pwa/X2SDK_VERSION), эмулятор датчика (pwa/src/strap/) и запись
   потоков без потерь (pwa/src/x2log.ts, pwa/src/feed.ts).
 - [pwa/sim/](pwa/sim/): симулятор зала: `pnpm sim` играет 40 участников в X2, `pnpm sim:check`
   проверяет, что записи доходят один раз при обрывах датчика и сети.
 - [pwa/src/trainer/](pwa/src/trainer/): экран тренера: плитки участников на полу, зона,
   предупреждение выше предела, состояние датчика; `pnpm check:trainer` (pwa/check/) проверяет
-  его в headless Chrome, пока играет симулятор.
+  его в headless Chrome, пока играет симулятор.  Обе проверки идут и на демо-X2 (x2sdk 0.2.1 на
+  сервере Hetzner, где работает x2-tix): `--gw wss://2-29-187-39.sslip.io/.well-known/x2`,
+  см. AGENTS.md.
 - [AGENTS.md](AGENTS.md): правила для ИИ-агентов: где какая часть, сборка, правила.

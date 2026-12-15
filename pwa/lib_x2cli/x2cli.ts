@@ -48,53 +48,11 @@ import { GetOpenacrFirstRow, GetSchemaId, ReadAppmsgType, ReadMsg, SchemaIdText 
 
 // The revision of the x2cli contract (txt/x2/x2cli.md) that this x2cli
 // library keeps.
-export const CONTRACT = 10;
+export const CONTRACT = 9;
 
 // The first value of the x2cli library's own request ids.  The app keeps its
 // ids below.
 export const CLI_ID_BASE = 1n << 40n;
-
-// The first request id value of a metric definition, 2 * 2^40: the definition of the
-// metric with index N goes out under this plus N, in the range
-// [METRIC_ID_BASE, METRIC_ID_END) that the library's own ids never reach.
-export const METRIC_ID_BASE = 2n << 40n;
-export const METRIC_ID_END = 3n << 40n;
-// The request id value of the metric settle request, far above any metric's index.
-const METRIC_SETTLE_ID = METRIC_ID_BASE + (1n << 39n);
-
-// Whether the request id value VALUE names a metric definition, live or retired.  A
-// gateway that refuses a definition answers UAGwErrorMsg under such an id, which ends
-// neither the client nor its checkpoint, and which the app tells from its own errors
-// by this.
-export function MetricIdQ(value: bigint): boolean {
-  return value >= METRIC_ID_BASE && value < METRIC_ID_END;
-}
-
-// One metric of the app (lib_x2cli's FMetric), as X2cli.metricDef returns it.  The
-// library owns its fields; the app passes it back to metricSet, metricSetN and
-// metricUndef, and reads requestId, the value of the request id its definition goes
-// out under and a refusal of it comes back under.
-export class Metric {
-  readonly name: string;
-  readonly type: number;
-  readonly unit: number;
-  readonly label: string;
-  readonly index: number;
-  readonly requestId: bigint;
-  value = 0n;
-  n = 0n;
-  defSent = false; // the main connection's session holds the definition
-  queued = false; // the metric is on the send list
-  gone = false; // the app retired it
-  constructor(name: string, type: number, unit: number, label: string, index: number) {
-    this.name = name;
-    this.type = type;
-    this.unit = unit;
-    this.label = label;
-    this.index = index;
-    this.requestId = METRIC_ID_BASE + BigInt(index);
-  }
-}
 
 // What the x2cli library is made with, in place of lib_x2cli's Init and its
 // Cmdline fields (txt/x2/x2cli.md, Starting, connecting and ending).
@@ -128,10 +86,8 @@ export type Axis = "part" | "stream" | "lane";
 // holds.
 export type Output = { kind: "gw"; frame: Uint8Array } | { kind: "event"; frame: Uint8Array } | { kind: "dial" } | { kind: "hangup" };
 
-// Heartbeat cadence and the silence that drops a connection, in ns: the
-// gateway's granted deadline (GUConnectMsg.hbtimeout), or HB_SILENCE, the
-// native framing's default, before the connect answer or when it grants 0.  A
-// tick more than TICK_GAP after the one before it restarts the silence count.
+// Heartbeat cadence and the silence that drops a connection, in ns.  A tick
+// more than TICK_GAP after the one before it restarts the silence count.
 const SEC = 1000000000n;
 const HB_EVERY = SEC;
 const HB_SILENCE = 10n * SEC;
@@ -513,14 +469,6 @@ export class X2cli {
   roomMarks: Stream[] = []; // streams refused for room, in the order marked
   nact = 0; // acts on holds so far, which orders the app's against the gateway's (D-8)
   appmsgs: AppmsgReg[] = []; // the layouts the app registered, in the order it registered them
-  metrics = new Map<string, Metric>(); // the app's metrics by name, in the order it defined them
-  metricTop = 0; // the index the next metric takes; it only grows
-  metricSend: Metric[] = []; // the metrics owed to the session, in the order they became owed
-  metricUp = false; // the main connection's session holds the table (metricRestate)
-  metricSettleOwed = false; // the app asked to settle (metricSettleAsk)
-  metricSettleOut = false; // the settle request went out on this session
-  metricSettleDone = false; // the gateway answered it
-  metricSettleAgain = false; // the app asked again while the request was in flight
 
   // Make an x2cli library from CONFIG.  It does nothing until start().
   constructor(config: Config) {
@@ -531,7 +479,6 @@ export class X2cli {
 
   // Take the outputs that the calls since the last take() made, in order.
   take(): Output[] {
-    this.metricFlush();
     const ret = this.outputs;
     this.outputs = [];
     return ret;
@@ -741,157 +688,6 @@ export class X2cli {
         }
       }
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // The app's metrics, published through its session (lib_x2cli's metric.cpp)
-
-  // Define the metric NAME, <client>.<name>, of TYPE (an x2.MetricType value) in UNIT
-  // (an x2.Unit value), which the app publishes through its session at the gateway,
-  // and return it; a NAME defined already returns the metric it names (MetricDef).
-  // The gateway keeps it as client.<principal>.<client>.<name>.  LABEL is the
-  // metric's label tuple, printed: its head is the Prometheus family and each
-  // attribute a label, and empty leaves the metric off the /metrics page.  The call
-  // records the metric and returns; the definition is owed to the session and goes
-  // out once the connection is logged in, and again on every login.  A gateway that
-  // refuses it answers UAGwErrorMsg under the metric's requestId, which ends neither
-  // the client nor its checkpoint.
-  metricDef(name: string, type: number, unit: number, label = ""): Metric {
-    let ret = this.metrics.get(name);
-    if (!ret) {
-      ret = new Metric(name, type, unit, label, this.metricTop++);
-      this.metrics.set(name, ret);
-      this.metricQueue(ret);
-    }
-    return ret;
-  }
-
-  // Set M to VALUE with N updates in all, and owe the new value to the session, when
-  // either differs from what M holds (MetricSetN).  A value set again before the loop
-  // takes the outputs replaces the one owed.
-  metricSetN(m: Metric, value: bigint, n: bigint) {
-    if (!m.gone && (value !== m.value || n !== m.n)) {
-      m.value = value;
-      m.n = n;
-      this.metricQueue(m);
-    }
-  }
-
-  // Set M to VALUE, counting one update, when VALUE differs from the value M holds,
-  // since a reader learns only from a change (MetricSet).
-  metricSet(m: Metric, value: bigint) {
-    if (!m.gone && value !== m.value) {
-      this.metricSetN(m, value, m.n + 1n);
-    }
-  }
-
-  // Retire M and forget it (MetricUndef).  When the session holds its definition, the
-  // retirement goes out now; otherwise no session holds the metric, and the row alone
-  // goes.  A refusal of the definition that is still in flight comes back under M's
-  // requestId, which MetricIdQ still tells from an error of the app's own.
-  metricUndef(m: Metric) {
-    if (!m.gone) {
-      if (this.metricUp && this.phase === "live" && m.defSent) {
-        this.out(Enc(x2.UGUndefMetricMsg_Encode, new x2.UGUndefMetricMsg(m.index), 64));
-      }
-      m.gone = true;
-      this.metrics.delete(m.name);
-      if (m.queued) {
-        this.metricSend.splice(this.metricSend.indexOf(m), 1);
-        m.queued = false;
-      }
-    }
-  }
-
-  // Ask to hear that the gateway has handled every definition, value and retirement
-  // the app sent so far.  The request goes out behind them once the session holds the
-  // table, and metricSettled turns true when the gateway answers it; the app also hears
-  // the answer as UAGwMsg.  A refusal of a definition comes back before the answer,
-  // since the gateway handles a connection's messages in order.  An app that ends right
-  // after its last set waits for this.  Each ask covers what the app sent before it:
-  // an ask after an answer starts a new settle, and an ask while the request is in
-  // flight has another request follow its answer (metricEnd).
-  metricSettleAsk() {
-    const inflight = this.metricSettleOut && !this.metricSettleDone;
-    this.metricSettleOwed = true;
-    this.metricSettleOut = inflight;
-    this.metricSettleDone = false;
-    this.metricSettleAgain = inflight;
-  }
-
-  // Whether the app asked to settle, nothing is owed to the session, and the gateway
-  // answered the request.
-  metricSettled(): boolean {
-    return this.metricSettleOwed && this.metricSettleDone && this.metricSend.length === 0;
-  }
-
-  // Put M on the send list, at the end, once.
-  metricQueue(m: Metric) {
-    if (!m.queued) {
-      m.queued = true;
-      this.metricSend.push(m);
-    }
-  }
-
-  // MetricRestate: owe the whole table to the session that just logged in and holds
-  // none of it.  Every definition and value goes out again, in the order the app
-  // defined them, so the gateway's metrics resume where the last session left them, and
-  // a gateway that refuses the metrics past its bound refuses the same ones on each
-  // login.  A settle answer that came on the session that is gone is forgotten, and the
-  // request goes out again.
-  metricRestate() {
-    this.metricSend = [];
-    for (const m of this.metrics.values()) {
-      m.defSent = false;
-      m.queued = true;
-      this.metricSend.push(m);
-    }
-    this.metricUp = true;
-    this.metricSettleOut = false;
-    this.metricSettleDone = false;
-    this.metricSettleAgain = false;
-  }
-
-  // Send the session what the app owes it: each metric's definition, when its session
-  // does not hold it yet, then the metric's value when it has one, then the settle
-  // request the app asked for.  The loop takes the outputs after each call, so the values
-  // set in one call go out once.
-  metricFlush() {
-    if (this.metricUp && this.phase === "live") {
-      for (const m of this.metricSend) {
-        m.queued = false;
-        if (!m.defSent) {
-          const rid = new x2.RequestId(new ams.ProcId(this.cfg.proc_id), m.requestId);
-          const def = new x2.UGDefMetricMsg(rid, m.index, new x2.MetricType(m.type), new x2.Unit(m.unit), m.name, m.label);
-          this.out(Enc(x2.UGDefMetricMsg_Encode, def, 64 + TextCap(m.name) + TextCap(m.label)));
-          m.defSent = true;
-        }
-        if (m.n > 0n) {
-          this.out(Enc(x2.UGPubMetricMsg_Encode, new x2.UGPubMetricMsg(m.index, m.value, m.n), 64));
-        }
-      }
-      this.metricSend = [];
-      if (this.metricSettleOwed && !this.metricSettleOut) {
-        const rid = new x2.RequestId(new ams.ProcId(this.cfg.proc_id), METRIC_SETTLE_ID);
-        this.out(Enc(x2.UGEndRequestMsg_Encode, new x2.UGEndRequestMsg(rid, ""), 64));
-        this.metricSettleOut = true;
-      }
-    }
-  }
-
-  // The end MSG of a request: the answer to the settle request completes the settle,
-  // unless the app asked again while it was in flight: then another request goes out on
-  // the next flush, behind what the app sent since.  Return whether MSG answers the
-  // settle request.
-  metricEnd(msg: x2.GUEndRequestMsg): boolean {
-    const ret = msg.request_id.proc_id.value === this.cfg.proc_id && msg.request_id.value === METRIC_SETTLE_ID && this.metricSettleOut;
-    if (ret) {
-      const again = this.metricSettleAgain;
-      this.metricSettleDone = !again;
-      this.metricSettleOut = !again;
-      this.metricSettleAgain = false;
-    }
-    return ret;
   }
 
   // ---------------------------------------------------------------------------
@@ -1656,8 +1452,8 @@ export class X2cli {
   // the library noted before it, such as a dial made on start(), counts from
   // that tick.  A dial past conn_timeout is a failed dial, and a dial that
   // waited out its backoff goes out.  On a connection with heartbeats the
-  // library sends a heartbeat once a second and hangs up after silence that it
-  // watched for the deadline the gateway granted (silence()).
+  // library sends a heartbeat once a second and hangs up after 10 seconds of
+  // silence that it watched.
   onTick(now: bigint) {
     if (!this.clock) {
       this.clock = true;
@@ -1678,7 +1474,7 @@ export class X2cli {
       this.orderHangup();
       this.phase = "waiting";
       this.retry(x2.UAUnreachableMsg_why_Enum.timeout);
-    } else if (this.connQ() && this.hbOn && this.now - this.lastIn >= this.silence()) {
+    } else if (this.connQ() && this.hbOn && this.now - this.lastIn >= HB_SILENCE) {
       this.orderHangup();
       this.lose();
       this.retry(x2.UAUnreachableMsg_why_Enum.lost);
@@ -1686,14 +1482,6 @@ export class X2cli {
       this.lastHb = this.now;
       this.out(Enc(x2.HbMsg_Encode, new x2.HbMsg(), 16));
     }
-  }
-
-  // The silence after which the library drops the connection, in ns: the
-  // deadline the gateway granted in its connect answer, or HB_SILENCE before
-  // the answer or when it grants 0.
-  silence(): bigint {
-    const granted = this.connect?.hbtimeout ?? 0;
-    return granted > 0 ? BigInt(granted) * SEC : HB_SILENCE;
   }
 
   // ---------------------------------------------------------------------------
@@ -1808,20 +1596,14 @@ export class X2cli {
     }
   }
 
-  // The login answer (In_GUAuthMsg).  A login answered unavailable, a valid
-  // credential the cluster admits no login for now, is a lost connection, which
-  // dials again within the retry budget.  Any other refused login ends the
-  // library.  An accepted one clears the retry budget, tells the app with UAAuthOkMsg
+  // The login answer (In_GUAuthMsg).  A refused login ends the library.  An
+  // accepted one clears the retry budget, tells the app with UAAuthOkMsg
   // (h_auth_ok), and restates what the library holds on the new session (login).
   onAuth(msg: x2.GUAuthMsg) {
     if (this.phase !== "authing") {
       throw new ProtocolError("login answer outside the handshake");
     }
-    if (msg.status.value === x2.AuthStatusEnum.unavailable) {
-      this.orderHangup();
-      this.lose();
-      this.retry(x2.UAUnreachableMsg_why_Enum.lost);
-    } else if (msg.status.value !== x2.AuthStatusEnum.success) {
+    if (msg.status.value !== x2.AuthStatusEnum.success) {
       this.end(x2.ReasonEnum.Unauthorized);
     } else {
       const c = this.connect!;
@@ -1875,7 +1657,6 @@ export class X2cli {
     // the layouts the app registered are asked for now, again when an ask
     // went with a lost connection
     this.appmsgLogin();
-    this.metricRestate();
   }
 
   // An open answered one stream (GUOpenStreamResponseMsg), and the gateway
@@ -2046,9 +1827,6 @@ export class X2cli {
     const req = this.reqs.get(key);
     if (this.appmsgEnd(msg)) {
       // the end of an appmsg ask is the library's
-    } else if (this.metricEnd(msg)) {
-      // the answer to the metric settle request reaches the app as every end does
-      this.gwMsg(frame);
     } else if (req && req.kind === "open") {
       this.reqs.delete(key);
       const open = req.open;
@@ -2288,9 +2066,6 @@ export class X2cli {
         this.syncEnd(s, x2.UASyncEndMsg_why_Enum.refused, 0n, msg.reason, text);
       }
       rids = [];
-    } else if (msg.request_id.proc_id.value === this.cfg.proc_id && MetricIdQ(msg.request_id.value)) {
-      // a refusal of a metric definition, live or retired: the app hears it under the
-      // definition's id, and it ends neither the client nor a checkpoint
     } else if (msg.request_id.proc_id.value === this.cfg.proc_id && msg.request_id.value >= CLI_ID_BASE) {
       rids = [new x2.RequestId()]; // an id of the library's that it does not track: none of its ids reaches the app
     }
@@ -2799,7 +2574,6 @@ export class X2cli {
   // delivered, ends now; one on a stream the library forgets ends with tidy,
   // which runs here since a tick's silence also loses the connection.
   lose() {
-    this.metricUp = false;
     const refused = [...this.reqs.values()].filter((q) => q.kind === "reopen" && q.refused && !q.stream.gone);
     this.phase = "waiting";
     this.hbOn = false;

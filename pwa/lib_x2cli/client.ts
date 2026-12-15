@@ -18,7 +18,7 @@
 //
 
 // The TypeScript client of X2: the x2cli library (x2cli.ts), at x2cli contract
-// revision 10 (txt/x2/x2cli.md), run on the JavaScript event loop beside the
+// revision 8 (txt/x2/x2cli.md), run on the JavaScript event loop beside the
 // app.  txt/rule/sdk.md says which work the x2cli library owns and which the
 // loop owns.
 //
@@ -85,7 +85,7 @@
 // stream, so a lane producer publishes on from the eof.  The Client keeps no
 // copy of what it sent, and neither does the x2cli library.
 import * as x2 from "../gen/x2_gen";
-import { AxisOf, AxisSeq, Metric, X2cli, type Output, type Refusal } from "./x2cli";
+import { AxisOf, AxisSeq, X2cli, type Output, type Refusal } from "./x2cli";
 import { processFrames, requestIdGen, ReadStreamRecord, RecordMessages, type FrameState, type X2SendSink } from "./index";
 
 // ============================================================================
@@ -105,8 +105,7 @@ export interface ClientOptions {
   // (Unauthorized, with the "ended" event's mismatch).  Empty checks none.
   env?: string;
   // Ask for heartbeats; the x2cli library sends one a second and drops a
-  // connection silent for the deadline the gateway granted, 10 seconds by
-  // default.  hbtimeout is the gateway's idle drop to ask
+  // connection silent for 10.  hbtimeout is the gateway's idle drop to ask
   // for, in seconds; 0 keeps the gateway's.
   hb?: boolean;
   hbtimeout?: number;
@@ -156,7 +155,7 @@ export interface WebSocketLike {
 // codec: x2.Refusal_why_Enum, x2.UASyncEndMsg_why_Enum,
 // x2.UAWriteEndMsg_why_Enum and x2.UAUnreachableMsg_why_Enum.  The library
 // ends for an x2.Reason, which the "ended" event carries.
-export { CONTRACT, Metric, MetricIdQ, type Refusal } from "./x2cli";
+export { CONTRACT, type Refusal } from "./x2cli";
 
 // The largest position, which a read takes as "follow the live tail".
 export const TAIL = 0xffffffffffffffffn;
@@ -387,17 +386,10 @@ function WsDial(ctor: WebSocketCtor, url: string, sink: ConnSink): Conn {
       sink.up();
     }
   };
-  // a gateway sends binary frames only: a text frame ends the connection, since
-  // new Uint8Array of a string would read it as an element count
   ws.onmessage = (ev) => {
-    const d = ev.data;
-    if (state === "up" && d instanceof ArrayBuffer) {
-      sink.data(new Uint8Array(d));
-    } else if (state === "up" && ArrayBuffer.isView(d)) {
-      sink.data(new Uint8Array(d.buffer, d.byteOffset, d.byteLength));
-    } else if (state === "up") {
-      down("the gateway sent a frame that is not binary");
-      ws.close();
+    if (state === "up") {
+      const d = ev.data;
+      sink.data(d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d as ArrayBufferLike));
     }
   };
   ws.onerror = (ev) => down((ev as { message?: string }).message || "the WebSocket failed");
@@ -551,7 +543,6 @@ export class Client {
   #held: Array<[object, Uint8Array]> = []; // bytes that arrived while paused
   #stepping = 0; // depth of #onBytes calling the library with frames: bytes a lifted hold releases wait until it is 0
   #draining = false; // #drainHeld is taking the held bytes
-  #metricDirty = false; // a microtask will take the outputs of the metric calls made
   // the listeners of helpers such as the Writer and the Reader, which hear
   // each event first, and the app's; on() and its stop replace each array
   // whole, so a delivery walks the arrays it started with
@@ -773,44 +764,6 @@ export class Client {
     return this.#call((c) => c.appmsgRegister(text));
   }
 
-  // Define the metric NAME, <client>.<name>, of TYPE (an x2.MetricType value) in UNIT
-  // (an x2.Unit value), which the app publishes through its session at the gateway,
-  // and return it; a name defined already returns its metric.  The gateway keeps it as
-  // client.<principal>.<client>.<name>, and the client restates the table on every
-  // login.  LABEL is the label tuple, empty to keep the metric off /metrics.  A refusal
-  // comes back as "gwerror" under the metric's requestId (MetricIdQ) and ends nothing.
-  metricDef(name: string, type: number, unit: number, label = ""): Metric {
-    return this.#metricCall((c) => c.metricDef(name, type, unit, label));
-  }
-
-  // Set M to VALUE, counting one update, when it differs from M's value.  Values set
-  // before the client next writes go out once.
-  metricSet(m: Metric, value: bigint) {
-    this.#metricCall((c) => c.metricSet(m, value));
-  }
-
-  // Set M to VALUE with N updates in all.
-  metricSetN(m: Metric, value: bigint, n: bigint) {
-    this.#metricCall((c) => c.metricSetN(m, value, n));
-  }
-
-  // Retire M.
-  metricUndef(m: Metric) {
-    this.#metricCall((c) => c.metricUndef(m));
-  }
-
-  // Ask to hear that the gateway handled every metric message sent so far, refusals
-  // included; metricSettled() turns true once it did.  A process that ends after its
-  // last metric waits for it.
-  metricSettleAsk() {
-    this.#metricCall((c) => c.metricSettleAsk());
-  }
-
-  // Whether the settle the app asked for is done.
-  metricSettled(): boolean {
-    return this.#cli.metricSettled();
-  }
-
   // The cluster's type number of the outermost app message in MSG: its own
   // type when that is a number of the cluster's range, the number the cluster
   // gave it when the app registered its layout, or 0 when it is neither.
@@ -978,20 +931,6 @@ export class Client {
     const ret = call(this.#cli);
     this.#outq.push(...this.#cli.take());
     this.#drain();
-    return ret;
-  }
-
-  // Make the metric request CALL.  Its outputs are taken in a microtask, once for every
-  // metric call made meanwhile, so the values the app sets in one turn go out once.
-  #metricCall<T>(call: (cli: X2cli) => T): T {
-    const ret = call(this.#cli);
-    if (!this.#metricDirty) {
-      this.#metricDirty = true;
-      queueMicrotask(() => {
-        this.#metricDirty = false;
-        this.#call(() => undefined);
-      });
-    }
     return ret;
   }
 

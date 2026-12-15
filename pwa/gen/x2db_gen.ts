@@ -19,27 +19,14 @@
 
 
 export {};
-import { Comment } from "./algo_gen"
 import { FlagJson } from "./fm_gen"
 import { SeverityJson } from "./fm_gen"
 import { UnTimeJson } from "./algo_gen"
 import { SchemaIdJson } from "./x2_gen"
-import { PermJson } from "./x2_gen"
-import { UnDiffJson } from "./algo_gen"
-import { FldtypeJson } from "./algo_gen"
+import { Comment } from "./algo_gen"
 import { TermStyle } from "./algo_gen"
-import { SignatureJson } from "./algo_gen"
 import { GrpIdJson } from "./ams_gen"
-import { IndextypeJson } from "./x2_gen"
-import { IpportJson } from "./ietf_gen"
-import { PartTargetJson } from "./x2_gen"
-import { Capneed } from "./x2srv_gen"
-import { StreamFlagsJson } from "./x2_gen"
 import { ConfineJson } from "./x2_gen"
-import { UserprocTargetJson } from "./x2srv_gen"
-import { PrioJson } from "./x2srv_gen"
-import { UserprocHaJson } from "./x2srv_gen"
-import { UserprocLbJson } from "./x2srv_gen"
 import { I32RangeAry } from "./algo_gen"
 
 export enum Appmsg_type_Enum {
@@ -56,12 +43,8 @@ export enum Cmd_cmd_Enum {
    cmt = "cmt",
    config = "config",
    conn = "conn",
-   core = "core",
    cut = "cut",
-   devseg = "devseg",
    disk = "disk",
-   fault = "fault",
-   grp = "grp",
    gw = "gw",
    gwport = "gwport",
    help = "help",
@@ -72,11 +55,9 @@ export enum Cmd_cmd_Enum {
    metric = "metric",
    msgschema = "msgschema",
    node = "node",
-   oidc = "oidc",
    part = "part",
    passwd = "passwd",
    path = "path",
-   perf = "perf",
    proc = "proc",
    prometheus = "prometheus",
    pub = "pub",
@@ -84,10 +65,8 @@ export enum Cmd_cmd_Enum {
    role = "role",
    runlevel = "runlevel",
    session = "session",
-   shm = "shm",
    storage = "storage",
    stream = "stream",
-   table = "table",
    token = "token",
    topo = "topo",
    trace = "trace",
@@ -99,21 +78,6 @@ export enum Cmd_cmd_Enum {
    userproc = "userproc",
 }
 
-export enum Gwporterr_gwporterr_Enum {
-   bind = "bind",
-   blockmode = "blockmode",
-   cafile = "cafile",
-   cert = "cert",
-   cipher = "cipher",
-   key = "key",
-   listen = "listen",
-   nodelay = "nodelay",
-   reuseaddr = "reuseaddr",
-   socket = "socket",
-   sockpath = "sockpath",
-   tlsctx = "tlsctx",
-}
-
 export enum Gwproto_dfltport_Enum {
    http = 2080,
    https = 443,
@@ -123,9 +87,6 @@ export enum Gwproto_dfltport_Enum {
    mqtts = 8883,
    nats = 4222,
    natss = 4223,
-   otlp = 4318,
-   otlpgrpc = 4317,
-   otlps = 4319,
    pg = 5432,
    resp = 6379,
    resps = 6380,
@@ -144,9 +105,6 @@ export enum Intkind_intkind_Enum {
 
 export enum Netstack_netstack_Enum {
    kernel = "kernel",
-   libfabric = "libfabric",
-   vma = "vma",
-   xlio = "xlio",
 }
 
 export enum Nettype_nettype_Enum {
@@ -157,32 +115,8 @@ export enum Nettype_nettype_Enum {
    loop = "loop",
 }
 
-export enum Product_product_Enum {
-   atf_spdk = "atf_spdk",
-   atf_spdk_fio = "atf_spdk_fio",
-   tap = "tap",
-   x2 = "x2",
-   x2_server = "x2-server",
-   x2_ui = "x2-ui",
-   x2sdk = "x2sdk",
-   x2sdk_full = "x2sdk-full",
-   x2sdk_srv = "x2sdk-srv",
-   x2ui = "x2ui",
-   x2w = "x2w",
-}
-
 export enum Storagetype_storagetype_Enum {
    directory = "directory",
-   nvme = "nvme",
-}
-
-export interface Acl {
-    acl: string; // <addr>,<principal>: one rule per principal at an address
-    principal: string;
-    perm: string; // Sequence of [+-][rwc]+ tokens (e.g. +rw, -r+w)
-    path: string; // The path the rule is on, or the stream whose key address it is on
-    addr: string; // What the rule is on: the path, or a key address <stream>[<prefix>] over the stream's keys
-    comment: Comment;
 }
 
 export interface Alarm {
@@ -221,33 +155,6 @@ export interface Alm {
     env: boolean; // Reports the host x2 runs on; raised only on a topology with envmon
 }
 
-export interface AlmCond {
-    alm_cond: string;
-    summary: string; // What this reading means
-    comment: Comment;
-}
-
-export interface AlmMetric {
-    alm_metric: string;
-    alm: string; // Alarm code these readings raise
-    objtype: string; // Alarmed object type
-    thresh: bigint; // Value a reading is over at or above: the counter's movement over the window for a rate reading, its value at the sample for a level reading
-    description: string; // Exact condition reported on the raised alarm
-    cond: string; // How the metric is read into a reading
-    comment: Comment;
-}
-
-export interface AlmObjtype {
-    alm_objtype: string; // Object type
-    summary: string; // Object type summary
-}
-
-export interface AlmSuppress {
-    alm_suppress: string;
-    alm: string; // The raised code that drives the suppression
-    suppressed: string; // The code it suppresses on the same object
-}
-
 export interface Apimethod {
     apimethod: string;
     selector: string; // second-level selector; dispatched as -<selector> appended to the CLI command
@@ -261,36 +168,6 @@ export interface Appmsg {
     appmsg: SchemaIdJson; // The layout's id on /sys/schema
     type: number; // The type number, from 0x80000000 up
     ctype: string; // The ctype the layout lays out
-    comment: Comment;
-}
-
-export interface Bridge {
-    bridge: string; // Proc pkey of the userproc that owns this bridge
-    user: string; // Principal the gateway asserts for an api conn
-    hbtimeout: number; // Idle-drop deadline sec for the child's conn; 0 = no heartbeats
-    withhold: PermJson; // Verbs the gateway withholds from the api conn's login
-    token: string; // Id of the token that ends the api conn's login when revoked or expired
-    comment: Comment;
-}
-
-export interface Broker {
-    broker: string; // The gateway that serves Kafka as this broker
-    id: number; // Kafka broker id; the office assigns it, and keeps it for the gateway
-    gwport: string; // The gateway's Kafka x2db.gwport rows as it bound them, one per line
-    comment: Comment;
-}
-
-export interface Bytefloor {
-    path: string; // The stream with byte retention
-    part: string; // Path of the partition the floor is a position of
-    floor_seq: bigint; // Partition position below which readers hide the stream's records and its substreams'
-    comment: Comment;
-}
-
-export interface Byteret {
-    path: string; // The stream the bound covers, with every stream below it on its partition that no deeper row covers
-    maxbytes: bigint; // Bytes the streams may hold at or past their byte floor
-    msgframe: number; // Bytes of each stored message the bound does not count; the record envelope counts nothing
     comment: Comment;
 }
 
@@ -320,25 +197,11 @@ export interface Cmdat {
     comment: Comment;
 }
 
-export interface Cmdmutate {
-    field: string;
-    opt: string; // the option's own name, as it appears on the command line
-    cmd: string; // the command the option belongs to
-    comment: Comment;
-}
-
 export interface Cmdsample {
     cmdsample: string;
     cmd: string; // Command the sample invokes
     comptest: string; // Comptest whose captured transcript holds this sample's output
     cmdline: string; // Line the comptest types at x2cli, verbatim
-    comment: Comment;
-}
-
-export interface Commit {
-    commit: string; // <part>/<proc>: the committer and the partition it commits
-    part: string; // The partition committed; a row needs it, and goes with it
-    proc: string; // The x2cmt proc that commits it; a row needs it, and goes with it
     comment: Comment;
 }
 
@@ -348,7 +211,6 @@ export interface Conn {
     name: string;
     session: string; // Session this connection holds; a conn row exists only while a session is held
     comment: Comment;
-    incarnation_seq: bigint; // Incarnation of the bridged userproc whose conn this is; 0 for any other client
 }
 
 export interface Core {
@@ -365,98 +227,11 @@ export interface Ctlctype {
     comment: Comment;
 }
 
-export interface Cutmember {
-    cutmember: string; // <entry>@<stream_id>: the input stream assigned within the cut entry
-    entry: string; // Path of the cut entry the assignment belongs to
-    stream_id: bigint; // The input stream assigned
-    dir: string; // The directory holding the entry; a row needs it, and goes with it
-    member: bigint; // State stream of the member that holds it; its map names the position
-    comment: Comment;
-    owner: string; // Principal that made the assignment, charged for the entry's cuts
-}
-
-export interface Dedup {
-    path: string; // Directory the window covers: every stream below it, nearest row first
-    window: UnDiffJson; // How long a stored key refuses a second record with the same key
-    comment: Comment;
-}
-
-export interface Dedupfld {
-    dedupfld: string; // <dedup path>@<ctype>/<field>, split at the last @
-    dedup: string; // The window whose key the field is
-    msgfield: string; // The field, as <ctype>/<field>
-    msgtype: number; // Type of the messages the field is read from
-    fldtype: FldtypeJson; // How the field is laid out
-    arg: string; // Scalar ctype of the field, or a varlen's element ctype
-    offset: number; // Byte offset in the message
-    width: number; // Byte width; for a varlen the offset of the end field it starts at
-    aux: number; // rightpad, leftpad: the pad byte; varlen2: the offset of the end field
-    comment: Comment;
-}
-
-export interface Diag {
-    diag: string;
-    comment: Comment;
-}
-
-export interface Fault {
-    fault: string; // Fault key: faultpt@objinst; objinst is an SQL regex
-    faultpt: string; // Fault point
-    objinst: string; // SQL regex over the objects the fault targets, named as in an alarm key
-    err: string; // Action: fail the call with this errno name, e.g. ENOSPC
-    delaysec: number; // Action: delay the call by this many seconds
-    hang: boolean; // Action: never complete the call while the fault stands
-    drop: boolean; // Action: discard the message
-    corrupt: boolean; // Action: alter the message so its receiver refuses it
-    sig: string; // Action: send this signal, e.g. KILL or SEGV
-    max_fire: number; // Firings per object before the fault goes dormant; 0 = no limit
-    every: number; // Fire on every Nth matching event
-    periodsec: number; // Re-arm the count and fire again every this many seconds; 0 = never
-    when: string; // Tuple of attr:regx pairs the event must match, e.g. src:x2txn-1-%
-    comment: Comment;
-}
-
-export interface Faultact {
-    faultact: string; // Action name, spelled as the x2db.fault field that carries it
-    comment: Comment;
-}
-
-export interface Faultalm {
-    faultalm: string;
-    alm: string;
-    faultpt: string;
-    args: string; // The fault, as the arguments of fault -create, that raises the alarm
-    comment: Comment;
-}
-
-export interface Faultpt {
-    faultpt: string; // Fault point name
-    objtype: string; // Type of the object a fault at this point targets
-    comment: Comment;
-}
-
-export interface Faultptact {
-    faultptact: string;
-    faultpt: string;
-    faultact: string;
-    release: boolean; // The action may be injected in a release build
-    dflt: boolean; // The action a fault naming none takes
-    comment: Comment;
-}
-
-export interface Faultptattr {
-    faultptattr: string;
-    faultpt: string;
-    attr: string; // Attribute name, as -when spells it
-    comment: Comment;
-}
-
 export interface Fldformat {
     field: string;
     unit: string; // Scaling family for the value
     minwidth: number; // Least column width in digit-widths; 0 = size to content
     cumulative: boolean; // Y when the figure only climbs, so a chart of it draws what it climbed by
-    gate: string; // Bool attribute of the same row; N prints - in place of the value
     comment: Comment;
 }
 
@@ -471,20 +246,10 @@ export interface Fldstyle {
 export interface Framing {
     framing: string;
     create_session: boolean;
-    hbtimeout: number; // Drop a conn after this many sec of peer silence (x2: if it heartbeats)
+    hbtimeout: number; // Drop a conn of this framing after this many sec of peer silence
     maxframe: number; // Largest frame this framing accepts; the kafka framer grows its input buffer up to it
     wholerec: boolean; // Y: the outflow writes a record whole, every message it carries; N: one message at a time
     gap: boolean; // The framing tells its client of positions that hold no record for it (x2.GapMsg)
-    batch: boolean; // Y: a record holding a Kafka batch goes out as stored; N: expanded
-    comment: Comment;
-}
-
-export interface Fs {
-    fs: string; // The cluster's id: the filesystem GUID x2fs drew
-    builddate: UnTimeJson; // When the build that made the filesystem was made
-    client_sig: SignatureJson; // lib_x2prot.Client dispatch signature that build spoke
-    msg_sig: SignatureJson; // lib_ams.Msg signature: every internal message that build spoke
-    gitref: SignatureJson; // Git ref of that build
     comment: Comment;
 }
 
@@ -500,14 +265,6 @@ export interface Grp {
     comment: Comment;
 }
 
-export interface Grpmember {
-    grpmember: string;
-    proc: string;
-    nodeidx: number;
-    grp: string;
-    mode: string; // 0=read, 1=write
-}
-
 export interface Gwport {
     gwport: string; // dev4.x2gw-0-0/https-0
     proc: string; // dev4.x2gw-0-0
@@ -519,12 +276,6 @@ export interface Gwport {
     port: number; // Port number
     extport: number; // env-wide external selector port; 0 when the gateway has none
     intf: string; // Interface to listen on
-    comment: Comment;
-}
-
-export interface Gwporterr {
-    gwporterr: string; // The setup stage that failed, as the error report names it
-    permanent: boolean; // Y: no retry can clear the error
     comment: Comment;
 }
 
@@ -548,42 +299,6 @@ export interface Httpmethod {
     comment: Comment;
 }
 
-export interface Index {
-    index: string; // <path>:<name>, the address a read names it by; the bare name of a builtin row
-    stream_id: bigint; // Stream whose records the index covers
-    keyspace: number; // Marker byte the index's keys carry, or the byte naming a multires resolution
-    builtin: boolean; // Compiled-in index every store seeds itself; only P.S, the stream axis
-    indextype: IndextypeJson; // How the index stores its keys: dense, sparse or multires
-    keylen: number; // Index each key by at most its first N bytes; 0 indexes the whole key
-    history: boolean; // Keep every value of each key, readable at <path>[<key>]@<range>
-    defrag: boolean; // Gather the index's records into contiguous blocks
-    bufsize: number; // Bytes of per-id staging buffer; 0 means the engine default
-    period: UnDiffJson; // Multires resolution: length of one bar
-    nbar: number; // Multires resolution: bars per block
-    max_age: bigint; // Multires resolution: seconds its store keeps a block; 0 keeps all
-    comment: Comment;
-}
-
-export interface Indexfld {
-    indexfld: string; // <index>@<ctype>/<field>
-    index: string; // The index
-    msgfield: string; // The field, as <ctype>/<field>
-    msgtype: number; // Type of the messages the field is read from
-    fldtype: FldtypeJson; // How the field is laid out
-    arg: string; // Scalar ctype of the field, or a varlen's element ctype
-    offset: number; // Byte offset in the message
-    width: number; // Byte width; for a varlen the offset of the end field it starts at
-    aux: number; // rightpad, leftpad: the pad byte; varlen2: the offset of the end field
-    comment: Comment;
-}
-
-export interface Intfmc {
-    intfmc: string;
-    nodeintf: string;
-    mcgrp: string;
-    comment: Comment;
-}
-
 export interface Intkind {
     intkind: string;
     nettype: string; // Net the nodes talk over
@@ -592,218 +307,14 @@ export interface Intkind {
     comment: Comment;
 }
 
-export interface Jsaccess {
-    jsaccess: string;
-    comment: Comment;
-}
-
-export interface Jsackfloor {
-    jsackfloor: string; // Key <stream>.<filter>: the stream and the consumer's space-separated masks
-    jsstream: string; // JetStream stream the floor belongs to
-    filter_subject: string; // Masks the floor applies to; empty for every subject
-    first_seq: bigint; // JetStream seq below which the filter's records are removed
-    comment: Comment;
-}
-
-export interface Jsapi {
-    jsapi: string; // The verb's tokens after $JS.API., lower case, joined by _
-    access: string; // What the caller must hold before the verb's function runs
-    rsptype: string; // Response type of the verb's answer, without the api prefix
-    comment: Comment;
-}
-
-export interface Jsconsumer {
-    jsconsumer: string; // Key <stream>.<name>; a cstring, so neither name is cut at a fixed width
-    jsstream: string; // JetStream stream the consumer reads
-    name: string; // Consumer name, the second token of the key
-    durable: boolean; // Created with a durable_name; the only kind served
-    deliver_policy: string; // all, new, by_start_sequence; last and by_start_time are refused
-    opt_start_seq: bigint; // Start for by_start_sequence
-    ack_policy: string; // explicit, all or none
-    ack_wait: bigint; // Nanoseconds before an unacked delivery is redelivered
-    max_deliver: bigint; // Deliveries per message before it is left alone; -1 unbounded
-    filter_subject: string; // Space-separated subject masks the consumer sees; empty for all
-    replay_policy: string;
-    max_ack_pending: bigint;
-    max_waiting: bigint; // Pull requests queued at once
-    created: UnTimeJson; // When CONSUMER.CREATE was accepted
-    comment: Comment;
-    deliver_subject: string; // Push target: the subject records are delivered to, with the $JS.ACK reply
-    idle_heartbeat: bigint; // Nanoseconds of silence after which a push consumer sends an Idle Heartbeat status; 0 = none
-    deliver_group: string; // Queue group a push consumer delivers to: one member of it receives each record, so members share the stream
-    headers_only: boolean; // Deliver each record's headers and Nats-Msg-Size, no body
-    flow_control: boolean; // Push consumer accepted flow control; the gateway issues no flow control request
-    inactive_threshold: bigint; // Nanoseconds an ephemeral consumer stands with no receiver before it is deleted; 0 = 5s
-    opt_start_time: UnTimeJson; // First record time a by_start_time consumer delivers
-    pause_until: UnTimeJson; // Deliveries wait until this time; zero, or a time past, delivers at once
-    backoff: string; // Space-separated waits (ns) before each redelivery; the last repeats
-    max_batch: bigint; // Largest batch a pull may ask for; 0 = any
-    max_expires: bigint; // Longest expires (ns) a pull may ask for; 0 = any
-    max_bytes: bigint; // Largest max_bytes a pull may ask for; 0 = any
-    proc: string; // Gateway proc that serves the consumer, its owner: first the maker; it also removes the ephemeral ones its last run left
-    retain_seq: bigint; // Below this seq the consumer needs only what earlier consumers need
-    cmd_seq: bigint; // /sys/cmd position of the row that made the consumer; 0 in a new row
-    principal: string; // Principal that made the consumer; its read decides which records the consumer sees
-    owner_epoch: bigint; // Moves of the owner (proc); the floor entry is keyed by it, so a deposed owner's writes land nowhere read
-}
-
-export interface Jserr {
-    jserr: string;
-    code: number;
-    errcode: number;
-    description: string;
-    comment: Comment;
-}
-
-export interface Jsmirrorfloor {
-    jsmirrorfloor: string; // Key: mirror name, a dot, its mirror_floor_id, then the subject stream path
-    first_seq: bigint; // Position on the subject stream below which the mirror hides the records
-    comment: Comment;
-}
-
-export interface Jsrollup {
-    jsrollup: string; // Path of the subject stream of the key: /nats/stream/<stream>/<one level per subject token>
-    jsstream: string; // The JetStream stream the key belongs to
-    first_seq: bigint; // Position on the subject stream of the rollup record; the records of the key below it are hidden
-    marker_seq: bigint; // Floor set by the key's newest Nats-Rollup record alone, which a mirror reads
-    purge_seq: bigint; // Floor a purge of the whole stream set: its records below lie below the purge floor
-    purge_set: boolean; // purge_seq is written; an older build's row has none, and first_seq stands in
-    comment: Comment;
-}
-
-export interface Jssourcepos {
-    jssourcepos: string; // Key: the stream, the origin and a hash of the filter and transforms, dot-joined
-    created: UnTimeJson; // Creation time of the stream the row is for; a row of an earlier stream of the name is not read
-    copied_seq: bigint; // Origin sequence of the newest copy acked
-    scan_part: bigint; // Position on the stream's partition below which no copy waits for its ack
-    comment: Comment;
-}
-
-export interface Jsstream {
-    jsstream: string; // Stream name; a cstring, so a long name is held whole
-    subjects: string; // Space-separated subject masks this stream captures
-    retention: string; // limits, interest or workqueue; fixed at create
-    max_consumers: bigint;
-    max_msgs: bigint;
-    max_bytes: bigint;
-    max_age: bigint; // Nanoseconds; 0 = unlimited
-    max_msgs_per_subject: bigint;
-    max_msg_size: number;
-    discard: string;
-    storage: string;
-    num_replicas: number;
-    duplicate_window: bigint; // Nanoseconds the Nats-Msg-Id of a publish is remembered
-    allow_rollup_hdrs: boolean; // Nats-Rollup: sub is accepted: a publish that hides the key's earlier records
-    deny_delete: boolean; // Configuration read back as created; nothing enforces it, since no MSG.DELETE path exists
-    sealed: boolean; // Publishes, purges and deletes are refused; set by an update, never unset
-    deny_purge: boolean; // STREAM.PURGE is refused; an update may set it and never cancel it
-    first_seq: bigint; // JetStream seq below which PURGE hid the records; 0 = nothing purged
-    created: UnTimeJson; // When STREAM.CREATE was accepted
-    comment: Comment;
-    floor_whole: boolean; // first_seq comes with a floor row per subject stream, so every count is exact
-    allow_atomic: boolean; // Nats-Batch-Id publishes are accepted: a batch is stored whole at its commit
-    republish_src: string; // Republish source mask over the stored subjects; empty when no republish
-    republish_dest: string; // Republish destination mapping; empty when no republish
-    republish_headers_only: boolean; // A republish copy carries the headers and Nats-Msg-Size, no body
-    republish_principal: string; // Principal who set the republish destination; copies go where it may write
-    republish_withhold: PermJson; // Verbs the setter's login token withholds; each copy is judged on that login
-    republish_token: string; // Id of the token that proved the setter's login; its revoke or expiry stops the copies
-    transform_src: string; // Subject transform source mask over published subjects
-    transform_dest: string; // Subject transform destination; empty when no transform
-    mirror: string; // Name of the stream this one mirrors; empty when it mirrors none
-    mirror_filter: string; // The mirror's filter_subject; empty when it keeps every subject
-    mirror_start_seq: bigint; // The mirror's opt_start_seq, as the client gave it
-    mirror_start_time: string; // The mirror's opt_start_time as UTC RFC 3339 text; empty for none
-    mirror_floor_id: bigint; // Identity of a mirror's floor rows, in their keys; 0 for none
-    sources: string; // The sources option as a JSON array; empty when the stream has none
-    allow_msg_ttl: boolean; // A Nats-TTL publish is accepted; the record hides from every reader once its expires passes
-    subject_delete_marker_ttl: bigint; // Nanoseconds; stored and echoed, no marker is written; 0 = none
-    source_principal: string; // Principal that set the sources; the copier copies while it reads each origin
-    source_withhold: PermJson; // Verbs the source setter's login token withholds; each copy is judged on that login
-    source_token: string; // Token that proved the source setter's login; the copier copies while it lives
-}
-
-export interface Kafkahasher {
-    kafkahasher: string;
-    comment: Comment;
-}
-
-export interface Kafkapartitioner {
-    kafkapartitioner: string;
-    comment: Comment;
-}
-
 export interface LabelKey {
     labelkey: string; // Label key, as it appears in a metric's label tuple and in Prometheus
-    comment: Comment;
-}
-
-export interface Laneend {
-    laneend: string; // <part>/<x2node>: the lane a node writes toward a partition
-    part: string; // The partition the lane leads to
-    x2node: string; // The node whose txns write the lane
-    proc: string; // The txn that stopped writing the lane
-    await_seq: bigint; // /sys/cmd seq of the slot move whose await this row answers
-    end: bigint; // Lane position one past the last message proc wrote
-    comment: Comment;
-}
-
-export interface Mcgrp {
-    mcgrp: string;
-    ipport: IpportJson; // Ip:port of multicast group
-    ttl: number; // TTL setting
-    loopback: boolean; // Allow multicast to loop back to the host itself
-    grptype: string;
-}
-
-export interface Mcparg {
-    mcparg: string;
-    mcptool: string;
-    name: string;
-    type: string; // JSON Schema type of the value: string, integer, array or object
-    items: string; // JSON Schema type of each element of an array value, empty for any other type
-    required: boolean; // The call must carry the argument
-    comment: Comment;
-}
-
-export interface Mcppage {
-    mcppage: string; // Key: the short id of the link, 12 random hex digits
-    user: string; // The principal who composed the page
-    composed: UnTimeJson; // When the page was composed first; the oldest goes first past a bound
-    page: string; // The page as base64url JSON, which x2ui reads under user new
-    comment: Comment;
-}
-
-export interface Mcptool {
-    mcptool: string;
-    comment: Comment;
-}
-
-export interface MetricLabel {
-    metric_label: string;
-    metric_name: string;
-    labelkey: string;
-    comment: Comment;
-}
-
-export interface MetricName {
-    metric_name: string;
-    metric_type: string;
-    unit: string;
-    boost: boolean; // Sampling may be boosted for this metric name; N when the read is costly, the value cannot move faster, or nobody has judged it yet (see comment)
-    metric_family: string; // Prometheus family the metric exports under; empty means not exported
     comment: Comment;
 }
 
 export interface MetricType {
     metric_type: string;
     id: number;
-    comment: Comment;
-}
-
-export interface Natshdr {
-    natshdr: string;
-    fate: string; // field: kept on the record; check: verified; rollup: acted on; batch: staged; refuse: refused; deliver/status: outbound; ttl: expiry
     comment: Comment;
 }
 
@@ -814,181 +325,11 @@ export interface Netstack {
     signalok: boolean; // Stack supports epoll_pwait2, which signaled mode requires
     spawnok: boolean; // x2sup can launch a process on this stack
     zerocopy: boolean; // Write a reply to the socket at once when nothing is queued; pays where a write costs no syscall
-    threadcpuvar: string; // Environment variable that takes the CPU list of the stack's internal thread; empty when the stack has none
-    comment: Comment;
-}
-
-export interface Netstackvar {
-    netstackvar: string;
-    netstack: string; // The netstack this variable belongs to
-    name: string; // Name of the environment variable
-    value: string; // Value to set the variable to
     comment: Comment;
 }
 
 export interface Nettype {
     nettype: string;
-    comment: Comment;
-}
-
-export interface Nodeintf {
-    nodeintf: string;
-    x2node: string;
-    nodeidx: number;
-    net: string;
-    nettype: string;
-    addr: string;
-    intfname: string;
-    ucport: number;
-    mtu: number; // Link MTU the interface is configured with; 0 = not declared
-    sniffer: boolean; // x2topo places a resident sniffer here: bare metal, client net, mlx5 function
-    comment: Comment;
-}
-
-export interface Nodereaper {
-    nodereaper: string; // The node; its supervisor replaces the row at each boot
-    reaper: string; // What the probe found; a refusing node hosts no userproc but a detached one
-    comment: Comment;
-}
-
-export interface Noderun {
-    noderun: string; // The node; a row needs it, and goes with it
-    operstate: string; // up while the run stands, down once the office deposed it
-    runid: string; // The run; null for a node admitted that has not logged in
-    started: UnTimeJson; // Start time of the run; an up row must name a later one than the row it replaces
-    comment: Comment;
-}
-
-export interface Oauthcode {
-    oauthcode: string; // Key: SHA-256 of the code, base64; the code itself is never stored
-    user: string; // The principal who signed in and approved the client
-    client: string; // The client_id the code was issued to
-    redirect: string; // The redirect_uri the code went to, which the token request repeats
-    challenge: string; // PKCE code_challenge, the base64url SHA-256 of the verifier
-    resource: string; // The MCP server URL the client asked a token for
-    token: string; // Id of the token the code mints; a second mint under it is dropped
-    parent: string; // Id of the token that signed in; the token traded for the code ends with it
-    expire: UnTimeJson; // Moment the code stops working
-    comment: Comment;
-}
-
-export interface Oidc {
-    oidc: string; // Short name of the issuer, which users bind to (user -oidc)
-    issuer: string; // Issuer URL a JWT's iss equals; its discovery document names jwks_uri
-    audience: string; // Comma-separated values a JWT's aud must hold one of
-    claim: string; // JWT claim whose value names the user the JWT logs in
-    jwks_url: string; // URL of the issuer's signing keys; empty: read jwks_uri from discovery
-    client: string; // OAuth client id the console signs in with; empty: not offered
-    comment: Comment;
-}
-
-export interface Openstream {
-    openstream: string;
-    session: string; // Session that opened the stream
-    role: string; // MemberRole: read/append/commit/gf
-    stream: string; // Full stream name (until x2db.stream lands)
-    seq: bigint; // Start sequence for read/fetch
-    replica: string; // Append replica tag: same tag preempts, distinct tags coexist
-    container: string; // Container path this open came through; empty for an open naming the stream directly
-    held: boolean; // Append opened in held mode: a same-replica append or held open by another session is refused, not preempting
-    entry: bigint; // Place of the row's open in its stream's queue of opens; the office sets it
-}
-
-export interface Oscap {
-    oscap: string;
-    bit: number; // Bit number of the capability, as in linux/capability.h
-    comment: Comment;
-}
-
-export interface Otlpframing {
-    otlpframing: string;
-    comment: Comment;
-}
-
-export interface Otlphandshake {
-    otlphandshake: string; // <framing>.<step>: steps run in the order of their keys
-    otlpframing: string;
-    msg: string; // The request as ssim text of the framing's protocol, such as a kapicli tuple
-    comment: Comment;
-}
-
-export interface Otlpheader {
-    otlpheader: string;
-    comment: Comment;
-}
-
-export interface Otlpkafkaenc {
-    otlpkafkaenc: string;
-    text: boolean; // A value is text (JSON); otlptraf -print prints it as is, else as hex
-    comment: Comment;
-}
-
-export interface Otlpkafkapart {
-    otlpkafkapart: string; // <signal>/<setting>; the setting is otlptraf -partition's value
-    otlpsignal: string;
-    otlpkafkaunit: string; // Part of an export the setting splits it into before encoding
-    field: string; // Trace id field of an item, for unit trace: otlppb.Span.trace_id or otlppb.LogRecord.trace_id
-    scoperun: boolean; // Unit trace: the items of a run in one scope share one copy of the scope and resource; else each item has its own
-    comment: Comment;
-}
-
-export interface Otlpkafkaunit {
-    otlpkafkaunit: string;
-    comment: Comment;
-}
-
-export interface Otlpscheme {
-    otlpscheme: string;
-    otlpframing: string; // Framing of a URL of this scheme
-    comment: Comment;
-}
-
-export interface Otlpsignal {
-    otlpsignal: string;
-    rpc: string; // Export rpc of the signal; its wire names are the rpc's
-    top: string; // Key of the batch's resource array
-    scope: string; // Key of a resource's scope array
-    item: string; // Key of a scope's item array: spans, log records or metrics
-    rejected: string; // Key of partialSuccess's count of rejected items
-    kafkatopic: string; // Kafka topic of the signal under the otelcol kafka exporter's defaults
-    comment: Comment;
-}
-
-export interface Otlpsink {
-    principal: string;
-    stream: string; // Stream each export goes to, or a directory of one stream per signal
-    comment: Comment;
-}
-
-export interface Otlpsynth {
-    otlpsynth: string;
-    msg: string; // The message as an otlppb tuple
-    comment: Comment;
-}
-
-export interface Part {
-    part: string; // Partition: the path that names its stream (/sys/txn/part-<P>)
-    ncmt: number; // Target commit copies; -1 = topo ncmt (partition 0: one per node)
-    retmb: number; // Commit retention MB; 0 = unlimited, -1 = topo retmb
-    home: string; // Node whose txn appends the partition when it names no preferred appender
-    retsec: number; // Commit retention seconds, by sequencing time; 0 = unlimited, -1 = topo retsec
-    target: PartTargetJson; // Configured state, open or close; none on the root partition, which is elected
-    prefer: string; // Node whose txn appends the partition while it is open; empty = the home node
-    comment: Comment;
-}
-
-export interface Partepoch {
-    partepoch: string; // <part>/<epoch>: one epoch of a partition
-    part: string; // The partition; a row needs it
-    epoch: bigint; // The epoch; a partition's current epoch is its highest row
-    appender: string; // The txn appending the epoch; empty once the epoch is closed
-    epoch_end: bigint; // Where the epoch ended, once closed; the next epoch begins there
-    seq_time: UnTimeJson; // Newest seq_time of the closed epoch; the next appender stamps above it
-    comment: Comment;
-}
-
-export interface PasswordKind {
-    password_kind: string;
     comment: Comment;
 }
 
@@ -1001,46 +342,8 @@ export interface Path {
     comment: Comment;
 }
 
-export interface Pathdir {
-    path: string;
-    sticky: boolean; // Only an entry's owner may remove it from this directory
-    perprincipal: boolean; // A child <X>, and all under it, is made only by principal X or root
-    keyed: boolean; // Each stream created below it is keyed, holding the kv index
-    history: boolean; // A keyed directory's kv keeps every value of each key (-history)
-    comment: Comment;
-}
-
-export interface Pathlink {
-    path: string; // The path of type link
-    target: string; // The path or the message the link names; it may name nothing
-    topic_attached: boolean; // Y when link participates in a consumer-group directory
-}
-
-export interface Pathstream {
-    path: string;
-    stream: bigint; // The stream the path names
-    comment: Comment;
-}
-
 export interface Pathtype {
     pathtype: string;
-    comment: Comment;
-}
-
-export interface Payload {
-    path: string;
-    payloadhdr: string; // Payload header for peek-inside decode of x2.RawMsg.data and envelope tails
-    comment: Comment;
-}
-
-export interface Pcihw {
-    pcihw: string;
-    model: string;
-}
-
-export interface Platform {
-    platform: string; // <uname>-<arch>, as uname -s and uname -m print them
-    imgarch: string; // Architecture of the images built on it, as a registry names it; empty: none
     comment: Comment;
 }
 
@@ -1071,77 +374,6 @@ export interface Proc {
     comment: Comment;
 }
 
-export interface Procstate {
-    procstate: string; // The process; a row needs it, and goes with it
-    state: string; // online while it runs by design, offline when it is not
-    pid: number; // Pid of the running incarnation; -1 while offline
-    incarnation_seq: bigint; // Incarnation an offline row ends, by the /sys/cmd seq of its online row; 0 names none
-    by: string; // Actor that imposed offline (hbtimeout, exit, signal)
-    reason: string; // Why the process is offline
-    comment: Comment;
-}
-
-export interface Proddeb {
-    proddeb: string;
-    product: string;
-    deb: string; // Ubuntu package name
-    brew: string; // Homebrew formula; empty when macOS has the program
-    comment: Comment;
-}
-
-export interface Prodexclude {
-    prodexclude: string;
-    product: string;
-    name: string;
-    comment: Comment;
-}
-
-export interface Prodpart {
-    prodpart: string;
-    product: string;
-    part: string;
-    comment: Comment;
-}
-
-export interface Prodpath {
-    prodpath: string;
-    product: string;
-    path: string;
-    as: string;
-    comment: Comment;
-}
-
-export interface Prodpkg {
-    prodpkg: string;
-    product: string;
-    pkg: string;
-}
-
-export interface Prodtarget {
-    prodtarget: string;
-    comment: Comment;
-    product: string;
-    ns: string;
-}
-
-export interface Product {
-    product: string;
-    buildcpp: boolean;
-    buildts: boolean;
-    package: string; // apm package whose tree builds the product; empty: this checkout
-    tree: boolean; // the release is the package's whole tree, with its release build
-    publish: boolean; // Y: the product may go to GitHub, when an imgdb.ghproduct row names it too
-    comment: Comment;
-}
-
-export interface Progcap {
-    progcap: string;
-    ns: string;
-    oscap: string;
-    need: Capneed; // When the program needs the capability; x2mon judges it then
-    comment: Comment;
-}
-
 export interface Reason {
     reason: string;
     code: number;
@@ -1151,42 +383,6 @@ export interface Reason {
 
 export interface Role {
     principal: string;
-}
-
-export interface Runlevelcfg {
-    runlevelcfg: string; // The cluster's topology: one row per cluster
-    target: string; // Target runlevel
-    comment: Comment;
-}
-
-export interface Runlevelstate {
-    runlevelstate: string; // The cluster's topology: one row per cluster
-    runlevel: string; // Runlevel in force
-    comment: Comment;
-}
-
-export interface SaslMech {
-    mech: string; // Canonical uppercase mechanism name
-    enabled: boolean; // When N, the mechanism is rejected with bad_mechanism even if compiled in
-    comment: Comment;
-}
-
-export interface Scramcred {
-    scramcred: string; // <user>/<mech>, or <token id>/<mech> for a token's credential
-    user: string; // Principal the credential logs in as
-    token: string; // Id of the token whose secret the keys derive from; empty for a password's
-    mech: string; // SCRAM-SHA-256 or SCRAM-SHA-512
-    salt: string; // Salt the password was stretched with, base64; echoed in server-first
-    iterations: number; // PBKDF2 iteration count; echoed in server-first
-    stored_key: string; // H(ClientKey), base64: what a client proof is checked against
-    server_key: string; // HMAC(SaltedPassword, Server Key), base64: what signs server-final
-    comment: Comment;
-}
-
-export interface Secret {
-    secret: string; // Name of the secret
-    value: string; // The secret bytes, base64
-    comment: Comment;
 }
 
 export interface Session {
@@ -1206,11 +402,6 @@ export interface Sesstype {
     comment: Comment;
 }
 
-export interface Shm {
-    shm: string;
-    quantum: number; // Visit quantum: payload bytes a reader takes per visit; a visit moves at most this or the lane's largest message
-}
-
 export interface Storage {
     storage: string;
     x2node: string;
@@ -1228,56 +419,12 @@ export interface Storagetype {
     comment: Comment;
 }
 
-export interface Stream {
-    stream_id: bigint; // Stream id, never reused; a partition's child carries the partition's part axis
-    flags: StreamFlagsJson; // Flags: special, isol, keyed, sys
-    grp: string; // Fabric group of a partition; empty for any other stream
-}
-
-export interface Sysmetric {
-    sysmetric: string;
-    metric_name: string;
-    comment: Comment;
-}
-
-export interface Sysreqrefuse {
-    sysreqrefuse: string; // The request stream, /sys/req
-    seq: bigint; // Seq of the refused message on the request stream
-    msgtype: string; // Type of the refused message, e.g. x2.SsimMsg
-    n_refuse: number; // Request messages refused over the cluster's life
-    time: UnTimeJson; // When the office refused the message
-    error: Comment; // The error the handler threw
-    comment: Comment;
-}
-
-export interface Tblbound {
-    field: string;
-    maxrow: number; // Rows one session or conn may hold; 0: the comment names the bound
-    maxbyte: bigint; // Bytes the table's rows may hold or be granted; 0: no byte bound
-    comment: Comment;
-}
-
-export interface Tblbounduser {
-    tblbounduser: string; // <tblbound>/<user>
-    tblbound: string; // The bounded table
-    user: string; // Principal whose sessions take the raised bound
-    maxrow: number; // Rows the table may hold for this user, above its tblbound row maxrow
-    comment: Comment;
-}
-
-export interface Timemarker {
-    path: string; // The stream, or the directory whose streams the row covers
-    markerms: number; // Ms without an append after which an appender sequences a time marker
-    comment: Comment;
-}
-
 export interface Tlsconf {
     tlsconf: string; // Name for this configuration
     keyfile: string; // Path to key file
     certfile: string; // Path to cert file
     cafile: string; // Path to ca file
     mtls: boolean; // Enable mTLS (mutual tls)
-    anon: boolean; // Admit anon on a TLS port; N makes a Kafka client log in with SASL first
     verify: string; // Client verify mode: full (chain+host) / ca (chain only) / none / cleartext (no TLS, declared); empty cafile trusts the system store
     cipher: string; // Gateway TLS 1.2 suites in server order; each must have forward secrecy
     comment: Comment;
@@ -1285,29 +432,6 @@ export interface Tlsconf {
 
 export interface Tlsverify {
     tlsverify: string;
-    comment: Comment;
-}
-
-export interface Token {
-    token: string; // Public token id: the part a client may name and a log may carry
-    user: string;
-    hash: string; // SHA-256 of the token secret, base64; the secret itself is never stored
-    env: string; // Cluster this token is for; empty = the cluster that stores it
-    perm: string; // Verbs the token may use, of r w c, empty for every verb its user holds
-    expire: UnTimeJson; // Moment the token stops working, 0 = never
-    parent: string; // Id of the token whose login minted this one; empty for none
-}
-
-export interface Topic {
-    topic: string; // Kafka topic name, e.g. a.b.c
-    stream: string; // The entry that backs the topic, /topic/<name>
-    num_partitions: number; // Partition count the creator asked for
-    replication_factor: number; // Replicas Metadata reports: the topology's ncmt
-    cleanup: string; // cleanup.policy as declared: delete, compact, or compact,delete
-    createtime: boolean; // message.timestamp.type CreateTime: a fetch reads each event time
-    mincompactlag: bigint; // min.compaction.lag.ms; a topic with a lag is read whole
-    retentionms: bigint; // retention.ms as declared
-    aftermaxms: bigint; // message.timestamp.after.max.ms: a CreateTime record ahead of the gateway by more is refused
     comment: Comment;
 }
 
@@ -1332,7 +456,7 @@ export interface Topo {
     perf: boolean; // Take every performance option the host can pay for: spin rather than sleep, huge-page heaps, a prefaulted txn cache
     mc: boolean;
     sockbuf: bigint; // UDP socket buffer (SO_RCVBUF/SO_SNDBUF) for node-to-node sockets; tune per env (AWS ENA vs IB)
-    cmtcachemb: number; // Storage cache budget of each committer (MB), across its open partitions
+    cmtcachemb: number; // Storage cache budget per node (MB), across all open partitions
     retmb: number; // Per-partition commit retention: max live bytes in MB (10^6); oldest committed messages dropped above this (0=unlimited)
     retsec: number; // Per-partition commit retention: max message age in seconds; older dropped (0=unlimited)
     isolpart: string; // acr-style regex over partition number (e.g. 1|3|1%); matched partitions reserved from auto stream assignment; part-0 never isolated.
@@ -1383,8 +507,6 @@ export interface Topo {
     maxdecodemb: number; // MB of decoded Kafka frames one gateway holds at once; past it a frame waits (0=unlimited)
     storereservemb: number; // Free MB (10^6) a committer keeps on each store volume, at most storereservepct of it; below it the volume goes under storage hold
     storereservepct: number; // Cap on the store reserve, percent of each volume: a committer keeps the smaller of storereservemb and this share free
-    jsusesec: number; // Seconds a JetStream stream stays in use at a gateway after its last reader; a consumer, an end ask or a count scan keeps it longer
-    createtime: boolean; // message.timestamp.type of a new Kafka topic whose request names none: Y CreateTime, N LogAppendTime
 }
 
 export interface Topoattr {
@@ -1392,33 +514,6 @@ export interface Topoattr {
     update: boolean; // topo -update may change the attribute on a running cluster
     min: bigint; // Smallest value -update accepts for the attribute; 0 = no floor
     max: bigint; // Largest value -update accepts for the attribute; 0 = no ceiling
-    comment: Comment;
-}
-
-export interface Topoenv {
-    topo: string;
-    env: string;
-    comment: Comment;
-}
-
-export interface Toponetstackvar {
-    toponetstackvar: string;
-    topo: string; // The topology whose procs get the variable
-    netstack: string; // The netstack a proc runs on to get the variable
-    name: string; // Name of the environment variable
-    value: string; // Value to set the variable to
-    comment: Comment;
-}
-
-export interface Topovol {
-    topovol: string;
-    topo: string;
-    vol: string;
-    comment: Comment;
-}
-
-export interface Tuneparam {
-    tuneparam: string;
     comment: Comment;
 }
 
@@ -1440,80 +535,6 @@ export interface User {
     confine: string; // Loosest isolation the principal's userprocs run under: unconfined, confined or byoj:<runtime>:<container>
     enable: boolean; // The user may log in and run userprocs; only x2's root changes it
     maxholdmb: number; // Cap on partition MB this principal's cuts hold behind eof; 0 = the topology's
-    kvstream: string; // The keyed stream that RESP GET, SET and DEL of this principal use; empty means /public/imdb
-}
-
-export interface Userdel {
-    principal: string; // The user being deleted
-    comment: Comment;
-}
-
-export interface Useroidc {
-    principal: string;
-    oidc: string; // Issuer whose JWT logs this user in
-    comment: Comment;
-}
-
-export interface Userpass {
-    principal: string;
-    kind: string;
-    data: string;
-}
-
-export interface Userproc {
-    userproc: string; // Unique userproc name (identifier chars; may not start with x2)
-    proc: string; // The reserved proc spine (proctype:user); 1:1 with x2db.proc
-    nodeidx: number; // Node index
-    mode: string; // Bridge mode: native,bin,text,pty,native-api; empty = pipe
-    comment: Comment;
-    target: UserprocTargetJson; // Target state the owning x2sup reconciles the child against
-    exec: string; // Shell command each incarnation runs
-    parent: string; // Attach point the definition asks for (bare proc); the move verb sets it
-    user: string; // Principal each incarnation runs as
-    withhold: PermJson; // Verbs the creating login's token withholds; every incarnation's login withholds them
-    token: string; // Id of the token that proved the creating login; its revoke or expiry ends every incarnation's login
-    session: string; // Owning session; its end kills the incarnation
-    cwd: string; // Namespace position the create was issued at
-    notify_stream: string; // Stream this userproc lifecycle is published to; empty = none
-    in_stream: string; // Bridge input stream, for the data-bridge modes
-    out_stream: string; // Bridge output stream, for the data-bridge modes
-    maxrestart: number; // Restart attempts allowed after a death; 0 = never
-    n_restart: number; // Restart attempts spent over the life of this definition, as its holder last published
-    memlimitmb: number; // Memory limit MB handed to each incarnation; 0 = unlimited
-    shmkb: number; // Bridge ring size in kbytes; each of the pair is this big
-    hbtimeout: number; // Idle-drop deadline sec when the child heartbeats; 0 = no heartbeats
-    backpressure: string; // Lag band A-B in records behind the live edge at which this userproc's reads hold publishers (A) and forfeit the claim (B); empty = no claim
-    prio: PrioJson; // Reader priority: a high reader's history is never passed to a gapfill txn
-    cut: string; // Cut entry a template expands over, one child per position
-    tmpl: string; // Template this child was expanded from; empty for a definition of its own
-    ha: UserprocHaJson; // Redundancy of each cut position
-    lb: UserprocLbJson; // Placement policy of a template's children
-    replica: string; // Twin tag A or B of a child under -ha; empty otherwise
-    state_stream: string; // State stream of a child's cut position, its member in the cut
-    confine: ConfineJson; // Loosest isolation this userproc asks for; 2 is unconfined, which narrows nothing
-    resident: boolean; // Office's own platform process; the topology ceiling does not bound it
-    detach: boolean; // The child runs outside an incarnation, so its descendants outlive it
-    adopt_error: string; // Why the last start on the attach point's node failed; empty once one starts
-    n_start: number; // Incarnations started from this definition over its life, as its holder last published; 0 until the first start
-}
-
-export interface Userrole {
-    userrole: string;
-    user: string;
-    role: string;
-}
-
-export interface Verdict {
-    verdict: string; // The named problem, e.g. forked_partition
-    rank: number; // Evaluation order; the lowest-ranked matching verdict is the answer
-    code: string; // Sql regx over finding code names; matches any code that was raised
-    andcode: string; // Second term, same form; empty when the verdict has one term
-    comment: Comment;
-}
-
-export interface Watchtable {
-    watchtable: string; // The ssimfile, which is the tuple head of its rows, e.g. x2db.x2node
-    comment: Comment;
 }
 
 export interface X2node {
@@ -1530,7 +551,6 @@ export interface X2node {
     reason: string; // Why the node went down
     comment: Comment;
     poolcpu: I32RangeAry; // Host CPUs the node's userprocs share, apart from its cores; empty = unpinned
-    zone: string; // Failure domain of the node's host; empty puts the node in a zone of its own
 }
 
 export interface SsimFieldDesc {
@@ -1547,19 +567,6 @@ export interface SsimfileDesc {
 }
 
 export const X2dbSsimfile = {
-  // x2db.Acl: X2 ACL record
-  "x2db.acl": {
-    ssimfile: "x2db.acl",
-    pkey: "acl",
-    fields: [
-      { field: "acl", type: "string", dflt: "", substr: null },
-      { field: "principal", type: "string", dflt: "", substr: { srcfield: "acl", expr: ",RR" } },
-      { field: "perm", type: "string", dflt: "", substr: null },
-      { field: "path", type: "string", dflt: "", substr: { srcfield: "acl", expr: ",RL[LL" } },
-      { field: "addr", type: "string", dflt: "", substr: { srcfield: "acl", expr: ",RL" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Alarm: A debounced condition on an object, keyed code@object; each transition is committed to /sys/alarm
   "x2db.alarm": {
     ssimfile: "x2db.alarm",
@@ -1604,49 +611,6 @@ export const X2dbSsimfile = {
       { field: "env", type: "boolean", dflt: "false", substr: null },
     ],
   },
-  // x2db.AlmCond: 
-  "x2db.alm_cond": {
-    ssimfile: "x2db.alm_cond",
-    pkey: "alm_cond",
-    fields: [
-      { field: "alm_cond", type: "string", dflt: "", substr: null },
-      { field: "summary", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.AlmMetric: 
-  "x2db.alm_metric": {
-    ssimfile: "x2db.alm_metric",
-    pkey: "alm_metric",
-    fields: [
-      { field: "alm_metric", type: "string", dflt: "", substr: null },
-      { field: "alm", type: "string", dflt: "", substr: null },
-      { field: "objtype", type: "string", dflt: "", substr: null },
-      { field: "thresh", type: "number", dflt: "0", substr: null },
-      { field: "description", type: "string", dflt: "", substr: null },
-      { field: "cond", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.AlmObjtype: Alarm resource type
-  "x2db.alm_objtype": {
-    ssimfile: "x2db.alm_objtype",
-    pkey: "alm_objtype",
-    fields: [
-      { field: "alm_objtype", type: "string", dflt: "", substr: null },
-      { field: "summary", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.AlmSuppress: Alarm suppression: a raised code clears the codes it correlates with on the same object
-  "x2db.alm_suppress": {
-    ssimfile: "x2db.alm_suppress",
-    pkey: "alm_suppress",
-    fields: [
-      { field: "alm_suppress", type: "string", dflt: "", substr: null },
-      { field: "alm", type: "string", dflt: "", substr: { srcfield: "alm_suppress", expr: "/LL" } },
-      { field: "suppressed", type: "string", dflt: "", substr: { srcfield: "alm_suppress", expr: "/LR" } },
-    ],
-  },
   // x2db.Apimethod: REST API endpoint definition
   "x2db.apimethod": {
     ssimfile: "x2db.apimethod",
@@ -1668,52 +632,6 @@ export const X2dbSsimfile = {
       { field: "appmsg", type: "string", dflt: "", substr: null },
       { field: "type", type: "number", dflt: "0", substr: null },
       { field: "ctype", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Bridge: Shm bridge between cluster streams and a user-process child
-  "x2db.bridge": {
-    ssimfile: "x2db.bridge",
-    pkey: "bridge",
-    fields: [
-      { field: "bridge", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "hbtimeout", type: "number", dflt: "0", substr: null },
-      { field: "withhold", type: "string", dflt: "", substr: null },
-      { field: "token", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Broker: A gateway that serves Kafka, with the broker id the office gave it
-  "x2db.broker": {
-    ssimfile: "x2db.broker",
-    pkey: "broker",
-    fields: [
-      { field: "broker", type: "string", dflt: "", substr: null },
-      { field: "id", type: "number", dflt: "0", substr: null },
-      { field: "gwport", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Bytefloor: Byte floor: the partition position below which readers hide a byte-retention stream's records; its appender only raises it
-  "x2db.bytefloor": {
-    ssimfile: "x2db.bytefloor",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "part", type: "string", dflt: "", substr: null },
-      { field: "floor_seq", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Byteret: A stream whose partition appender keeps the bytes of it and the streams below it on that partition within a bound
-  "x2db.byteret": {
-    ssimfile: "x2db.byteret",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "maxbytes", type: "number", dflt: "0", substr: null },
-      { field: "msgframe", type: "number", dflt: "0", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1755,17 +673,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Cmdmutate: An option whose presence makes its command mutate cluster state
-  "x2db.cmdmutate": {
-    ssimfile: "x2db.cmdmutate",
-    pkey: "field",
-    fields: [
-      { field: "field", type: "string", dflt: "", substr: null },
-      { field: "opt", type: "string", dflt: "", substr: { srcfield: "field", expr: ".RR" } },
-      { field: "cmd", type: "string", dflt: "", substr: { srcfield: "field", expr: ".RL.RR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Cmdsample: One recorded invocation of a command, and the comptest whose transcript holds its output
   "x2db.cmdsample": {
     ssimfile: "x2db.cmdsample",
@@ -1775,17 +682,6 @@ export const X2dbSsimfile = {
       { field: "cmd", type: "string", dflt: "", substr: { srcfield: "cmdsample", expr: "/LL" } },
       { field: "comptest", type: "string", dflt: "", substr: null },
       { field: "cmdline", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Commit: A committer of a partition: the proc commits the partition's records to its store
-  "x2db.commit": {
-    ssimfile: "x2db.commit",
-    pkey: "commit",
-    fields: [
-      { field: "commit", type: "string", dflt: "", substr: null },
-      { field: "part", type: "string", dflt: "", substr: { srcfield: "commit", expr: "/RL" } },
-      { field: "proc", type: "string", dflt: "", substr: { srcfield: "commit", expr: "/RR" } },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1799,7 +695,6 @@ export const X2dbSsimfile = {
       { field: "name", type: "string", dflt: "", substr: { srcfield: "conn", expr: "/LR" } },
       { field: "session", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "incarnation_seq", type: "number", dflt: "0", substr: null },
     ],
   },
   // x2db.Core: A logical core on a logical x2 node in a given topology
@@ -1824,132 +719,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Cutmember: The member that holds one input stream of a cut entry
-  "x2db.cutmember": {
-    ssimfile: "x2db.cutmember",
-    pkey: "cutmember",
-    fields: [
-      { field: "cutmember", type: "string", dflt: "", substr: null },
-      { field: "entry", type: "string", dflt: "", substr: { srcfield: "cutmember", expr: "@LL" } },
-      { field: "stream_id", type: "number", dflt: "", substr: { srcfield: "cutmember", expr: "@LR" } },
-      { field: "dir", type: "string", dflt: "", substr: { srcfield: "cutmember", expr: "@LL/RL" } },
-      { field: "member", type: "number", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "owner", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Dedup: A directory whose records are deduplicated by a key, and the window the key holds for
-  "x2db.dedup": {
-    ssimfile: "x2db.dedup",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "window", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Dedupfld: A message field a dedup window reads its keys from
-  "x2db.dedupfld": {
-    ssimfile: "x2db.dedupfld",
-    pkey: "dedupfld",
-    fields: [
-      { field: "dedupfld", type: "string", dflt: "", substr: null },
-      { field: "dedup", type: "string", dflt: "", substr: { srcfield: "dedupfld", expr: "@RL" } },
-      { field: "msgfield", type: "string", dflt: "", substr: { srcfield: "dedupfld", expr: "@RR" } },
-      { field: "msgtype", type: "number", dflt: "0", substr: null },
-      { field: "fldtype", type: "string", dflt: "", substr: null },
-      { field: "arg", type: "string", dflt: "", substr: null },
-      { field: "offset", type: "number", dflt: "0", substr: null },
-      { field: "width", type: "number", dflt: "0", substr: null },
-      { field: "aux", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Diag: 
-  "x2db.diag": {
-    ssimfile: "x2db.diag",
-    pkey: "diag",
-    fields: [
-      { field: "diag", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Fault: A standing fault keyed <fault point>@<objinst>: one action and a schedule, mirrored by every process from /sys/cmd
-  "x2db.fault": {
-    ssimfile: "x2db.fault",
-    pkey: "fault",
-    fields: [
-      { field: "fault", type: "string", dflt: "", substr: null },
-      { field: "faultpt", type: "string", dflt: "", substr: { srcfield: "fault", expr: "@LL" } },
-      { field: "objinst", type: "string", dflt: "", substr: { srcfield: "fault", expr: "@LR" } },
-      { field: "err", type: "string", dflt: "", substr: null },
-      { field: "delaysec", type: "number", dflt: "0", substr: null },
-      { field: "hang", type: "boolean", dflt: "false", substr: null },
-      { field: "drop", type: "boolean", dflt: "false", substr: null },
-      { field: "corrupt", type: "boolean", dflt: "false", substr: null },
-      { field: "sig", type: "string", dflt: "", substr: null },
-      { field: "max_fire", type: "number", dflt: "0", substr: null },
-      { field: "every", type: "number", dflt: "1", substr: null },
-      { field: "periodsec", type: "number", dflt: "0", substr: null },
-      { field: "when", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Faultact: A fault action: what a fault does to the call it intercepts
-  "x2db.faultact": {
-    ssimfile: "x2db.faultact",
-    pkey: "faultact",
-    fields: [
-      { field: "faultact", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Faultalm: A recipe: the fault that raises an alarm
-  "x2db.faultalm": {
-    ssimfile: "x2db.faultalm",
-    pkey: "faultalm",
-    fields: [
-      { field: "faultalm", type: "string", dflt: "", substr: null },
-      { field: "alm", type: "string", dflt: "", substr: { srcfield: "faultalm", expr: "/RL" } },
-      { field: "faultpt", type: "string", dflt: "", substr: { srcfield: "faultalm", expr: "/RR" } },
-      { field: "args", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Faultpt: A fault point: an IO call site a fault can intercept, and the object it targets
-  "x2db.faultpt": {
-    ssimfile: "x2db.faultpt",
-    pkey: "faultpt",
-    fields: [
-      { field: "faultpt", type: "string", dflt: "", substr: null },
-      { field: "objtype", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Faultptact: An action a fault point accepts
-  "x2db.faultptact": {
-    ssimfile: "x2db.faultptact",
-    pkey: "faultptact",
-    fields: [
-      { field: "faultptact", type: "string", dflt: "", substr: null },
-      { field: "faultpt", type: "string", dflt: "", substr: { srcfield: "faultptact", expr: "/RL" } },
-      { field: "faultact", type: "string", dflt: "", substr: { srcfield: "faultptact", expr: "/RR" } },
-      { field: "release", type: "boolean", dflt: "false", substr: null },
-      { field: "dflt", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Faultptattr: An attribute of a fault point's event, which -when can test
-  "x2db.faultptattr": {
-    ssimfile: "x2db.faultptattr",
-    pkey: "faultptattr",
-    fields: [
-      { field: "faultptattr", type: "string", dflt: "", substr: null },
-      { field: "faultpt", type: "string", dflt: "", substr: { srcfield: "faultptattr", expr: "/RL" } },
-      { field: "attr", type: "string", dflt: "", substr: { srcfield: "faultptattr", expr: "/RR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Fldformat: Per-field display formatting for command output
   "x2db.fldformat": {
     ssimfile: "x2db.fldformat",
@@ -1959,7 +728,6 @@ export const X2dbSsimfile = {
       { field: "unit", type: "string", dflt: "", substr: null },
       { field: "minwidth", type: "number", dflt: "0", substr: null },
       { field: "cumulative", type: "boolean", dflt: "false", substr: null },
-      { field: "gate", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -1986,20 +754,6 @@ export const X2dbSsimfile = {
       { field: "maxframe", type: "number", dflt: "1048576", substr: null },
       { field: "wholerec", type: "boolean", dflt: "false", substr: null },
       { field: "gap", type: "boolean", dflt: "false", substr: null },
-      { field: "batch", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Fs: The cluster's identity and the build that made its filesystem; the genesis's first row
-  "x2db.fs": {
-    ssimfile: "x2db.fs",
-    pkey: "fs",
-    fields: [
-      { field: "fs", type: "string", dflt: "", substr: null },
-      { field: "builddate", type: "string", dflt: "", substr: null },
-      { field: "client_sig", type: "string", dflt: "", substr: null },
-      { field: "msg_sig", type: "string", dflt: "", substr: null },
-      { field: "gitref", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2019,18 +773,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Grpmember: Process / Grp relation
-  "x2db.grpmember": {
-    ssimfile: "x2db.grpmember",
-    pkey: "grpmember",
-    fields: [
-      { field: "grpmember", type: "string", dflt: "", substr: null },
-      { field: "proc", type: "string", dflt: "", substr: { srcfield: "grpmember", expr: "/LR,RL" } },
-      { field: "nodeidx", type: "number", dflt: "", substr: { srcfield: "grpmember", expr: "/LR,RL-RL-RR" } },
-      { field: "grp", type: "string", dflt: "", substr: { srcfield: "grpmember", expr: "/LL" } },
-      { field: "mode", type: "string", dflt: "", substr: { srcfield: "grpmember", expr: "/LR,RR" } },
-    ],
-  },
   // x2db.Gwport: A single listen port
   "x2db.gwport": {
     ssimfile: "x2db.gwport",
@@ -2046,16 +788,6 @@ export const X2dbSsimfile = {
       { field: "port", type: "number", dflt: "0", substr: null },
       { field: "extport", type: "number", dflt: "0", substr: null },
       { field: "intf", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Gwporterr: An error that stops a gateway listener from coming up, by the setup stage that failed
-  "x2db.gwporterr": {
-    ssimfile: "x2db.gwporterr",
-    pkey: "gwporterr",
-    fields: [
-      { field: "gwporterr", type: "string", dflt: "", substr: null },
-      { field: "permanent", type: "boolean", dflt: "false", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2091,54 +823,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Index: A declared index: what a stream's committers derive from its records
-  "x2db.index": {
-    ssimfile: "x2db.index",
-    pkey: "index",
-    fields: [
-      { field: "index", type: "string", dflt: "", substr: null },
-      { field: "stream_id", type: "number", dflt: "", substr: null },
-      { field: "keyspace", type: "number", dflt: "0", substr: null },
-      { field: "builtin", type: "boolean", dflt: "false", substr: null },
-      { field: "indextype", type: "string", dflt: "", substr: null },
-      { field: "keylen", type: "number", dflt: "0", substr: null },
-      { field: "history", type: "boolean", dflt: "false", substr: null },
-      { field: "defrag", type: "boolean", dflt: "false", substr: null },
-      { field: "bufsize", type: "number", dflt: "0", substr: null },
-      { field: "period", type: "string", dflt: "", substr: null },
-      { field: "nbar", type: "number", dflt: "0", substr: null },
-      { field: "max_age", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Indexfld: A message field a declared index reads its keys from
-  "x2db.indexfld": {
-    ssimfile: "x2db.indexfld",
-    pkey: "indexfld",
-    fields: [
-      { field: "indexfld", type: "string", dflt: "", substr: null },
-      { field: "index", type: "string", dflt: "", substr: { srcfield: "indexfld", expr: "@LL" } },
-      { field: "msgfield", type: "string", dflt: "", substr: { srcfield: "indexfld", expr: "@LR" } },
-      { field: "msgtype", type: "number", dflt: "0", substr: null },
-      { field: "fldtype", type: "string", dflt: "", substr: null },
-      { field: "arg", type: "string", dflt: "", substr: null },
-      { field: "offset", type: "number", dflt: "0", substr: null },
-      { field: "width", type: "number", dflt: "0", substr: null },
-      { field: "aux", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Intfmc: Interface x multicast group attachment
-  "x2db.intfmc": {
-    ssimfile: "x2db.intfmc",
-    pkey: "intfmc",
-    fields: [
-      { field: "intfmc", type: "string", dflt: "", substr: null },
-      { field: "nodeintf", type: "string", dflt: "", substr: { srcfield: "intfmc", expr: "/RL" } },
-      { field: "mcgrp", type: "string", dflt: "", substr: { srcfield: "intfmc", expr: "/RR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Intkind: Kind of the int network, as the pair of topology fields that select it
   "x2db.intkind": {
     ssimfile: "x2db.intkind",
@@ -2151,282 +835,12 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Jsaccess: Access class a JetStream API verb asks of its caller
-  "x2db.jsaccess": {
-    ssimfile: "x2db.jsaccess",
-    pkey: "jsaccess",
-    fields: [
-      { field: "jsaccess", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsackfloor: Ack floor a deleted workqueue consumer left: its filter's records below it stay removed
-  "x2db.jsackfloor": {
-    ssimfile: "x2db.jsackfloor",
-    pkey: "jsackfloor",
-    fields: [
-      { field: "jsackfloor", type: "string", dflt: "", substr: null },
-      { field: "jsstream", type: "string", dflt: "", substr: { srcfield: "jsackfloor", expr: ".LL" } },
-      { field: "filter_subject", type: "string", dflt: "", substr: null },
-      { field: "first_seq", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsapi: A JetStream API verb the NATS front end answers, and the access it asks first
-  "x2db.jsapi": {
-    ssimfile: "x2db.jsapi",
-    pkey: "jsapi",
-    fields: [
-      { field: "jsapi", type: "string", dflt: "", substr: null },
-      { field: "access", type: "string", dflt: "", substr: null },
-      { field: "rsptype", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsconsumer: JetStream consumer: a durable reader of one JetStream stream, keyed <stream>.<name>
-  "x2db.jsconsumer": {
-    ssimfile: "x2db.jsconsumer",
-    pkey: "jsconsumer",
-    fields: [
-      { field: "jsconsumer", type: "string", dflt: "", substr: null },
-      { field: "jsstream", type: "string", dflt: "", substr: { srcfield: "jsconsumer", expr: ".RL" } },
-      { field: "name", type: "string", dflt: "", substr: { srcfield: "jsconsumer", expr: ".RR" } },
-      { field: "durable", type: "boolean", dflt: "false", substr: null },
-      { field: "deliver_policy", type: "string", dflt: "all", substr: null },
-      { field: "opt_start_seq", type: "number", dflt: "0", substr: null },
-      { field: "ack_policy", type: "string", dflt: "explicit", substr: null },
-      { field: "ack_wait", type: "number", dflt: "30000000000", substr: null },
-      { field: "max_deliver", type: "number", dflt: "-1", substr: null },
-      { field: "filter_subject", type: "string", dflt: "", substr: null },
-      { field: "replay_policy", type: "string", dflt: "instant", substr: null },
-      { field: "max_ack_pending", type: "number", dflt: "1000", substr: null },
-      { field: "max_waiting", type: "number", dflt: "512", substr: null },
-      { field: "created", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "deliver_subject", type: "string", dflt: "", substr: null },
-      { field: "idle_heartbeat", type: "number", dflt: "0", substr: null },
-      { field: "deliver_group", type: "string", dflt: "", substr: null },
-      { field: "headers_only", type: "boolean", dflt: "false", substr: null },
-      { field: "flow_control", type: "boolean", dflt: "false", substr: null },
-      { field: "inactive_threshold", type: "number", dflt: "0", substr: null },
-      { field: "opt_start_time", type: "string", dflt: "", substr: null },
-      { field: "pause_until", type: "string", dflt: "", substr: null },
-      { field: "backoff", type: "string", dflt: "", substr: null },
-      { field: "max_batch", type: "number", dflt: "0", substr: null },
-      { field: "max_expires", type: "number", dflt: "0", substr: null },
-      { field: "max_bytes", type: "number", dflt: "0", substr: null },
-      { field: "proc", type: "string", dflt: "", substr: null },
-      { field: "retain_seq", type: "number", dflt: "0", substr: null },
-      { field: "cmd_seq", type: "number", dflt: "0", substr: null },
-      { field: "principal", type: "string", dflt: "", substr: null },
-      { field: "owner_epoch", type: "number", dflt: "0", substr: null },
-    ],
-  },
-  // x2db.Jserr: JetStream API error as nats-server names it: HTTP-like code, err_code, text
-  "x2db.jserr": {
-    ssimfile: "x2db.jserr",
-    pkey: "jserr",
-    fields: [
-      { field: "jserr", type: "string", dflt: "", substr: null },
-      { field: "code", type: "number", dflt: "0", substr: null },
-      { field: "errcode", type: "number", dflt: "0", substr: null },
-      { field: "description", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsmirrorfloor: A mirror's floor, from its start or a purge, on one subject stream of its origin
-  "x2db.jsmirrorfloor": {
-    ssimfile: "x2db.jsmirrorfloor",
-    pkey: "jsmirrorfloor",
-    fields: [
-      { field: "jsmirrorfloor", type: "string", dflt: "", substr: null },
-      { field: "first_seq", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsrollup: Rollup floor of one key of a JetStream stream: the subject stream path, and the position below which its records are hidden
-  "x2db.jsrollup": {
-    ssimfile: "x2db.jsrollup",
-    pkey: "jsrollup",
-    fields: [
-      { field: "jsrollup", type: "string", dflt: "", substr: null },
-      { field: "jsstream", type: "string", dflt: "", substr: { srcfield: "jsrollup", expr: "/LR/LR/LR/LL" } },
-      { field: "first_seq", type: "number", dflt: "0", substr: null },
-      { field: "marker_seq", type: "number", dflt: "0", substr: null },
-      { field: "purge_seq", type: "number", dflt: "0", substr: null },
-      { field: "purge_set", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jssourcepos: Where a JetStream source's copier stands, replicated through /sys/cmd
-  "x2db.jssourcepos": {
-    ssimfile: "x2db.jssourcepos",
-    pkey: "jssourcepos",
-    fields: [
-      { field: "jssourcepos", type: "string", dflt: "", substr: null },
-      { field: "created", type: "string", dflt: "", substr: null },
-      { field: "copied_seq", type: "number", dflt: "0", substr: null },
-      { field: "scan_part", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Jsstream: JetStream stream: a NATS name over one x2 stream, its subject pattern and limits
-  "x2db.jsstream": {
-    ssimfile: "x2db.jsstream",
-    pkey: "jsstream",
-    fields: [
-      { field: "jsstream", type: "string", dflt: "", substr: null },
-      { field: "subjects", type: "string", dflt: "", substr: null },
-      { field: "retention", type: "string", dflt: "limits", substr: null },
-      { field: "max_consumers", type: "number", dflt: "-1", substr: null },
-      { field: "max_msgs", type: "number", dflt: "-1", substr: null },
-      { field: "max_bytes", type: "number", dflt: "-1", substr: null },
-      { field: "max_age", type: "number", dflt: "0", substr: null },
-      { field: "max_msgs_per_subject", type: "number", dflt: "-1", substr: null },
-      { field: "max_msg_size", type: "number", dflt: "-1", substr: null },
-      { field: "discard", type: "string", dflt: "old", substr: null },
-      { field: "storage", type: "string", dflt: "file", substr: null },
-      { field: "num_replicas", type: "number", dflt: "1", substr: null },
-      { field: "duplicate_window", type: "number", dflt: "120000000000", substr: null },
-      { field: "allow_rollup_hdrs", type: "boolean", dflt: "false", substr: null },
-      { field: "deny_delete", type: "boolean", dflt: "false", substr: null },
-      { field: "sealed", type: "boolean", dflt: "false", substr: null },
-      { field: "deny_purge", type: "boolean", dflt: "false", substr: null },
-      { field: "first_seq", type: "number", dflt: "0", substr: null },
-      { field: "created", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "floor_whole", type: "boolean", dflt: "false", substr: null },
-      { field: "allow_atomic", type: "boolean", dflt: "false", substr: null },
-      { field: "republish_src", type: "string", dflt: "", substr: null },
-      { field: "republish_dest", type: "string", dflt: "", substr: null },
-      { field: "republish_headers_only", type: "boolean", dflt: "false", substr: null },
-      { field: "republish_principal", type: "string", dflt: "", substr: null },
-      { field: "republish_withhold", type: "string", dflt: "", substr: null },
-      { field: "republish_token", type: "string", dflt: "", substr: null },
-      { field: "transform_src", type: "string", dflt: "", substr: null },
-      { field: "transform_dest", type: "string", dflt: "", substr: null },
-      { field: "mirror", type: "string", dflt: "", substr: null },
-      { field: "mirror_filter", type: "string", dflt: "", substr: null },
-      { field: "mirror_start_seq", type: "number", dflt: "0", substr: null },
-      { field: "mirror_start_time", type: "string", dflt: "", substr: null },
-      { field: "mirror_floor_id", type: "number", dflt: "0", substr: null },
-      { field: "sources", type: "string", dflt: "", substr: null },
-      { field: "allow_msg_ttl", type: "boolean", dflt: "false", substr: null },
-      { field: "subject_delete_marker_ttl", type: "number", dflt: "0", substr: null },
-      { field: "source_principal", type: "string", dflt: "", substr: null },
-      { field: "source_withhold", type: "string", dflt: "", substr: null },
-      { field: "source_token", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Kafkahasher: A hash a Kafka producer maps a record key to a partition with
-  "x2db.kafkahasher": {
-    ssimfile: "x2db.kafkahasher",
-    pkey: "kafkahasher",
-    fields: [
-      { field: "kafkahasher", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Kafkapartitioner: A rule of a Kafka producer that picks the partition of a record
-  "x2db.kafkapartitioner": {
-    ssimfile: "x2db.kafkapartitioner",
-    pkey: "kafkapartitioner",
-    fields: [
-      { field: "kafkapartitioner", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.LabelKey: Vocabulary of label keys a metric definition may carry; one row per key
   "x2db.labelkey": {
     ssimfile: "x2db.labelkey",
     pkey: "labelkey",
     fields: [
       { field: "labelkey", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Laneend: Where a txn stopped writing its node lane toward a partition; the next handler resumes there
-  "x2db.laneend": {
-    ssimfile: "x2db.laneend",
-    pkey: "laneend",
-    fields: [
-      { field: "laneend", type: "string", dflt: "", substr: null },
-      { field: "part", type: "string", dflt: "", substr: { srcfield: "laneend", expr: "/RL" } },
-      { field: "x2node", type: "string", dflt: "", substr: { srcfield: "laneend", expr: "/RR" } },
-      { field: "proc", type: "string", dflt: "", substr: null },
-      { field: "await_seq", type: "number", dflt: "0", substr: null },
-      { field: "end", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Mcgrp: Multicast configuration for specified topology
-  "x2db.mcgrp": {
-    ssimfile: "x2db.mcgrp",
-    pkey: "mcgrp",
-    fields: [
-      { field: "mcgrp", type: "string", dflt: "", substr: null },
-      { field: "ipport", type: "string", dflt: "", substr: null },
-      { field: "ttl", type: "number", dflt: "0", substr: null },
-      { field: "loopback", type: "boolean", dflt: "false", substr: null },
-      { field: "grptype", type: "string", dflt: "", substr: { srcfield: "mcgrp", expr: ".RR-RL" } },
-    ],
-  },
-  // x2db.Mcparg: One argument of an MCP tool, as its input schema states it
-  "x2db.mcparg": {
-    ssimfile: "x2db.mcparg",
-    pkey: "mcparg",
-    fields: [
-      { field: "mcparg", type: "string", dflt: "", substr: null },
-      { field: "mcptool", type: "string", dflt: "", substr: { srcfield: "mcparg", expr: ".RL" } },
-      { field: "name", type: "string", dflt: "", substr: { srcfield: "mcparg", expr: ".RR" } },
-      { field: "type", type: "string", dflt: "string", substr: null },
-      { field: "items", type: "string", dflt: "", substr: null },
-      { field: "required", type: "boolean", dflt: "true", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Mcppage: A page that MCP compose_page made, replicated to every gateway
-  "x2db.mcppage": {
-    ssimfile: "x2db.mcppage",
-    pkey: "mcppage",
-    fields: [
-      { field: "mcppage", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "composed", type: "string", dflt: "", substr: null },
-      { field: "page", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Mcptool: A tool the MCP endpoint of a gateway offers an AI client
-  "x2db.mcptool": {
-    ssimfile: "x2db.mcptool",
-    pkey: "mcptool",
-    fields: [
-      { field: "mcptool", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.MetricLabel: One label a catalog metric carries: its key, and what the label means for this metric
-  "x2db.metric_label": {
-    ssimfile: "x2db.metric_label",
-    pkey: "metric_label",
-    fields: [
-      { field: "metric_label", type: "string", dflt: "", substr: null },
-      { field: "metric_name", type: "string", dflt: "", substr: { srcfield: "metric_label", expr: "/RL" } },
-      { field: "labelkey", type: "string", dflt: "", substr: { srcfield: "metric_label", expr: "/RR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.MetricName: 
-  "x2db.metric_name": {
-    ssimfile: "x2db.metric_name",
-    pkey: "metric_name",
-    fields: [
-      { field: "metric_name", type: "string", dflt: "", substr: null },
-      { field: "metric_type", type: "string", dflt: "", substr: null },
-      { field: "unit", type: "string", dflt: "", substr: null },
-      { field: "boost", type: "boolean", dflt: "false", substr: null },
-      { field: "metric_family", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2437,16 +851,6 @@ export const X2dbSsimfile = {
     fields: [
       { field: "metric_type", type: "string", dflt: "", substr: null },
       { field: "id", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Natshdr: Reserved NATS header: the closed list the gateway recognizes in full
-  "x2db.natshdr": {
-    ssimfile: "x2db.natshdr",
-    pkey: "natshdr",
-    fields: [
-      { field: "natshdr", type: "string", dflt: "", substr: null },
-      { field: "fate", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2461,19 +865,6 @@ export const X2dbSsimfile = {
       { field: "signalok", type: "boolean", dflt: "false", substr: null },
       { field: "spawnok", type: "boolean", dflt: "false", substr: null },
       { field: "zerocopy", type: "boolean", dflt: "false", substr: null },
-      { field: "threadcpuvar", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Netstackvar: Environment variable a netstack needs at spawn
-  "x2db.netstackvar": {
-    ssimfile: "x2db.netstackvar",
-    pkey: "netstackvar",
-    fields: [
-      { field: "netstackvar", type: "string", dflt: "", substr: null },
-      { field: "netstack", type: "string", dflt: "", substr: { srcfield: "netstackvar", expr: "/LL" } },
-      { field: "name", type: "string", dflt: "", substr: { srcfield: "netstackvar", expr: "/LR" } },
-      { field: "value", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2483,247 +874,6 @@ export const X2dbSsimfile = {
     pkey: "nettype",
     fields: [
       { field: "nettype", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Nodeintf: Node interface settings
-  "x2db.nodeintf": {
-    ssimfile: "x2db.nodeintf",
-    pkey: "nodeintf",
-    fields: [
-      { field: "nodeintf", type: "string", dflt: "", substr: null },
-      { field: "x2node", type: "string", dflt: "", substr: { srcfield: "nodeintf", expr: ".RL" } },
-      { field: "nodeidx", type: "number", dflt: "", substr: { srcfield: "nodeintf", expr: ".RL-RR" } },
-      { field: "net", type: "string", dflt: "", substr: { srcfield: "nodeintf", expr: ".RR" } },
-      { field: "nettype", type: "string", dflt: "", substr: { srcfield: "nodeintf", expr: ".RR-RL" } },
-      { field: "addr", type: "string", dflt: "", substr: null },
-      { field: "intfname", type: "string", dflt: "", substr: null },
-      { field: "ucport", type: "number", dflt: "0", substr: null },
-      { field: "mtu", type: "number", dflt: "0", substr: null },
-      { field: "sniffer", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Nodereaper: Whether a node's userprocs get their namespaces, as its x2sup probed at boot
-  "x2db.nodereaper": {
-    ssimfile: "x2db.nodereaper",
-    pkey: "nodereaper",
-    fields: [
-      { field: "nodereaper", type: "string", dflt: "", substr: null },
-      { field: "reaper", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Noderun: The run of a node the office admitted, and whether it stands
-  "x2db.noderun": {
-    ssimfile: "x2db.noderun",
-    pkey: "noderun",
-    fields: [
-      { field: "noderun", type: "string", dflt: "", substr: null },
-      { field: "operstate", type: "string", dflt: "", substr: null },
-      { field: "runid", type: "string", dflt: "", substr: null },
-      { field: "started", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Oauthcode: An OAuth authorization code that x2gw issued to an MCP client
-  "x2db.oauthcode": {
-    ssimfile: "x2db.oauthcode",
-    pkey: "oauthcode",
-    fields: [
-      { field: "oauthcode", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "client", type: "string", dflt: "", substr: null },
-      { field: "redirect", type: "string", dflt: "", substr: null },
-      { field: "challenge", type: "string", dflt: "", substr: null },
-      { field: "resource", type: "string", dflt: "", substr: null },
-      { field: "token", type: "string", dflt: "", substr: null },
-      { field: "parent", type: "string", dflt: "", substr: null },
-      { field: "expire", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Oidc: OIDC issuer whose JWTs log users in over OAUTHBEARER
-  "x2db.oidc": {
-    ssimfile: "x2db.oidc",
-    pkey: "oidc",
-    fields: [
-      { field: "oidc", type: "string", dflt: "", substr: null },
-      { field: "issuer", type: "string", dflt: "", substr: null },
-      { field: "audience", type: "string", dflt: "", substr: null },
-      { field: "claim", type: "string", dflt: "sub", substr: null },
-      { field: "jwks_url", type: "string", dflt: "", substr: null },
-      { field: "client", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Openstream: Stream opened by a session in a given role.  Pkey: <session>,<role>,<stream-name>
-  "x2db.openstream": {
-    ssimfile: "x2db.openstream",
-    pkey: "openstream",
-    fields: [
-      { field: "openstream", type: "string", dflt: "", substr: null },
-      { field: "session", type: "string", dflt: "", substr: { srcfield: "openstream", expr: ",LL" } },
-      { field: "role", type: "string", dflt: "", substr: { srcfield: "openstream", expr: ",LR,LL" } },
-      { field: "stream", type: "string", dflt: "", substr: { srcfield: "openstream", expr: ",RR" } },
-      { field: "seq", type: "number", dflt: "0", substr: null },
-      { field: "replica", type: "string", dflt: "'A'", substr: null },
-      { field: "container", type: "string", dflt: "", substr: null },
-      { field: "held", type: "boolean", dflt: "false", substr: null },
-      { field: "entry", type: "number", dflt: "0", substr: null },
-    ],
-  },
-  // x2db.Oscap: A Linux capability a program of the platform may hold, by its bit
-  "x2db.oscap": {
-    ssimfile: "x2db.oscap",
-    pkey: "oscap",
-    fields: [
-      { field: "oscap", type: "string", dflt: "", substr: null },
-      { field: "bit", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpframing: A way to carry an OTLP export to a server: an HTTP POST, a Kafka record
-  "x2db.otlpframing": {
-    ssimfile: "x2db.otlpframing",
-    pkey: "otlpframing",
-    fields: [
-      { field: "otlpframing", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlphandshake: A request a connection of a framing sends before it carries exports
-  "x2db.otlphandshake": {
-    ssimfile: "x2db.otlphandshake",
-    pkey: "otlphandshake",
-    fields: [
-      { field: "otlphandshake", type: "string", dflt: "", substr: null },
-      { field: "otlpframing", type: "string", dflt: "", substr: { srcfield: "otlphandshake", expr: ".RL" } },
-      { field: "msg", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpheader: A request header an OTLP batch keeps in its x2.HeadersMsg, beside the fixed ones
-  "x2db.otlpheader": {
-    ssimfile: "x2db.otlpheader",
-    pkey: "otlpheader",
-    fields: [
-      { field: "otlpheader", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpkafkaenc: An encoding of the otelcol kafka exporter: the bytes of a record value
-  "x2db.otlpkafkaenc": {
-    ssimfile: "x2db.otlpkafkaenc",
-    pkey: "otlpkafkaenc",
-    fields: [
-      { field: "otlpkafkaenc", type: "string", dflt: "", substr: null },
-      { field: "text", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpkafkapart: A partition setting of a signal: how it splits an export and keys a record
-  "x2db.otlpkafkapart": {
-    ssimfile: "x2db.otlpkafkapart",
-    pkey: "otlpkafkapart",
-    fields: [
-      { field: "otlpkafkapart", type: "string", dflt: "", substr: null },
-      { field: "otlpsignal", type: "string", dflt: "", substr: { srcfield: "otlpkafkapart", expr: "/RL" } },
-      { field: "otlpkafkaunit", type: "string", dflt: "", substr: null },
-      { field: "field", type: "string", dflt: "", substr: null },
-      { field: "scoperun", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpkafkaunit: The part of an export that one Kafka record holds: export, trace, span
-  "x2db.otlpkafkaunit": {
-    ssimfile: "x2db.otlpkafkaunit",
-    pkey: "otlpkafkaunit",
-    fields: [
-      { field: "otlpkafkaunit", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpscheme: A URL scheme an OTLP sender reads, and the framing it picks
-  "x2db.otlpscheme": {
-    ssimfile: "x2db.otlpscheme",
-    pkey: "otlpscheme",
-    fields: [
-      { field: "otlpscheme", type: "string", dflt: "", substr: null },
-      { field: "otlpframing", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpsignal: An OTLP signal: its OTLP/HTTP path and the keys of its OTLP JSON batch
-  "x2db.otlpsignal": {
-    ssimfile: "x2db.otlpsignal",
-    pkey: "otlpsignal",
-    fields: [
-      { field: "otlpsignal", type: "string", dflt: "", substr: null },
-      { field: "rpc", type: "string", dflt: "", substr: null },
-      { field: "top", type: "string", dflt: "", substr: null },
-      { field: "scope", type: "string", dflt: "", substr: null },
-      { field: "item", type: "string", dflt: "", substr: null },
-      { field: "rejected", type: "string", dflt: "", substr: null },
-      { field: "kafkatopic", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpsink: The stream that takes one principal's OTLP trace batches
-  "x2db.otlpsink": {
-    ssimfile: "x2db.otlpsink",
-    pkey: "principal",
-    fields: [
-      { field: "principal", type: "string", dflt: "", substr: null },
-      { field: "stream", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Otlpsynth: A message of otlptraf's synthetic exports
-  "x2db.otlpsynth": {
-    ssimfile: "x2db.otlpsynth",
-    pkey: "otlpsynth",
-    fields: [
-      { field: "otlpsynth", type: "string", dflt: "", substr: null },
-      { field: "msg", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Part: Partition: a stream path sequenced by an elected or assigned appender
-  "x2db.part": {
-    ssimfile: "x2db.part",
-    pkey: "part",
-    fields: [
-      { field: "part", type: "string", dflt: "", substr: null },
-      { field: "ncmt", type: "number", dflt: "-1", substr: null },
-      { field: "retmb", type: "number", dflt: "-1", substr: null },
-      { field: "home", type: "string", dflt: "", substr: null },
-      { field: "retsec", type: "number", dflt: "-1", substr: null },
-      { field: "target", type: "string", dflt: "", substr: null },
-      { field: "prefer", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Partepoch: One epoch of a partition: who appends it, or where it ended once closed
-  "x2db.partepoch": {
-    ssimfile: "x2db.partepoch",
-    pkey: "partepoch",
-    fields: [
-      { field: "partepoch", type: "string", dflt: "", substr: null },
-      { field: "part", type: "string", dflt: "", substr: { srcfield: "partepoch", expr: "/RL" } },
-      { field: "epoch", type: "number", dflt: "", substr: { srcfield: "partepoch", expr: "/RR" } },
-      { field: "appender", type: "string", dflt: "", substr: null },
-      { field: "epoch_end", type: "number", dflt: "0", substr: null },
-      { field: "seq_time", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.PasswordKind: 
-  "x2db.password_kind": {
-    ssimfile: "x2db.password_kind",
-    pkey: "password_kind",
-    fields: [
-      { field: "password_kind", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2740,74 +890,12 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Pathdir: A directory's attributes; a directory with no row is not sticky
-  "x2db.pathdir": {
-    ssimfile: "x2db.pathdir",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "sticky", type: "boolean", dflt: "false", substr: null },
-      { field: "perprincipal", type: "boolean", dflt: "false", substr: null },
-      { field: "keyed", type: "boolean", dflt: "false", substr: null },
-      { field: "history", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Pathlink: A link: the path of type link and the target it names
-  "x2db.pathlink": {
-    ssimfile: "x2db.pathlink",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "target", type: "string", dflt: "", substr: null },
-      { field: "topic_attached", type: "boolean", dflt: "false", substr: null },
-    ],
-  },
-  // x2db.Pathstream: The name of a stream: the path of type stream that names it
-  "x2db.pathstream": {
-    ssimfile: "x2db.pathstream",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "stream", type: "number", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Pathtype: Path entry type (directory / stream / link)
   "x2db.pathtype": {
     ssimfile: "x2db.pathtype",
     pkey: "pathtype",
     fields: [
       { field: "pathtype", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Payload: Payload header governing opaque payloads on streams under a path
-  "x2db.payload": {
-    ssimfile: "x2db.payload",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "payloadhdr", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Pcihw: 
-  "x2db.pcihw": {
-    ssimfile: "x2db.pcihw",
-    pkey: "pcihw",
-    fields: [
-      { field: "pcihw", type: "string", dflt: "", substr: null },
-      { field: "model", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Platform: A platform an SDK release packs for, as <uname>-<arch>
-  "x2db.platform": {
-    ssimfile: "x2db.platform",
-    pkey: "platform",
-    fields: [
-      { field: "platform", type: "string", dflt: "", substr: null },
-      { field: "imgarch", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -2846,113 +934,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Procstate: A process's service state, which the office records
-  "x2db.procstate": {
-    ssimfile: "x2db.procstate",
-    pkey: "procstate",
-    fields: [
-      { field: "procstate", type: "string", dflt: "", substr: null },
-      { field: "state", type: "string", dflt: "", substr: null },
-      { field: "pid", type: "number", dflt: "0", substr: null },
-      { field: "incarnation_seq", type: "number", dflt: "0", substr: null },
-      { field: "by", type: "string", dflt: "", substr: null },
-      { field: "reason", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Proddeb: An Ubuntu package a product needs to run
-  "x2db.proddeb": {
-    ssimfile: "x2db.proddeb",
-    pkey: "proddeb",
-    fields: [
-      { field: "proddeb", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "proddeb", expr: "/RL" } },
-      { field: "deb", type: "string", dflt: "", substr: { srcfield: "proddeb", expr: "/RR" } },
-      { field: "brew", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Prodexclude: exclude the folowing dir from rsync for -dev option
-  "x2db.prodexclude": {
-    ssimfile: "x2db.prodexclude",
-    pkey: "prodexclude",
-    fields: [
-      { field: "prodexclude", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "prodexclude", expr: "/LL" } },
-      { field: "name", type: "string", dflt: "", substr: { srcfield: "prodexclude", expr: "/LR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Prodpart: 
-  "x2db.prodpart": {
-    ssimfile: "x2db.prodpart",
-    pkey: "prodpart",
-    fields: [
-      { field: "prodpart", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "prodpart", expr: "/RL" } },
-      { field: "part", type: "string", dflt: "", substr: { srcfield: "prodpart", expr: "/RR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Prodpath: 
-  "x2db.prodpath": {
-    ssimfile: "x2db.prodpath",
-    pkey: "prodpath",
-    fields: [
-      { field: "prodpath", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "prodpath", expr: "/LL" } },
-      { field: "path", type: "string", dflt: "", substr: { srcfield: "prodpath", expr: "/LR" } },
-      { field: "as", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Prodpkg: 
-  "x2db.prodpkg": {
-    ssimfile: "x2db.prodpkg",
-    pkey: "prodpkg",
-    fields: [
-      { field: "prodpkg", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "prodpkg", expr: "/RL" } },
-      { field: "pkg", type: "string", dflt: "", substr: { srcfield: "prodpkg", expr: "/RR" } },
-    ],
-  },
-  // x2db.Prodtarget: bins part of the release
-  "x2db.prodtarget": {
-    ssimfile: "x2db.prodtarget",
-    pkey: "prodtarget",
-    fields: [
-      { field: "prodtarget", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "product", type: "string", dflt: "", substr: { srcfield: "prodtarget", expr: "/LL" } },
-      { field: "ns", type: "string", dflt: "", substr: { srcfield: "prodtarget", expr: "/RR" } },
-    ],
-  },
-  // x2db.Product: x2sup comp list version
-  "x2db.product": {
-    ssimfile: "x2db.product",
-    pkey: "product",
-    fields: [
-      { field: "product", type: "string", dflt: "", substr: null },
-      { field: "buildcpp", type: "boolean", dflt: "false", substr: null },
-      { field: "buildts", type: "boolean", dflt: "false", substr: null },
-      { field: "package", type: "string", dflt: "", substr: null },
-      { field: "tree", type: "boolean", dflt: "false", substr: null },
-      { field: "publish", type: "boolean", dflt: "false", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Progcap: A capability x2tune grants a program of the release, and x2mon expects it to hold
-  "x2db.progcap": {
-    ssimfile: "x2db.progcap",
-    pkey: "progcap",
-    fields: [
-      { field: "progcap", type: "string", dflt: "", substr: null },
-      { field: "ns", type: "string", dflt: "", substr: { srcfield: "progcap", expr: "/RL" } },
-      { field: "oscap", type: "string", dflt: "", substr: { srcfield: "progcap", expr: "/RR" } },
-      { field: "need", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Reason: Error codes
   "x2db.reason": {
     ssimfile: "x2db.reason",
@@ -2970,62 +951,6 @@ export const X2dbSsimfile = {
     pkey: "principal",
     fields: [
       { field: "principal", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Runlevelcfg: The runlevel the office drives the cluster toward
-  "x2db.runlevelcfg": {
-    ssimfile: "x2db.runlevelcfg",
-    pkey: "runlevelcfg",
-    fields: [
-      { field: "runlevelcfg", type: "string", dflt: "", substr: null },
-      { field: "target", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Runlevelstate: The runlevel in force, which the office records when the cluster reaches it
-  "x2db.runlevelstate": {
-    ssimfile: "x2db.runlevelstate",
-    pkey: "runlevelstate",
-    fields: [
-      { field: "runlevelstate", type: "string", dflt: "", substr: null },
-      { field: "runlevel", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.SaslMech: SASL mechanism registry; pkey is canonical uppercase per RFC 4422
-  "x2db.sasl_mech": {
-    ssimfile: "x2db.sasl_mech",
-    pkey: "mech",
-    fields: [
-      { field: "mech", type: "string", dflt: "", substr: null },
-      { field: "enabled", type: "boolean", dflt: "true", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Scramcred: 
-  "x2db.scramcred": {
-    ssimfile: "x2db.scramcred",
-    pkey: "scramcred",
-    fields: [
-      { field: "scramcred", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "token", type: "string", dflt: "", substr: null },
-      { field: "mech", type: "string", dflt: "", substr: null },
-      { field: "salt", type: "string", dflt: "", substr: null },
-      { field: "iterations", type: "number", dflt: "0", substr: null },
-      { field: "stored_key", type: "string", dflt: "", substr: null },
-      { field: "server_key", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Secret: A cluster secret that x2fs mints at genesis; its row on /sys/cmd reads as the entry /sys/secret/<secret>, so root alone reads it
-  "x2db.secret": {
-    ssimfile: "x2db.secret",
-    pkey: "secret",
-    fields: [
-      { field: "secret", type: "string", dflt: "", substr: null },
-      { field: "value", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
   // x2db.Session: Cluster-visible session.  Pkey: <proc>/<counter>
@@ -3053,15 +978,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Shm: Shared memory AMS segment (single writer multiple reader)
-  "x2db.shm": {
-    ssimfile: "x2db.shm",
-    pkey: "shm",
-    fields: [
-      { field: "shm", type: "string", dflt: "", substr: null },
-      { field: "quantum", type: "number", dflt: "1048576", substr: null },
-    ],
-  },
   // x2db.Storage: Storage location record using by x2cmt
   "x2db.storage": {
     ssimfile: "x2db.storage",
@@ -3087,73 +1003,6 @@ export const X2dbSsimfile = {
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
-  // x2db.Stream: A stream: a dense append-only sequence of messages, the unit of addressing and reading; a path names it through x2db.pathstream
-  "x2db.stream": {
-    ssimfile: "x2db.stream",
-    pkey: "stream_id",
-    fields: [
-      { field: "stream_id", type: "number", dflt: "", substr: null },
-      { field: "flags", type: "string", dflt: "", substr: null },
-      { field: "grp", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Sysmetric: device metrics definitions, like rx_bytes on intf
-  "x2db.sysmetric": {
-    ssimfile: "x2db.sysmetric",
-    pkey: "sysmetric",
-    fields: [
-      { field: "sysmetric", type: "string", dflt: "", substr: null },
-      { field: "metric_name", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Sysreqrefuse: The newest request message the office refused because its handler threw
-  "x2db.sysreqrefuse": {
-    ssimfile: "x2db.sysreqrefuse",
-    pkey: "sysreqrefuse",
-    fields: [
-      { field: "sysreqrefuse", type: "string", dflt: "", substr: null },
-      { field: "seq", type: "number", dflt: "0", substr: null },
-      { field: "msgtype", type: "string", dflt: "", substr: null },
-      { field: "n_refuse", type: "number", dflt: "0", substr: null },
-      { field: "time", type: "string", dflt: "", substr: null },
-      { field: "error", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Tblbound: A gateway table a client grows, and the rows one session or conn may hold
-  "x2db.tblbound": {
-    ssimfile: "x2db.tblbound",
-    pkey: "field",
-    fields: [
-      { field: "field", type: "string", dflt: "", substr: null },
-      { field: "maxrow", type: "number", dflt: "0", substr: null },
-      { field: "maxbyte", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Tblbounduser: A user's raised row bound on one table of its sessions or conns
-  "x2db.tblbounduser": {
-    ssimfile: "x2db.tblbounduser",
-    pkey: "tblbounduser",
-    fields: [
-      { field: "tblbounduser", type: "string", dflt: "", substr: null },
-      { field: "tblbound", type: "string", dflt: "", substr: { srcfield: "tblbounduser", expr: "/LL" } },
-      { field: "user", type: "string", dflt: "", substr: { srcfield: "tblbounduser", expr: "/LR" } },
-      { field: "maxrow", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Timemarker: Marker interval of a stream, or of each stream under a directory
-  "x2db.timemarker": {
-    ssimfile: "x2db.timemarker",
-    pkey: "path",
-    fields: [
-      { field: "path", type: "string", dflt: "", substr: null },
-      { field: "markerms", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
   // x2db.Tlsconf: Configuration settings for a given TLS endpoint
   "x2db.tlsconf": {
     ssimfile: "x2db.tlsconf",
@@ -3164,7 +1013,6 @@ export const X2dbSsimfile = {
       { field: "certfile", type: "string", dflt: "", substr: null },
       { field: "cafile", type: "string", dflt: "", substr: null },
       { field: "mtls", type: "boolean", dflt: "false", substr: null },
-      { field: "anon", type: "boolean", dflt: "true", substr: null },
       { field: "verify", type: "string", dflt: "full", substr: null },
       { field: "cipher", type: "string", dflt: "ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
@@ -3176,37 +1024,6 @@ export const X2dbSsimfile = {
     pkey: "tlsverify",
     fields: [
       { field: "tlsverify", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Token: 
-  "x2db.token": {
-    ssimfile: "x2db.token",
-    pkey: "token",
-    fields: [
-      { field: "token", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "hash", type: "string", dflt: "", substr: null },
-      { field: "env", type: "string", dflt: "", substr: null },
-      { field: "perm", type: "string", dflt: "", substr: null },
-      { field: "expire", type: "string", dflt: "", substr: null },
-      { field: "parent", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Topic: A Kafka topic its creator declared: what the entry at /topic/<name> does not say
-  "x2db.topic": {
-    ssimfile: "x2db.topic",
-    pkey: "topic",
-    fields: [
-      { field: "topic", type: "string", dflt: "", substr: null },
-      { field: "stream", type: "string", dflt: "", substr: null },
-      { field: "num_partitions", type: "number", dflt: "0", substr: null },
-      { field: "replication_factor", type: "number", dflt: "0", substr: null },
-      { field: "cleanup", type: "string", dflt: "delete", substr: null },
-      { field: "createtime", type: "boolean", dflt: "false", substr: null },
-      { field: "mincompactlag", type: "number", dflt: "0", substr: null },
-      { field: "retentionms", type: "number", dflt: "-1", substr: null },
-      { field: "aftermaxms", type: "number", dflt: "3600000", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -3286,8 +1103,6 @@ export const X2dbSsimfile = {
       { field: "maxdecodemb", type: "number", dflt: "1024", substr: null },
       { field: "storereservemb", type: "number", dflt: "4096", substr: null },
       { field: "storereservepct", type: "number", dflt: "5", substr: null },
-      { field: "jsusesec", type: "number", dflt: "60", substr: null },
-      { field: "createtime", type: "boolean", dflt: "true", substr: null },
     ],
   },
   // x2db.Topoattr: One row per x2db.Topo field: when a change to it takes effect, and what it does
@@ -3299,49 +1114,6 @@ export const X2dbSsimfile = {
       { field: "update", type: "boolean", dflt: "false", substr: null },
       { field: "min", type: "number", dflt: "0", substr: null },
       { field: "max", type: "number", dflt: "0", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Topoenv: Linking of topo to a specific environment
-  "x2db.topoenv": {
-    ssimfile: "x2db.topoenv",
-    pkey: "topo",
-    fields: [
-      { field: "topo", type: "string", dflt: "", substr: null },
-      { field: "env", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Toponetstackvar: Environment variable a topology's procs on one netstack get at spawn; wins over the netstack's own value
-  "x2db.toponetstackvar": {
-    ssimfile: "x2db.toponetstackvar",
-    pkey: "toponetstackvar",
-    fields: [
-      { field: "toponetstackvar", type: "string", dflt: "", substr: null },
-      { field: "topo", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/LL" } },
-      { field: "netstack", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/LR/LL" } },
-      { field: "name", type: "string", dflt: "", substr: { srcfield: "toponetstackvar", expr: "/RR" } },
-      { field: "value", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Topovol: A commit volume a topology's nodes write to, <topo>/<vol>; each node's host mounts it under the label
-  "x2db.topovol": {
-    ssimfile: "x2db.topovol",
-    pkey: "topovol",
-    fields: [
-      { field: "topovol", type: "string", dflt: "", substr: null },
-      { field: "topo", type: "string", dflt: "", substr: { srcfield: "topovol", expr: "/LL" } },
-      { field: "vol", type: "string", dflt: "", substr: { srcfield: "topovol", expr: "/LR" } },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Tuneparam: 
-  "x2db.tuneparam": {
-    ssimfile: "x2db.tuneparam",
-    pkey: "tuneparam",
-    fields: [
-      { field: "tuneparam", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
@@ -3371,108 +1143,6 @@ export const X2dbSsimfile = {
       { field: "confine", type: "string", dflt: "confined", substr: null },
       { field: "enable", type: "boolean", dflt: "true", substr: null },
       { field: "maxholdmb", type: "number", dflt: "0", substr: null },
-      { field: "kvstream", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Userdel: A user whose delete is in progress: the gateway beside the office removes its credentials, then the user, then this row
-  "x2db.userdel": {
-    ssimfile: "x2db.userdel",
-    pkey: "principal",
-    fields: [
-      { field: "principal", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Useroidc: User that the OIDC issuer oidc logs in, created by user -create -oidc
-  "x2db.useroidc": {
-    ssimfile: "x2db.useroidc",
-    pkey: "principal",
-    fields: [
-      { field: "principal", type: "string", dflt: "", substr: null },
-      { field: "oidc", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Userpass: 
-  "x2db.userpass": {
-    ssimfile: "x2db.userpass",
-    pkey: "principal",
-    fields: [
-      { field: "principal", type: "string", dflt: "", substr: null },
-      { field: "kind", type: "string", dflt: "", substr: null },
-      { field: "data", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Userproc: A user process: name, attach point, and proc spine; lifecycle published as SsimMsg
-  "x2db.userproc": {
-    ssimfile: "x2db.userproc",
-    pkey: "userproc",
-    fields: [
-      { field: "userproc", type: "string", dflt: "", substr: null },
-      { field: "proc", type: "string", dflt: "", substr: null },
-      { field: "nodeidx", type: "number", dflt: "", substr: { srcfield: "proc", expr: ".LR-LR-LL" } },
-      { field: "mode", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-      { field: "target", type: "string", dflt: "", substr: null },
-      { field: "exec", type: "string", dflt: "", substr: null },
-      { field: "parent", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: null },
-      { field: "withhold", type: "string", dflt: "", substr: null },
-      { field: "token", type: "string", dflt: "", substr: null },
-      { field: "session", type: "string", dflt: "", substr: null },
-      { field: "cwd", type: "string", dflt: "", substr: null },
-      { field: "notify_stream", type: "string", dflt: "", substr: null },
-      { field: "in_stream", type: "string", dflt: "", substr: null },
-      { field: "out_stream", type: "string", dflt: "", substr: null },
-      { field: "maxrestart", type: "number", dflt: "0", substr: null },
-      { field: "n_restart", type: "number", dflt: "0", substr: null },
-      { field: "memlimitmb", type: "number", dflt: "0", substr: null },
-      { field: "shmkb", type: "number", dflt: "2048", substr: null },
-      { field: "hbtimeout", type: "number", dflt: "0", substr: null },
-      { field: "backpressure", type: "string", dflt: "", substr: null },
-      { field: "prio", type: "string", dflt: "", substr: null },
-      { field: "cut", type: "string", dflt: "", substr: null },
-      { field: "tmpl", type: "string", dflt: "", substr: null },
-      { field: "ha", type: "string", dflt: "", substr: null },
-      { field: "lb", type: "string", dflt: "", substr: null },
-      { field: "replica", type: "string", dflt: "", substr: null },
-      { field: "state_stream", type: "string", dflt: "", substr: null },
-      { field: "confine", type: "string", dflt: "2", substr: null },
-      { field: "resident", type: "boolean", dflt: "false", substr: null },
-      { field: "detach", type: "boolean", dflt: "false", substr: null },
-      { field: "adopt_error", type: "string", dflt: "", substr: null },
-      { field: "n_start", type: "number", dflt: "0", substr: null },
-    ],
-  },
-  // x2db.Userrole: 
-  "x2db.userrole": {
-    ssimfile: "x2db.userrole",
-    pkey: "userrole",
-    fields: [
-      { field: "userrole", type: "string", dflt: "", substr: null },
-      { field: "user", type: "string", dflt: "", substr: { srcfield: "userrole", expr: "/LL" } },
-      { field: "role", type: "string", dflt: "", substr: { srcfield: "userrole", expr: "/LR" } },
-    ],
-  },
-  // x2db.Verdict: Triage verdict: a named problem, the findings that raise it, and its precedence
-  "x2db.verdict": {
-    ssimfile: "x2db.verdict",
-    pkey: "verdict",
-    fields: [
-      { field: "verdict", type: "string", dflt: "", substr: null },
-      { field: "rank", type: "number", dflt: "0", substr: null },
-      { field: "code", type: "string", dflt: "", substr: null },
-      { field: "andcode", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
-    ],
-  },
-  // x2db.Watchtable: An ssim table a gateway reports through an ssim watch: snapshot, then every /sys/cmd change
-  "x2db.watchtable": {
-    ssimfile: "x2db.watchtable",
-    pkey: "watchtable",
-    fields: [
-      { field: "watchtable", type: "string", dflt: "", substr: null },
-      { field: "comment", type: "string", dflt: "", substr: null },
     ],
   },
   // x2db.X2node: Single logical x2 node in a given topology
@@ -3493,7 +1163,6 @@ export const X2dbSsimfile = {
       { field: "reason", type: "string", dflt: "", substr: null },
       { field: "comment", type: "string", dflt: "", substr: null },
       { field: "poolcpu", type: "string", dflt: "", substr: null },
-      { field: "zone", type: "string", dflt: "", substr: null },
     ],
   },
 } as const;

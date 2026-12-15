@@ -1,8 +1,9 @@
 // pnpm check:trainer: play the gym into X2 and check that the trainer screen
 // shows it live.
 // 1. Start a local cluster (StartCluster), or take the X2 that --initdir or
-//    --gw names; with --fake, serve the fake gateway (sim/fakegw.ts) on a
-//    WebSocket port (sim/fakews.ts).
+//    --gw names (host:port or a ws://, wss://, http:// or https:// URL);
+//    with --fake, serve the fake gateway (sim/fakegw.ts) on a WebSocket port
+//    (sim/fakews.ts).
 // 2. Start the dev server, relaying /.well-known/x2 to that gateway
 //    (X2HEART_GW), and run the gym for --sec seconds (80) with 40 members:
 //    gym03 climbs past its limit, gym05 loses skin contact at 30 s, gym07's
@@ -20,7 +21,7 @@
 // 8. Check that every tile but the stopped gym07's goes when the workouts
 //    end, and stop the dev server, Chrome and the cluster the check started.
 //
-//   pnpm check:trainer [--fake | --initdir <dir> | --gw <host:port> --token <t>]
+//   pnpm check:trainer [--fake | --initdir <dir> | --gw <host:port|url> --token <t> --env <e>]
 //                      [--n 40] [--sec 80] [--port 5191] [--chrome /usr/bin/google-chrome] [--shot file.png]
 import { spawn, type ChildProcess } from 'node:child_process'
 import path from 'node:path'

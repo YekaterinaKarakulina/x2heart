@@ -60,7 +60,6 @@ export enum AuthStatusEnum {
    bad_data = 2,
    bad_credentials = 3,
    cont = 4,
-   unavailable = 5,
 }
 
 export enum ClosereasonEnum {
@@ -181,8 +180,6 @@ export enum ReasonEnum {
    Storage_held = 28,
    Bound_reached = 29,
    Unauthorized = 3,
-   Ask_again = 30,
-   Query_table_full = 31,
    Message_too_large = 4,
    Bad_signature = 5,
    Bad_filesystem = 6,
@@ -216,8 +213,6 @@ export const ReasonEnumName: Record<number, string> = {
    [28]: "Storage held",
    [29]: "Bound reached",
    [3]: "Unauthorized",
-   [30]: "Ask again",
-   [31]: "Query table full",
    [4]: "Message too large",
    [5]: "Bad signature",
    [6]: "Bad filesystem",
@@ -490,8 +485,6 @@ export enum x2_Msgtype {
     IndexMsg = 748,
     Indexrec = 750,
     JsonMsg = 667,
-    KafkaBatchMsg = 3306,
-    KafkaMarkerMsg = 3307,
     Key = 640,
     KeyedMsg = 639,
     MetricBlockMsg = 3130,
@@ -548,14 +541,12 @@ export enum x2_Msgtype {
     UGConnectMsg = 559,
     UGCreateStreamMsg = 603,
     UGCutMsg = 743,
-    UGDefMetricMsg = 3140,
     UGEndRequestMsg = 723,
     UGFetchMsg = 554,
     UGFetchSuspendMsg = 555,
     UGFlushMetricMsg = 3129,
     UGFollowKeyMsg = 3303,
     UGOpenStreamMsg = 551,
-    UGPubMetricMsg = 3141,
     UGPubMsg = 552,
     UGPubcreditMsg = 3121,
     UGQueryIndexRecMsg = 3003,
@@ -568,7 +559,6 @@ export enum x2_Msgtype {
     UGSubscribeMetricIdMsg = 760,
     UGSubscribeMetricRegxMsg = 556,
     UGSyncMsg = 701,
-    UGUndefMetricMsg = 3139,
     UGWatchMsg = 762,
     UndefMetricMsg = 3102,
     UpdateMetricMsg = 650,
@@ -605,8 +595,6 @@ export function x2_MsgPrint(type: number, view: DataView, offset: number): {name
     case 2012: return {name: "HbMsg", text: HbMsg_Print(HbMsg_Decode(view, offset))};
     case 670: return {name: "HeadersMsg", text: HeadersMsg_Print(HeadersMsg_Decode(view, offset))};
     case 667: return {name: "JsonMsg", text: JsonMsg_Print(JsonMsg_Decode(view, offset))};
-    case 3306: return {name: "KafkaBatchMsg", text: KafkaBatchMsg_Print(KafkaBatchMsg_Decode(view, offset))};
-    case 3307: return {name: "KafkaMarkerMsg", text: KafkaMarkerMsg_Print(KafkaMarkerMsg_Decode(view, offset))};
     case 640: return {name: "Key", text: Key_Print(Key_Decode(view, offset))};
     case 639: return {name: "KeyedMsg", text: KeyedMsg_Print(KeyedMsg_Decode(view, offset))};
     case 3130: return {name: "MetricBlockMsg", text: MetricBlockMsg_Print(MetricBlockMsg_Decode(view, offset))};
@@ -662,14 +650,12 @@ export function x2_MsgPrint(type: number, view: DataView, offset: number): {name
     case 559: return {name: "UGConnectMsg", text: UGConnectMsg_Print(UGConnectMsg_Decode(view, offset))};
     case 603: return {name: "UGCreateStreamMsg", text: UGCreateStreamMsg_Print(UGCreateStreamMsg_Decode(view, offset))};
     case 743: return {name: "UGCutMsg", text: UGCutMsg_Print(UGCutMsg_Decode(view, offset))};
-    case 3140: return {name: "UGDefMetricMsg", text: UGDefMetricMsg_Print(UGDefMetricMsg_Decode(view, offset))};
     case 723: return {name: "UGEndRequestMsg", text: UGEndRequestMsg_Print(UGEndRequestMsg_Decode(view, offset))};
     case 554: return {name: "UGFetchMsg", text: UGFetchMsg_Print(UGFetchMsg_Decode(view, offset))};
     case 555: return {name: "UGFetchSuspendMsg", text: UGFetchSuspendMsg_Print(UGFetchSuspendMsg_Decode(view, offset))};
     case 3129: return {name: "UGFlushMetricMsg", text: UGFlushMetricMsg_Print(UGFlushMetricMsg_Decode(view, offset))};
     case 3303: return {name: "UGFollowKeyMsg", text: UGFollowKeyMsg_Print(UGFollowKeyMsg_Decode(view, offset))};
     case 551: return {name: "UGOpenStreamMsg", text: UGOpenStreamMsg_Print(UGOpenStreamMsg_Decode(view, offset))};
-    case 3141: return {name: "UGPubMetricMsg", text: UGPubMetricMsg_Print(UGPubMetricMsg_Decode(view, offset))};
     case 552: return {name: "UGPubMsg", text: UGPubMsg_Print(UGPubMsg_Decode(view, offset))};
     case 3121: return {name: "UGPubcreditMsg", text: UGPubcreditMsg_Print(UGPubcreditMsg_Decode(view, offset))};
     case 3003: return {name: "UGQueryIndexRecMsg", text: UGQueryIndexRecMsg_Print(UGQueryIndexRecMsg_Decode(view, offset))};
@@ -682,7 +668,6 @@ export function x2_MsgPrint(type: number, view: DataView, offset: number): {name
     case 760: return {name: "UGSubscribeMetricIdMsg", text: UGSubscribeMetricIdMsg_Print(UGSubscribeMetricIdMsg_Decode(view, offset))};
     case 556: return {name: "UGSubscribeMetricRegxMsg", text: UGSubscribeMetricRegxMsg_Print(UGSubscribeMetricRegxMsg_Decode(view, offset))};
     case 701: return {name: "UGSyncMsg", text: UGSyncMsg_Print(UGSyncMsg_Decode(view, offset))};
-    case 3139: return {name: "UGUndefMetricMsg", text: UGUndefMetricMsg_Print(UGUndefMetricMsg_Decode(view, offset))};
     case 762: return {name: "UGWatchMsg", text: UGWatchMsg_Print(UGWatchMsg_Decode(view, offset))};
     case 3102: return {name: "UndefMetricMsg", text: UndefMetricMsg_Print(UndefMetricMsg_Decode(view, offset))};
     case 650: return {name: "UpdateMetricMsg", text: UpdateMetricMsg_Print(UpdateMetricMsg_Decode(view, offset))};
@@ -787,9 +772,6 @@ export function AvroMsg_Decode(view: DataView, offset: number): AvroMsg {
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.schema = SchemaId_Decode(view,offset+8);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("AvroMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24);
     return parent;
 }
@@ -878,9 +860,6 @@ export function BoostMetricMsg_Decode(view: DataView, offset: number): BoostMetr
     parent.target_proc = ProcId_Decode(view,offset+8);
     parent.mult = view.getUint32(offset+12,true);
     parent.boostsec = view.getUint32(offset+16,true);
-    if (length < 20 || length > view.byteLength - offset || !(0 <= length - 20)) {
-        throw new RangeError("BoostMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_id = new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20);
     return parent;
 }
@@ -1221,9 +1200,6 @@ export function DefMetricMsg_Decode(view: DataView, offset: number): DefMetricMs
     parent.metric_source = MetricSource_Decode(view,offset+18);
     parent.metric_boost = view.getUint8(offset+19) !== 0;
     let metric_name_end = view.getUint32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= metric_name_end && metric_name_end <= length - 24)) {
-        throw new RangeError("DefMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24,metric_name_end));
     parent.label = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24+metric_name_end,length-24-metric_name_end));
     return parent;
@@ -1345,9 +1321,6 @@ export function EventTimeMsg_Decode(view: DataView, offset: number): EventTimeMs
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.event_time = UnTime_Decode(view,offset+8);
-    if (length < 16 || length > view.byteLength - offset) {
-        throw new RangeError("EventTimeMsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16);
     return parent;
 }
@@ -1455,9 +1428,6 @@ export function FileBlock_Decode(view: DataView, offset: number): FileBlock {
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.offset = view.getBigUint64(offset+8,true);
-    if (length < 16 || length > view.byteLength - offset || !(0 <= length - 16)) {
-        throw new RangeError("FileBlock_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+16,length-16);
     return parent;
 }
@@ -1665,9 +1635,6 @@ export function GUAuthMsg_Decode(view: DataView, offset: number): GUAuthMsg {
     parent.status = AuthStatus_Decode(view,offset+8);
     let mechanism_end = view.getUint32(offset+9,true);
     let data_end = view.getUint32(offset+13,true);
-    if (length < 17 || length > view.byteLength - offset || !(0 <= mechanism_end && mechanism_end <= data_end && data_end <= length - 17)) {
-        throw new RangeError("GUAuthMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.mechanism = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17,mechanism_end));
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17+mechanism_end,data_end-mechanism_end));
     parent.username = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17+data_end,length-17-data_end));
@@ -1783,9 +1750,6 @@ export function GUCmdOutputMsg_Decode(view: DataView, offset: number): GUCmdOutp
     parent.proc_id = ProcId_Decode(view,offset+20);
     parent.tstamp = SchedTime_Decode(view,offset+24);
     let logcat_end = view.getUint32(offset+32,true);
-    if (length < 36 || length > view.byteLength - offset || !(0 <= logcat_end && logcat_end <= length - 36)) {
-        throw new RangeError("GUCmdOutputMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.logcat = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+36,logcat_end));
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+36+logcat_end,length-36-logcat_end));
     return parent;
@@ -1874,7 +1838,7 @@ export interface RunlevelJson {
 
 export class GUConnectMsg {
     heartbeat: number; // 1 = heartbeats enabled by gateway
-    hbtimeout: number; // Idle-drop deadline sec in force; 0 = none (no heartbeats)
+    hbtimeout: number; // Idle-drop deadline sec the gateway granted this connection
     signature: Signature; // Protocol signature
     protover: Protover; // Protocol version the gateway speaks
     fsid: Uuid; // Filesystem GUID
@@ -1933,9 +1897,6 @@ export function GUConnectMsg_Decode(view: DataView, offset: number): GUConnectMs
     parent.runlevel = Runlevel_Decode(view,offset+53);
     parent.gw = ProcId_Decode(view,offset+54);
     parent.acklevel = view.getUint8(offset+58);
-    if (length < 59 || length > view.byteLength - offset || !(0 <= length - 59)) {
-        throw new RangeError("GUConnectMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.clustername = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+59,length-59));
     return parent;
 }
@@ -1946,7 +1907,7 @@ export function GUConnectMsg_Print(parent: GUConnectMsg): string {
 
 export interface GUConnectMsgJson {
     heartbeat: number; // 1 = heartbeats enabled by gateway
-    hbtimeout: number; // Idle-drop deadline sec in force; 0 = none (no heartbeats)
+    hbtimeout: number; // Idle-drop deadline sec the gateway granted this connection
     signature: SignatureJson; // Protocol signature
     protover: ProtoverJson; // Protocol version the gateway speaks
     fsid: string; // Filesystem GUID
@@ -2019,9 +1980,6 @@ export function GUDefMetricMsg_Decode(view: DataView, offset: number): GUDefMetr
     parent.metric_source = MetricSource_Decode(view,offset+30);
     parent.metric_boost = view.getUint8(offset+31) !== 0;
     let metric_name_end = view.getUint32(offset+32,true);
-    if (length < 36 || length > view.byteLength - offset || !(0 <= metric_name_end && metric_name_end <= length - 36)) {
-        throw new RangeError("GUDefMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+36,metric_name_end));
     parent.label = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+36+metric_name_end,length-36-metric_name_end));
     return parent;
@@ -2087,9 +2045,6 @@ export function GUEndRequestMsg_Decode(view: DataView, offset: number): GUEndReq
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.proc_id = ProcId_Decode(view,offset+20);
     parent.retcode = view.getInt32(offset+24,true);
-    if (length < 28 || length > view.byteLength - offset || !(0 <= length - 28)) {
-        throw new RangeError("GUEndRequestMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+28,length-28));
     return parent;
 }
@@ -2219,9 +2174,6 @@ export function GUErrorMsg_Decode(view: DataView, offset: number): GUErrorMsg {
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.reason = Reason_Decode(view,offset+20);
-    if (length < 22 || length > view.byteLength - offset || !(0 <= length - 22)) {
-        throw new RangeError("GUErrorMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+22,length-22));
     return parent;
 }
@@ -2308,9 +2260,6 @@ export function GUGatewayMsg_Decode(view: DataView, offset: number): GUGatewayMs
     let parent = new GUGatewayMsg;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset || !(0 <= length - 8)) {
-        throw new RangeError("GUGatewayMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.gw = new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8);
     return parent;
 }
@@ -2503,12 +2452,10 @@ export class MemberHb {
     pass_time: UnTime; // Appender: every record from next_seq and from pass_part on is stamped above this
     pass_part: bigint; // Partition next_seq at the instant pass_time was stamped
     pass_create: bigint; // Appender: highest create_seq of the log's child streams at the stamp
-    applied: bigint; // Reader: its applied position, set by its own process; 0 for a writing role
-    pin: bigint; // Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
     static size(): number {
-        return 93;
+        return 77;
     }
-    constructor(member_id?: MemberId, flags?: MemberFlags, next_seq?: bigint, beg?: bigint, size_bytes?: bigint, load?: number, bpdemand?: number, epoch?: number, settle?: bigint, pass_time?: UnTime, pass_part?: bigint, pass_create?: bigint, applied?: bigint, pin?: bigint) {
+    constructor(member_id?: MemberId, flags?: MemberFlags, next_seq?: bigint, beg?: bigint, size_bytes?: bigint, load?: number, bpdemand?: number, epoch?: number, settle?: bigint, pass_time?: UnTime, pass_part?: bigint, pass_create?: bigint) {
         this.member_id = member_id !== undefined ? member_id : new MemberId;
         this.flags = flags !== undefined ? flags : new MemberFlags;
         this.next_seq = next_seq !== undefined ? next_seq : BigInt("0");
@@ -2521,13 +2468,11 @@ export class MemberHb {
         this.pass_time = pass_time !== undefined ? pass_time : new UnTime;
         this.pass_part = pass_part !== undefined ? pass_part : BigInt("0");
         this.pass_create = pass_create !== undefined ? pass_create : BigInt("0");
-        this.applied = applied !== undefined ? applied : BigInt("0");
-        this.pin = pin !== undefined ? pin : BigInt("0");
     }
 }
 
 export function MemberHb_Encode(view: DataView, offset: number, parent: MemberHb) {
-    let length = 93;
+    let length = 77;
     MemberId_Encode(view,offset+0,parent.member_id);
     MemberFlags_Encode(view,offset+13,parent.flags);
     view.setBigUint64(offset+14,parent.next_seq,true);
@@ -2540,8 +2485,6 @@ export function MemberHb_Encode(view: DataView, offset: number, parent: MemberHb
     UnTime_Encode(view,offset+53,parent.pass_time);
     view.setBigUint64(offset+61,parent.pass_part,true);
     view.setBigUint64(offset+69,parent.pass_create,true);
-    view.setBigUint64(offset+77,parent.applied,true);
-    view.setBigUint64(offset+85,parent.pin,true);
     return length;
 }
 
@@ -2559,13 +2502,11 @@ export function MemberHb_Decode(view: DataView, offset: number): MemberHb {
     parent.pass_time = UnTime_Decode(view,offset+53);
     parent.pass_part = view.getBigUint64(offset+61,true);
     parent.pass_create = view.getBigUint64(offset+69,true);
-    parent.applied = view.getBigUint64(offset+77,true);
-    parent.pin = view.getBigUint64(offset+85,true);
     return parent;
 }
 
 export function MemberHb_Print(parent: MemberHb): string {
-    return `member_id:${MemberId_Print(parent.member_id)} flags:${MemberFlags_Print(parent.flags)} next_seq:${parent.next_seq} beg:${parent.beg} size_bytes:${parent.size_bytes} load:${parent.load} bpdemand:${parent.bpdemand} epoch:${parent.epoch} settle:${parent.settle} pass_time:${UnTime_Print(parent.pass_time)} pass_part:${parent.pass_part} pass_create:${parent.pass_create} applied:${parent.applied} pin:${parent.pin}`;
+    return `member_id:${MemberId_Print(parent.member_id)} flags:${MemberFlags_Print(parent.flags)} next_seq:${parent.next_seq} beg:${parent.beg} size_bytes:${parent.size_bytes} load:${parent.load} bpdemand:${parent.bpdemand} epoch:${parent.epoch} settle:${parent.settle} pass_time:${UnTime_Print(parent.pass_time)} pass_part:${parent.pass_part} pass_create:${parent.pass_create}`;
 }
 
 export interface MemberHbJson {
@@ -2581,8 +2522,6 @@ export interface MemberHbJson {
     pass_time: UnTimeJson; // Appender: every record from next_seq and from pass_part on is stamped above this
     pass_part: bigint; // Partition next_seq at the instant pass_time was stamped
     pass_create: bigint; // Appender: highest create_seq of the log's child streams at the stamp
-    applied: bigint; // Reader: its applied position, set by its own process; 0 for a writing role
-    pin: bigint; // Commit member of /sys/cmd: /sys/cmd position the newest snapshot its store pins ends at
 }
 
 export class GUMemberMsg {
@@ -2591,7 +2530,7 @@ export class GUMemberMsg {
     elected: boolean; // This member is the stream's recorded appender
     gone: boolean; // The row was deleted: expired, reaped, or resigned
     static size(): number {
-        return 115;
+        return 99;
     }
     constructor(request_id?: RequestId, hb?: MemberHb, elected?: boolean, gone?: boolean) {
         this.request_id = request_id !== undefined ? request_id : new RequestId;
@@ -2602,13 +2541,13 @@ export class GUMemberMsg {
 }
 
 export function GUMemberMsg_Encode(view: DataView, offset: number, parent: GUMemberMsg) {
-    let length = 115;
+    let length = 99;
     view.setUint32(offset+0,753,true);
     view.setUint32(offset+4,length,true);
     RequestId_Encode(view,offset+8,parent.request_id);
     MemberHb_Encode(view,offset+20,parent.hb);
-    view.setUint8(offset+113,parent.elected ? 1 : 0);
-    view.setUint8(offset+114,parent.gone ? 1 : 0);
+    view.setUint8(offset+97,parent.elected ? 1 : 0);
+    view.setUint8(offset+98,parent.gone ? 1 : 0);
     return length;
 }
 
@@ -2618,8 +2557,8 @@ export function GUMemberMsg_Decode(view: DataView, offset: number): GUMemberMsg 
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.hb = MemberHb_Decode(view,offset+20);
-    parent.elected = view.getUint8(offset+113) !== 0;
-    parent.gone = view.getUint8(offset+114) !== 0;
+    parent.elected = view.getUint8(offset+97) !== 0;
+    parent.gone = view.getUint8(offset+98) !== 0;
     return parent;
 }
 
@@ -2629,7 +2568,7 @@ export function GUMemberMsg_Print(parent: GUMemberMsg): string {
 
 // GUMemberMsg_Openacr is the canonical text of the openacr layout of x2.GUMemberMsg,
 // whose hash is the layout's id on /sys/schema.
-export const GUMemberMsg_Openacr = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:115  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:113  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:114  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.applied  fldtype:fixed  arg:u64  offset:97  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pin  fldtype:fixed  arg:u64  offset:105  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
+export const GUMemberMsg_Openacr = "gendb.msg  ctype:x2.GUMemberMsg  payloadhdr:ams.MsgHeader  type:753  len:99  comment:\"\"\ngendb.msgfield  msgfield:x2.GUMemberMsg/elected  fldtype:fixed  arg:bool  offset:97  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/gone  fldtype:fixed  arg:bool  offset:98  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.beg  fldtype:fixed  arg:u64  offset:42  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.bpdemand  fldtype:fixed  arg:u8  offset:60  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.epoch  fldtype:fixed  arg:u32  offset:61  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.flags  fldtype:fixed  arg:u8  offset:33  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.load  fldtype:fixed  arg:u16  offset:58  width:2  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.proc_id  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.role  fldtype:fixed  arg:u8  offset:32  width:1  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.member_id.stream_id  fldtype:fixed  arg:u64  offset:24  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.next_seq  fldtype:fixed  arg:u64  offset:34  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_create  fldtype:fixed  arg:u64  offset:89  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_part  fldtype:fixed  arg:u64  offset:81  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.pass_time  fldtype:fixed  arg:i64  offset:73  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.settle  fldtype:fixed  arg:u64  offset:65  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/hb.size_bytes  fldtype:fixed  arg:u64  offset:50  width:8  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.GUMemberMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
 
 export interface GUMemberMsgJson {
     request_id: RequestIdJson; // The subscription this report answers
@@ -2699,9 +2638,6 @@ export function GUOpenStreamResponseMsg_Decode(view: DataView, offset: number): 
     parent.single = view.getUint8(offset+52) !== 0;
     parent.native_gw = ProcId_Decode(view,offset+53);
     parent.best_gw = ProcId_Decode(view,offset+57);
-    if (length < 61 || length > view.byteLength - offset || !(0 <= length - 61)) {
-        throw new RangeError("GUOpenStreamResponseMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+61,length-61));
     return parent;
 }
@@ -2802,9 +2738,6 @@ export function GUQueryRecMsg_Decode(view: DataView, offset: number): GUQueryRec
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
-    if (length < 20 || length > view.byteLength - offset || !(0 <= length - 20)) {
-        throw new RangeError("GUQueryRecMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.rec = new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20);
     return parent;
 }
@@ -2892,9 +2825,6 @@ export function GUSsimMsg_Decode(view: DataView, offset: number): GUSsimMsg {
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.seq = view.getBigInt64(offset+20,true);
     parent.verb = SsimVerb_Decode(view,offset+28);
-    if (length < 29 || length > view.byteLength - offset || !(0 <= length - 29)) {
-        throw new RangeError("GUSsimMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+29,length-29));
     return parent;
 }
@@ -3088,9 +3018,6 @@ export function GUUpdateMetricMsg_Decode(view: DataView, offset: number): GUUpda
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
-    if (length < 20 || length > view.byteLength - offset || !(0 <= length - 20)) {
-        throw new RangeError("GUUpdateMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.update = new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20);
     return parent;
 }
@@ -3174,9 +3101,6 @@ export function GUWatchEndMsg_Decode(view: DataView, offset: number): GUWatchEnd
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.watchtype = Watchtype_Decode(view,offset+20);
-    if (length < 21 || length > view.byteLength - offset || !(0 <= length - 21)) {
-        throw new RangeError("GUWatchEndMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.path = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+21,length-21));
     return parent;
 }
@@ -3240,9 +3164,6 @@ export function GUWatchMsg_Decode(view: DataView, offset: number): GUWatchMsg {
     parent.watchtype = Watchtype_Decode(view,offset+20);
     parent.stream_id = StreamId_Decode(view,offset+21);
     parent.gone = view.getUint8(offset+29) !== 0;
-    if (length < 30 || length > view.byteLength - offset || !(0 <= length - 30)) {
-        throw new RangeError("GUWatchMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.path = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+30,length-30));
     return parent;
 }
@@ -3397,9 +3318,6 @@ export function HeadersMsg_Decode(view: DataView, offset: number): HeadersMsg {
     let length = 0;
     length = view.getUint32(offset+4,true);
     let hdr_end = view.getUint32(offset+8,true);
-    if (length < 12 || length > view.byteLength - offset || !(0 <= hdr_end && hdr_end <= length - 12)) {
-        throw new RangeError("HeadersMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.hdr = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+12,hdr_end));
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+12+hdr_end,length-12-hdr_end);
     return parent;
@@ -3556,9 +3474,6 @@ export function JsonMsg_Decode(view: DataView, offset: number): JsonMsg {
     let parent = new JsonMsg;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset || !(0 <= length - 8)) {
-        throw new RangeError("JsonMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8));
     return parent;
 }
@@ -3573,127 +3488,6 @@ export const JsonMsg_Openacr = "gendb.msg  ctype:x2.JsonMsg  payloadhdr:ams.MsgH
 
 export interface JsonMsgJson {
     data: string; // The JSON text
-}
-
-export class KafkaBatchMsg {
-    nrec: number; // Kafka records in the batch: the positions the record spans
-    createtime: boolean; // Y: each record's own timestamp is its event time (CreateTime)
-    maxts: bigint; // The batch's max_timestamp in ms, which the committer's time lookup reads
-    keytab: Uint8Array; // Per record a varint, 0 keyless, else key length*2+tombstone+1, then the key
-    batch: Uint8Array; // The v2 record batch as produced, but for max_timestamp, which a CreateTime topic sets to its latest record time
-    static size(): number {
-        return 23;
-    }
-    constructor(nrec?: number, createtime?: boolean, maxts?: bigint, keytab?: Uint8Array, batch?: Uint8Array) {
-        this.nrec = nrec !== undefined ? nrec : Number(0);
-        this.createtime = createtime !== undefined ? createtime : Boolean(false);
-        this.maxts = maxts !== undefined ? maxts : BigInt("0");
-        this.keytab = keytab !== undefined ? keytab : new Uint8Array;
-        this.batch = batch !== undefined ? batch : new Uint8Array;
-    }
-}
-
-export function KafkaBatchMsg_Encode(view: DataView, offset: number, parent: KafkaBatchMsg) {
-    let length = 23;
-    if (parent.keytab.length > view.byteLength - (offset + length)) {
-        throw new RangeError("KafkaBatchMsg_Encode: keytab does not fit in the target buffer");
-    }
-    new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)).set(parent.keytab);
-    length += parent.keytab.length;
-    let keytab_end = length - 23;
-    if (parent.batch.length > view.byteLength - (offset + length)) {
-        throw new RangeError("KafkaBatchMsg_Encode: batch does not fit in the target buffer");
-    }
-    new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)).set(parent.batch);
-    length += parent.batch.length;
-    view.setUint32(offset+0,3306,true);
-    if (length > 2147483647) {
-        throw new RangeError("KafkaBatchMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    view.setUint16(offset+8,parent.nrec,true);
-    view.setUint8(offset+10,parent.createtime ? 1 : 0);
-    view.setBigInt64(offset+11,parent.maxts,true);
-    view.setUint32(offset+19,keytab_end,true);
-    return length;
-}
-
-export function KafkaBatchMsg_Decode(view: DataView, offset: number): KafkaBatchMsg {
-    let parent = new KafkaBatchMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.nrec = view.getUint16(offset+8,true);
-    parent.createtime = view.getUint8(offset+10) !== 0;
-    parent.maxts = view.getBigInt64(offset+11,true);
-    let keytab_end = view.getUint32(offset+19,true);
-    if (length < 23 || length > view.byteLength - offset || !(0 <= keytab_end && keytab_end <= length - 23)) {
-        throw new RangeError("KafkaBatchMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
-    parent.keytab = new Uint8Array(view.buffer,view.byteOffset+offset+23,keytab_end);
-    parent.batch = new Uint8Array(view.buffer,view.byteOffset+offset+23+keytab_end,length-23-keytab_end);
-    return parent;
-}
-
-export function KafkaBatchMsg_Print(parent: KafkaBatchMsg): string {
-    return `nrec:${parent.nrec} createtime:${parent.createtime} maxts:${parent.maxts} keytab:${_g_text_decoder.decode(parent.keytab)} batch:${_g_text_decoder.decode(parent.batch)}`;
-}
-
-// KafkaBatchMsg_Openacr is the canonical text of the openacr layout of x2.KafkaBatchMsg,
-// whose hash is the layout's id on /sys/schema.
-export const KafkaBatchMsg_Openacr = "gendb.msg  ctype:x2.KafkaBatchMsg  payloadhdr:ams.MsgHeader  type:3306  len:23  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/batch  fldtype:varlen  arg:u8  offset:23  width:19  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/createtime  fldtype:fixed  arg:bool  offset:10  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/keytab  fldtype:varlen2  arg:u8  offset:23  width:0  aux:19\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/maxts  fldtype:fixed  arg:i64  offset:11  width:8  aux:0\ngendb.msgfield  msgfield:x2.KafkaBatchMsg/nrec  fldtype:fixed  arg:u16  offset:8  width:2  aux:0\n";
-
-export interface KafkaBatchMsgJson {
-    nrec: number; // Kafka records in the batch: the positions the record spans
-    createtime: boolean; // Y: each record's own timestamp is its event time (CreateTime)
-    maxts: bigint; // The batch's max_timestamp in ms, which the committer's time lookup reads
-}
-
-export class KafkaMarkerMsg {
-    producer_id: bigint; // Producer id of the transaction
-    epoch: number; // Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
-    commit: boolean; // Y: the transaction's records stand; N: aborted, read_committed readers skip them
-    static size(): number {
-        return 19;
-    }
-    constructor(producer_id?: bigint, epoch?: number, commit?: boolean) {
-        this.producer_id = producer_id !== undefined ? producer_id : BigInt("0");
-        this.epoch = epoch !== undefined ? epoch : Number(0);
-        this.commit = commit !== undefined ? commit : Boolean(false);
-    }
-}
-
-export function KafkaMarkerMsg_Encode(view: DataView, offset: number, parent: KafkaMarkerMsg) {
-    let length = 19;
-    view.setUint32(offset+0,3307,true);
-    view.setUint32(offset+4,length,true);
-    view.setBigInt64(offset+8,parent.producer_id,true);
-    view.setInt16(offset+16,parent.epoch,true);
-    view.setUint8(offset+18,parent.commit ? 1 : 0);
-    return length;
-}
-
-export function KafkaMarkerMsg_Decode(view: DataView, offset: number): KafkaMarkerMsg {
-    let parent = new KafkaMarkerMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.producer_id = view.getBigInt64(offset+8,true);
-    parent.epoch = view.getInt16(offset+16,true);
-    parent.commit = view.getUint8(offset+18) !== 0;
-    return parent;
-}
-
-export function KafkaMarkerMsg_Print(parent: KafkaMarkerMsg): string {
-    return `producer_id:${parent.producer_id} epoch:${parent.epoch} commit:${parent.commit}`;
-}
-
-// KafkaMarkerMsg_Openacr is the canonical text of the openacr layout of x2.KafkaMarkerMsg,
-// whose hash is the layout's id on /sys/schema.
-export const KafkaMarkerMsg_Openacr = "gendb.msg  ctype:x2.KafkaMarkerMsg  payloadhdr:ams.MsgHeader  type:3307  len:19  comment:\"\"\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/commit  fldtype:fixed  arg:bool  offset:18  width:1  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/epoch  fldtype:fixed  arg:i16  offset:16  width:2  aux:0\ngendb.msgfield  msgfield:x2.KafkaMarkerMsg/producer_id  fldtype:fixed  arg:i64  offset:8  width:8  aux:0\n";
-
-export interface KafkaMarkerMsgJson {
-    producer_id: bigint; // Producer id of the transaction
-    epoch: number; // Producer epoch the coordinator ended it at; it ends the producer's open transaction at this epoch or below
-    commit: boolean; // Y: the transaction's records stand; N: aborted, read_committed readers skip them
 }
 
 export class Key {
@@ -3725,9 +3519,6 @@ export function Key_Decode(view: DataView, offset: number): Key {
     let parent = new Key;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset || !(0 <= length - 8)) {
-        throw new RangeError("Key_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8));
     return parent;
 }
@@ -3869,9 +3660,6 @@ export function KeyedMsg_Decode(view: DataView, offset: number): KeyedMsg {
     parent.expires = UnTime_Decode(view,offset+8);
     parent.flags = KeyedFlags_Decode(view,offset+16);
     let key_end = view.getUint32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= key_end && key_end <= length - 24)) {
-        throw new RangeError("KeyedMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24,key_end));
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+24+key_end,length-24-key_end);
     return parent;
@@ -4008,9 +3796,6 @@ export function MetricBlockMsg_Decode(view: DataView, offset: number): MetricBlo
     parent.period = UnDiff_Decode(view,offset+16);
     parent.nbar = view.getUint16(offset+24,true);
     let metric_end = view.getUint32(offset+26,true);
-    if (length < 30 || length > view.byteLength - offset || !(0 <= metric_end && metric_end <= length - 30)) {
-        throw new RangeError("MetricBlockMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+30,metric_end));
     parent.data = new Uint8Array(view.buffer,view.byteOffset+offset+30+metric_end,length-30-metric_end);
     return parent;
@@ -4195,9 +3980,6 @@ export function NatsRecord_Decode(view: DataView, offset: number): NatsRecord {
     let msgid_end = view.getUint32(offset+20,true);
     let value_end = view.getUint32(offset+24,true);
     let hdr_end = view.getUint32(offset+28,true);
-    if (length < 32 || length > view.byteLength - offset || !(0 <= subject_end && subject_end <= msgid_end && msgid_end <= value_end && value_end <= hdr_end && hdr_end <= length - 32)) {
-        throw new RangeError("NatsRecord_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.subject = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32,subject_end));
     parent.msgid = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32+subject_end,msgid_end-subject_end));
     parent.value = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32+msgid_end,value_end-msgid_end));
@@ -4290,9 +4072,6 @@ export function OffsetMetaMsg_Decode(view: DataView, offset: number): OffsetMeta
     length = view.getUint32(offset+4,true);
     parent.stream_id = StreamId_Decode(view,offset+8);
     parent.leader_epoch = view.getInt32(offset+16,true);
-    if (length < 20 || length > view.byteLength - offset || !(0 <= length - 20)) {
-        throw new RangeError("OffsetMetaMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metadata = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20));
     return parent;
 }
@@ -4434,9 +4213,6 @@ export function PbufMsg_Decode(view: DataView, offset: number): PbufMsg {
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.schema = SchemaId_Decode(view,offset+8);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("PbufMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24);
     return parent;
 }
@@ -4594,9 +4370,6 @@ export function ProcStateMsg_Decode(view: DataView, offset: number): ProcStateMs
     parent.reason = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+35,_n_reason));
     let _n_nickname = Math.min(view.getUint8(offset+137+30+1),30);
     parent.nickname = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+137,_n_nickname));
-    if (length < 169 || length > view.byteLength - offset || !(0 <= length - 169)) {
-        throw new RangeError("ProcStateMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.proc = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+169,length-169));
     return parent;
 }
@@ -4834,9 +4607,6 @@ export function PubMsg_Decode(view: DataView, offset: number): PubMsg {
     let _s_replica = new Uint8Array(view.buffer,view.byteOffset+offset+77,1);
     let _e_replica = _s_replica.indexOf(0);
     parent.replica = _g_text_decoder.decode(_e_replica < 0 ? _s_replica : _s_replica.subarray(0,_e_replica));
-    if (length < 78 || length > view.byteLength - offset || !(0 <= length - 78)) {
-        throw new RangeError("PubMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.record = new Uint8Array(view.buffer,view.byteOffset+offset+78,length-78);
     return parent;
 }
@@ -4890,9 +4660,6 @@ export function RawMsg_Decode(view: DataView, offset: number): RawMsg {
     let parent = new RawMsg;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset || !(0 <= length - 8)) {
-        throw new RangeError("RawMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8);
     return parent;
 }
@@ -5111,9 +4878,6 @@ export function ReadrespMsg_Decode(view: DataView, offset: number): ReadrespMsg 
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.channel = view.getBigUint64(offset+20,true);
-    if (length < 28 || length > view.byteLength - offset || !(0 <= length - 28)) {
-        throw new RangeError("ReadrespMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.record = new Uint8Array(view.buffer,view.byteOffset+offset+28,length-28);
     return parent;
 }
@@ -5262,9 +5026,6 @@ export function ResponseMsg_Decode(view: DataView, offset: number): ResponseMsg 
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.source = SeqmsgId_Decode(view,offset+8);
-    if (length < 24 || length > view.byteLength - offset) {
-        throw new RangeError("ResponseMsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24);
     return parent;
 }
@@ -5354,9 +5115,6 @@ export function SchemaMsg_Decode(view: DataView, offset: number): SchemaMsg {
     length = view.getUint32(offset+4,true);
     parent.kind = Schemakind_Decode(view,offset+8);
     let name_end = view.getUint32(offset+9,true);
-    if (length < 13 || length > view.byteLength - offset || !(0 <= name_end && name_end <= length - 13)) {
-        throw new RangeError("SchemaMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+13,name_end));
     parent.text = new Uint8Array(view.buffer,view.byteOffset+offset+13+name_end,length-13-name_end);
     return parent;
@@ -5424,9 +5182,6 @@ export function Seqmsg_Decode(view: DataView, offset: number): Seqmsg {
     parent.seq = view.getBigInt64(offset+16,true);
     parent.src = ProcId_Decode(view,offset+24);
     parent.timestamp = UnTime_Decode(view,offset+28);
-    if (length < 36 || length > view.byteLength - offset) {
-        throw new RangeError("Seqmsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+36,length-36);
     return parent;
 }
@@ -5669,9 +5424,6 @@ export function SsimMsg_Decode(view: DataView, offset: number): SsimMsg {
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.verb = SsimVerb_Decode(view,offset+8);
-    if (length < 9 || length > view.byteLength - offset || !(0 <= length - 9)) {
-        throw new RangeError("SsimMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+9,length-9));
     return parent;
 }
@@ -5730,9 +5482,6 @@ export function StateChunkMsg_Decode(view: DataView, offset: number): StateChunk
     let _n_name = Math.min(view.getUint8(offset+8+50+1),50);
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+8,_n_name));
     parent.offset = view.getBigUint64(offset+60,true);
-    if (length < 68 || length > view.byteLength - offset || !(0 <= length - 68)) {
-        throw new RangeError("StateChunkMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+68,length-68));
     return parent;
 }
@@ -5910,9 +5659,6 @@ export function TextMsg_Decode(view: DataView, offset: number): TextMsg {
     let parent = new TextMsg;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset || !(0 <= length - 8)) {
-        throw new RangeError("TextMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8));
     return parent;
 }
@@ -6030,9 +5776,6 @@ export function TrafMsg_Decode(view: DataView, offset: number): TrafMsg {
     parent.seq_x2traf = view.getBigUint64(offset+20,true);
     parent.bytes_total = view.getBigUint64(offset+28,true);
     parent.timestamps = Traftime_Decode(view,offset+36);
-    if (length < 68 || length > view.byteLength - offset) {
-        throw new RangeError("TrafMsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+68,length-68);
     return parent;
 }
@@ -6143,8 +5886,8 @@ export class Txnmsg {
     epoch: number; // Sequencing epoch, full key; zero until sequenced
     event_time: UnTime; // Publish time: the publisher's clock at sending, or the gateway's at arrival
     seq_time: UnTime; // Sequencer clock at sequencing
-    nmsg: number; // Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
-    payload: Uint8Array; // The messages, back to back, spanning nmsg positions
+    nmsg: number; // Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
+    payload: Uint8Array; // The messages, back to back: nmsg of them
     static size(): number {
         return 64;
     }
@@ -6199,9 +5942,6 @@ export function Txnmsg_Decode(view: DataView, offset: number): Txnmsg {
     parent.event_time = UnTime_Decode(view,offset+46);
     parent.seq_time = UnTime_Decode(view,offset+54);
     parent.nmsg = view.getUint16(offset+62,true);
-    if (length < 64 || length > view.byteLength - offset || !(0 <= length - 64)) {
-        throw new RangeError("Txnmsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.payload = new Uint8Array(view.buffer,view.byteOffset+offset+64,length-64);
     return parent;
 }
@@ -6223,7 +5963,7 @@ export interface TxnmsgJson {
     epoch: number; // Sequencing epoch, full key; zero until sequenced
     event_time: UnTimeJson; // Publish time: the publisher's clock at sending, or the gateway's at arrival
     seq_time: UnTimeJson; // Sequencer clock at sequencing
-    nmsg: number; // Positions the record spans on each axis: one per message, nrec per x2.KafkaBatchMsg (MsgCount), or a withheld run's unread positions
+    nmsg: number; // Positions the record spans on each axis: its messages, or a withheld run's messages its reader may not read
 }
 
 export class UAAckedMsg {
@@ -6320,9 +6060,6 @@ export function UAAppmsgMsg_Decode(view: DataView, offset: number): UAAppmsgMsg 
     parent.schema_id = SchemaId_Decode(view,offset+8);
     parent.local_type = view.getUint32(offset+24,true);
     parent.cluster_type = view.getUint32(offset+28,true);
-    if (length < 32 || length > view.byteLength - offset || !(0 <= length - 32)) {
-        throw new RangeError("UAAppmsgMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.error = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32,length-32));
     return parent;
 }
@@ -6340,7 +6077,7 @@ export interface UAAppmsgMsgJson {
 
 export class UAAuthOkMsg {
     acklevel: number; // Acklevel the cluster promises: 2 across nodes, 1 on one node
-    hbtimeout: number; // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
+    hbtimeout: number; // Idle-drop deadline the gateway granted, sec
     user: string; // Principal the gateway names
     clustername: string; // Cluster nickname
     static size(): number {
@@ -6385,9 +6122,6 @@ export function UAAuthOkMsg_Decode(view: DataView, offset: number): UAAuthOkMsg 
     parent.acklevel = view.getUint8(offset+8);
     parent.hbtimeout = view.getUint32(offset+9,true);
     let user_end = view.getUint32(offset+13,true);
-    if (length < 17 || length > view.byteLength - offset || !(0 <= user_end && user_end <= length - 17)) {
-        throw new RangeError("UAAuthOkMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.user = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17,user_end));
     parent.clustername = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17+user_end,length-17-user_end));
     return parent;
@@ -6403,7 +6137,7 @@ export const UAAuthOkMsg_Openacr = "gendb.msg  ctype:x2.UAAuthOkMsg  payloadhdr:
 
 export interface UAAuthOkMsgJson {
     acklevel: number; // Acklevel the cluster promises: 2 across nodes, 1 on one node
-    hbtimeout: number; // Idle-drop deadline the gateway granted, sec; 0 = none (no heartbeats)
+    hbtimeout: number; // Idle-drop deadline the gateway granted, sec
     user: string; // Principal the gateway names
     clustername: string; // Cluster nickname
 }
@@ -6559,9 +6293,6 @@ export function UAFetchEndMsg_Decode(view: DataView, offset: number): UAFetchEnd
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.retcode = view.getInt32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("UAFetchEndMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24));
     return parent;
 }
@@ -6674,9 +6405,6 @@ export function UAGwErrorMsg_Decode(view: DataView, offset: number): UAGwErrorMs
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.stream_id = StreamId_Decode(view,offset+20);
     parent.reason = Reason_Decode(view,offset+28);
-    if (length < 30 || length > view.byteLength - offset || !(0 <= length - 30)) {
-        throw new RangeError("UAGwErrorMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+30,length-30));
     return parent;
 }
@@ -6725,9 +6453,6 @@ export function UAGwMsg_Decode(view: DataView, offset: number): UAGwMsg {
     let parent = new UAGwMsg;
     let length = 0;
     length = view.getUint32(offset+4,true);
-    if (length < 8 || length > view.byteLength - offset) {
-        throw new RangeError("UAGwMsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.msg = new Uint8Array(view.buffer,view.byteOffset+offset+8,length-8);
     return parent;
 }
@@ -6780,9 +6505,6 @@ export function UAOpenEndMsg_Decode(view: DataView, offset: number): UAOpenEndMs
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.retcode = view.getInt32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("UAOpenEndMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24));
     return parent;
 }
@@ -6862,9 +6584,6 @@ export function UAOpenedMsg_Decode(view: DataView, offset: number): UAOpenedMsg 
     parent.single = view.getUint8(offset+52) !== 0;
     parent.reopen = view.getUint8(offset+53) !== 0;
     parent.write = view.getUint8(offset+54) !== 0;
-    if (length < 55 || length > view.byteLength - offset || !(0 <= length - 55)) {
-        throw new RangeError("UAOpenedMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+55,length-55));
     return parent;
 }
@@ -6964,9 +6683,6 @@ export function UARecordsMsg_Decode(view: DataView, offset: number): UARecordsMs
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.skip = view.getUint32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset) {
-        throw new RangeError("UARecordsMsg_Decode: length " + length + " lies outside the frame");
-    }
     parent.txnmsg = new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24);
     return parent;
 }
@@ -7082,9 +6798,6 @@ export function UASyncEndMsg_Decode(view: DataView, offset: number): UASyncEndMs
     parent.eof = view.getBigUint64(offset+16,true);
     parent.why = view.getUint8(offset+24);
     parent.reason = Reason_Decode(view,offset+25);
-    if (length < 27 || length > view.byteLength - offset || !(0 <= length - 27)) {
-        throw new RangeError("UASyncEndMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+27,length-27));
     return parent;
 }
@@ -7192,9 +6905,6 @@ export function UAWriteEndMsg_Decode(view: DataView, offset: number): UAWriteEnd
     parent.why = view.getUint8(offset+28);
     parent.closereason = Closereason_Decode(view,offset+29);
     parent.reason = Reason_Decode(view,offset+30);
-    if (length < 32 || length > view.byteLength - offset || !(0 <= length - 32)) {
-        throw new RangeError("UAWriteEndMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+32,length-32));
     return parent;
 }
@@ -7259,9 +6969,6 @@ export function UGAuthMsg_Decode(view: DataView, offset: number): UGAuthMsg {
     length = view.getUint32(offset+4,true);
     parent.status = AuthStatus_Decode(view,offset+8);
     let mechanism_end = view.getUint32(offset+9,true);
-    if (length < 13 || length > view.byteLength - offset || !(0 <= mechanism_end && mechanism_end <= length - 13)) {
-        throw new RangeError("UGAuthMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.mechanism = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+13,mechanism_end));
     parent.data = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+13+mechanism_end,length-13-mechanism_end));
     return parent;
@@ -7318,9 +7025,6 @@ export function UGBoostMetricMsg_Decode(view: DataView, offset: number): UGBoost
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.mult = view.getUint32(offset+20,true);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("UGBoostMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_id = new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24);
     return parent;
 }
@@ -7418,9 +7122,6 @@ export function UGCmdMsg_Decode(view: DataView, offset: number): UGCmdMsg {
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.target_proc = ProcId_Decode(view,offset+20);
-    if (length < 24 || length > view.byteLength - offset || !(0 <= length - 24)) {
-        throw new RangeError("UGCmdMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.payload = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+24,length-24));
     return parent;
 }
@@ -7441,7 +7142,7 @@ export interface UGCmdMsgJson {
 
 export class UGConnectMsg {
     heartbeat: number; // 1 = request heartbeats on this connection
-    hbtimeout: number; // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
+    hbtimeout: number; // Idle-drop deadline sec the client asks for; 0 = gateway default
     signature: Signature; // Protocol signature
     protover: Protover; // Protocol version the client speaks
     fsid: Uuid; // Filesystem GUID
@@ -7491,7 +7192,7 @@ export function UGConnectMsg_Print(parent: UGConnectMsg): string {
 
 export interface UGConnectMsgJson {
     heartbeat: number; // 1 = request heartbeats on this connection
-    hbtimeout: number; // Idle-drop deadline sec to ask for; 0 = framing default; none on a native socket without heartbeat:1; a bridge's is its definition's
+    hbtimeout: number; // Idle-drop deadline sec the client asks for; 0 = gateway default
     signature: SignatureJson; // Protocol signature
     protover: ProtoverJson; // Protocol version the client speaks
     fsid: string; // Filesystem GUID
@@ -7535,9 +7236,6 @@ export function UGCreateStreamMsg_Decode(view: DataView, offset: number): UGCrea
     length = view.getUint32(offset+4,true);
     parent.flags = StreamFlags_Decode(view,offset+8);
     parent.stream_id = StreamId_Decode(view,offset+9);
-    if (length < 17 || length > view.byteLength - offset || !(0 <= length - 17)) {
-        throw new RangeError("UGCreateStreamMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+17,length-17));
     return parent;
 }
@@ -7605,9 +7303,6 @@ export function UGCutMsg_Decode(view: DataView, offset: number): UGCutMsg {
     parent.entry = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,_n_entry));
     let _n_owner = Math.min(view.getUint8(offset+122+50+1),50);
     parent.owner = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+122,_n_owner));
-    if (length < 174 || length > view.byteLength - offset || !(0 <= length - 174)) {
-        throw new RangeError("UGCutMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.comp = new Uint8Array(view.buffer,view.byteOffset+offset+174,length-174);
     return parent;
 }
@@ -7624,86 +7319,6 @@ export interface UGCutMsgJson {
     request_id: RequestIdJson; // Unique request ID
     entry: string; // Path of the entry to point at the cut; the caller is authorized against this
     owner: string; // Principal the entry belongs to; the gateway overwrites it with the authenticated one
-}
-
-export class UGDefMetricMsg {
-    request_id: RequestId; // Names the definition; a refusal comes back under it
-    metric_index: number; // The session's id for the metric, which its pubs and its undef carry
-    metric_type: MetricType;
-    metric_unit: Unit;
-    metric_name: string; // <client>.<name>; the gateway keeps it under the session's principal
-    label: string; // Label tuple: head is the Prometheus family, each attr a label; empty means not exported
-    static size(): number {
-        return 30;
-    }
-    constructor(request_id?: RequestId, metric_index?: number, metric_type?: MetricType, metric_unit?: Unit, metric_name?: string, label?: string) {
-        this.request_id = request_id !== undefined ? request_id : new RequestId;
-        this.metric_index = metric_index !== undefined ? metric_index : Number(0);
-        this.metric_type = metric_type !== undefined ? metric_type : new MetricType;
-        this.metric_unit = metric_unit !== undefined ? metric_unit : new Unit;
-        this.metric_name = metric_name !== undefined ? metric_name : "";
-        this.label = label !== undefined ? label : "";
-    }
-}
-
-export function UGDefMetricMsg_Encode(view: DataView, offset: number, parent: UGDefMetricMsg) {
-    let length = 30;
-    let _e_metric_name = _g_text_encoder.encodeInto(parent.metric_name,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_metric_name.read < parent.metric_name.length) {
-        throw new RangeError("UGDefMetricMsg_Encode: metric_name does not fit in the target buffer");
-    }
-    length += _e_metric_name.written;
-    let metric_name_end = length - 30;
-    let _e_label = _g_text_encoder.encodeInto(parent.label,new Uint8Array(view.buffer,view.byteOffset+offset+length,view.byteLength-(offset+length)));
-    if (_e_label.read < parent.label.length) {
-        throw new RangeError("UGDefMetricMsg_Encode: label does not fit in the target buffer");
-    }
-    length += _e_label.written;
-    view.setUint32(offset+0,3140,true);
-    if (length > 2147483647) {
-        throw new RangeError("UGDefMetricMsg_Encode: frame length " + length + " exceeds the frame length range (max 2147483647)");
-    }
-    view.setUint32(offset+4,length,true);
-    RequestId_Encode(view,offset+8,parent.request_id);
-    view.setUint32(offset+20,parent.metric_index,true);
-    MetricType_Encode(view,offset+24,parent.metric_type);
-    Unit_Encode(view,offset+25,parent.metric_unit);
-    view.setUint32(offset+26,metric_name_end,true);
-    return length;
-}
-
-export function UGDefMetricMsg_Decode(view: DataView, offset: number): UGDefMetricMsg {
-    let parent = new UGDefMetricMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.request_id = RequestId_Decode(view,offset+8);
-    parent.metric_index = view.getUint32(offset+20,true);
-    parent.metric_type = MetricType_Decode(view,offset+24);
-    parent.metric_unit = Unit_Decode(view,offset+25);
-    let metric_name_end = view.getUint32(offset+26,true);
-    if (length < 30 || length > view.byteLength - offset || !(0 <= metric_name_end && metric_name_end <= length - 30)) {
-        throw new RangeError("UGDefMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
-    parent.metric_name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+30,metric_name_end));
-    parent.label = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+30+metric_name_end,length-30-metric_name_end));
-    return parent;
-}
-
-export function UGDefMetricMsg_Print(parent: UGDefMetricMsg): string {
-    return `request_id:${RequestId_Print(parent.request_id)} metric_index:${parent.metric_index} metric_type:${MetricType_Print(parent.metric_type)} metric_unit:${Unit_Print(parent.metric_unit)} metric_name:${parent.metric_name} label:${parent.label}`;
-}
-
-// UGDefMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGDefMetricMsg,
-// whose hash is the layout's id on /sys/schema.
-export const UGDefMetricMsg_Openacr = "gendb.msg  ctype:x2.UGDefMetricMsg  payloadhdr:ams.MsgHeader  type:3140  len:30  comment:\"\"\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/label  fldtype:varlen  arg:char  offset:30  width:26  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:20  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_name  fldtype:varlen2  arg:char  offset:30  width:0  aux:26\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_type  fldtype:fixed  arg:u8  offset:24  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/metric_unit  fldtype:fixed  arg:u8  offset:25  width:1  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.proc_id  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGDefMetricMsg/request_id.value  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
-
-export interface UGDefMetricMsgJson {
-    request_id: RequestIdJson; // Names the definition; a refusal comes back under it
-    metric_index: number; // The session's id for the metric, which its pubs and its undef carry
-    metric_type: MetricTypeJson;
-    metric_unit: UnitJson;
-    metric_name: string; // <client>.<name>; the gateway keeps it under the session's principal
-    label: string; // Label tuple: head is the Prometheus family, each attr a label; empty means not exported
 }
 
 export class UGEndRequestMsg {
@@ -7739,9 +7354,6 @@ export function UGEndRequestMsg_Decode(view: DataView, offset: number): UGEndReq
     let length = 0;
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
-    if (length < 20 || length > view.byteLength - offset || !(0 <= length - 20)) {
-        throw new RangeError("UGEndRequestMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.text = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,length-20));
     return parent;
 }
@@ -7901,9 +7513,6 @@ export function UGFlushMetricMsg_Decode(view: DataView, offset: number): UGFlush
     parent.request_id = RequestId_Decode(view,offset+8);
     let _n_x2node = Math.min(view.getUint8(offset+20+50+1),50);
     parent.x2node = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+20,_n_x2node));
-    if (length < 72 || length > view.byteLength - offset || !(0 <= length - 72)) {
-        throw new RangeError("UGFlushMetricMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_regx = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+72,length-72));
     return parent;
 }
@@ -7975,9 +7584,6 @@ export function UGFollowKeyMsg_Decode(view: DataView, offset: number): UGFollowK
     parent.index = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+28,_n_index));
     parent.prefix = view.getUint8(offset+80) !== 0;
     parent.once = view.getUint8(offset+81) !== 0;
-    if (length < 82 || length > view.byteLength - offset || !(0 <= length - 82)) {
-        throw new RangeError("UGFollowKeyMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+82,length-82));
     return parent;
 }
@@ -8044,9 +7650,6 @@ export function UGOpenStreamMsg_Decode(view: DataView, offset: number): UGOpenSt
     let _s_replica = new Uint8Array(view.buffer,view.byteOffset+offset+21,1);
     let _e_replica = _s_replica.indexOf(0);
     parent.replica = _g_text_decoder.decode(_e_replica < 0 ? _s_replica : _s_replica.subarray(0,_e_replica));
-    if (length < 22 || length > view.byteLength - offset || !(0 <= length - 22)) {
-        throw new RangeError("UGOpenStreamMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.name = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+22,length-22));
     return parent;
 }
@@ -8064,54 +7667,6 @@ export interface UGOpenStreamMsgJson {
     mode: OpenmodeJson; // Open mode (read/lane/append)
     replica: string; // Append replica tag A/B/C: same tag preempts, distinct tags coexist+dedup
     name: string; // Regex of stream name
-}
-
-export class UGPubMetricMsg {
-    metric_index: number; // The metric, as its definition named it
-    vlast: bigint; // The metric's value
-    n: bigint; // The client's running count of updates to the value
-    static size(): number {
-        return 28;
-    }
-    constructor(metric_index?: number, vlast?: bigint, n?: bigint) {
-        this.metric_index = metric_index !== undefined ? metric_index : Number(0);
-        this.vlast = vlast !== undefined ? vlast : BigInt("0");
-        this.n = n !== undefined ? n : BigInt("0");
-    }
-}
-
-export function UGPubMetricMsg_Encode(view: DataView, offset: number, parent: UGPubMetricMsg) {
-    let length = 28;
-    view.setUint32(offset+0,3141,true);
-    view.setUint32(offset+4,length,true);
-    view.setUint32(offset+8,parent.metric_index,true);
-    view.setBigUint64(offset+12,parent.vlast,true);
-    view.setBigUint64(offset+20,parent.n,true);
-    return length;
-}
-
-export function UGPubMetricMsg_Decode(view: DataView, offset: number): UGPubMetricMsg {
-    let parent = new UGPubMetricMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.metric_index = view.getUint32(offset+8,true);
-    parent.vlast = view.getBigUint64(offset+12,true);
-    parent.n = view.getBigUint64(offset+20,true);
-    return parent;
-}
-
-export function UGPubMetricMsg_Print(parent: UGPubMetricMsg): string {
-    return `metric_index:${parent.metric_index} vlast:${parent.vlast} n:${parent.n}`;
-}
-
-// UGPubMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGPubMetricMsg,
-// whose hash is the layout's id on /sys/schema.
-export const UGPubMetricMsg_Openacr = "gendb.msg  ctype:x2.UGPubMetricMsg  payloadhdr:ams.MsgHeader  type:3141  len:28  comment:\"\"\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/n  fldtype:fixed  arg:u64  offset:20  width:8  aux:0\ngendb.msgfield  msgfield:x2.UGPubMetricMsg/vlast  fldtype:fixed  arg:u64  offset:12  width:8  aux:0\n";
-
-export interface UGPubMetricMsgJson {
-    metric_index: number; // The metric, as its definition named it
-    vlast: bigint; // The metric's value
-    n: bigint; // The client's running count of updates to the value
 }
 
 export class UGPubMsg {
@@ -8159,9 +7714,6 @@ export function UGPubMsg_Decode(view: DataView, offset: number): UGPubMsg {
     parent.request_id = RequestId_Decode(view,offset+12);
     parent.stream_id = StreamId_Decode(view,offset+24);
     parent.timestamp = UnTime_Decode(view,offset+32);
-    if (length < 40 || length > view.byteLength - offset || !(0 <= length - 40)) {
-        throw new RangeError("UGPubMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.record = new Uint8Array(view.buffer,view.byteOffset+offset+40,length-40);
     return parent;
 }
@@ -8289,9 +7841,6 @@ export function UGQueryIndexRecMsg_Decode(view: DataView, offset: number): UGQue
     parent.start = view.getBigUint64(offset+96,true);
     parent.tomb = view.getUint8(offset+104) !== 0;
     parent.end = view.getBigUint64(offset+105,true);
-    if (length < 113 || length > view.byteLength - offset || !(0 <= length - 113)) {
-        throw new RangeError("UGQueryIndexRecMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+113,length-113));
     return parent;
 }
@@ -8389,9 +7938,6 @@ export function UGQueryIndexTimeMsg_Decode(view: DataView, offset: number): UGQu
     parent.end = view.getBigUint64(offset+105,true);
     parent.tbeg = UnTime_Decode(view,offset+113);
     parent.tend = UnTime_Decode(view,offset+121);
-    if (length < 129 || length > view.byteLength - offset || !(0 <= length - 129)) {
-        throw new RangeError("UGQueryIndexTimeMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+129,length-129));
     return parent;
 }
@@ -8455,9 +8001,6 @@ export function UGQueryKeyMsg_Decode(view: DataView, offset: number): UGQueryKey
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.stream_id = StreamId_Decode(view,offset+20);
-    if (length < 28 || length > view.byteLength - offset || !(0 <= length - 28)) {
-        throw new RangeError("UGQueryKeyMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.key = new Uint8Array(view.buffer,view.byteOffset+offset+28,length-28);
     return parent;
 }
@@ -8528,9 +8071,6 @@ export function UGQueryRangeMsg_Decode(view: DataView, offset: number): UGQueryR
     parent.index = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+28,_n_index));
     parent.max_key = view.getUint32(offset+80,true);
     parent.rev = view.getUint8(offset+84) !== 0;
-    if (length < 85 || length > view.byteLength - offset || !(0 <= length - 85)) {
-        throw new RangeError("UGQueryRangeMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.bound = new Uint8Array(view.buffer,view.byteOffset+offset+85,length-85);
     return parent;
 }
@@ -8707,9 +8247,6 @@ export function UGSubscribeMetricIdMsg_Decode(view: DataView, offset: number): U
     length = view.getUint32(offset+4,true);
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.add = view.getUint8(offset+20) !== 0;
-    if (length < 21 || length > view.byteLength - offset || !(0 <= length - 21)) {
-        throw new RangeError("UGSubscribeMetricIdMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_id = new Uint8Array(view.buffer,view.byteOffset+offset+21,length-21);
     return parent;
 }
@@ -8768,9 +8305,6 @@ export function UGSubscribeMetricRegxMsg_Decode(view: DataView, offset: number):
     parent.request_id = RequestId_Decode(view,offset+8);
     parent.add = view.getUint8(offset+20) !== 0;
     parent.catalog = view.getUint8(offset+21) !== 0;
-    if (length < 22 || length > view.byteLength - offset || !(0 <= length - 22)) {
-        throw new RangeError("UGSubscribeMetricRegxMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.metric_regx = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+22,length-22));
     return parent;
 }
@@ -8826,44 +8360,6 @@ export const UGSyncMsg_Openacr = "gendb.msg  ctype:x2.UGSyncMsg  payloadhdr:ams.
 
 export interface UGSyncMsgJson {
     stream_id: bigint; // stream to sync (ephemeral write handle ok)
-}
-
-export class UGUndefMetricMsg {
-    metric_index: number; // The metric, as its definition named it
-    static size(): number {
-        return 12;
-    }
-    constructor(metric_index?: number) {
-        this.metric_index = metric_index !== undefined ? metric_index : Number(0);
-    }
-}
-
-export function UGUndefMetricMsg_Encode(view: DataView, offset: number, parent: UGUndefMetricMsg) {
-    let length = 12;
-    view.setUint32(offset+0,3139,true);
-    view.setUint32(offset+4,length,true);
-    view.setUint32(offset+8,parent.metric_index,true);
-    return length;
-}
-
-export function UGUndefMetricMsg_Decode(view: DataView, offset: number): UGUndefMetricMsg {
-    let parent = new UGUndefMetricMsg;
-    let length = 0;
-    length = view.getUint32(offset+4,true);
-    parent.metric_index = view.getUint32(offset+8,true);
-    return parent;
-}
-
-export function UGUndefMetricMsg_Print(parent: UGUndefMetricMsg): string {
-    return `${parent.metric_index}`;
-}
-
-// UGUndefMetricMsg_Openacr is the canonical text of the openacr layout of x2.UGUndefMetricMsg,
-// whose hash is the layout's id on /sys/schema.
-export const UGUndefMetricMsg_Openacr = "gendb.msg  ctype:x2.UGUndefMetricMsg  payloadhdr:ams.MsgHeader  type:3139  len:12  comment:\"\"\ngendb.msgfield  msgfield:x2.UGUndefMetricMsg/metric_index  fldtype:fixed  arg:u32  offset:8  width:4  aux:0\n";
-
-export interface UGUndefMetricMsgJson {
-    metric_index: number; // The metric, as its definition named it
 }
 
 export class Watchverb {
@@ -8941,9 +8437,6 @@ export function UGWatchMsg_Decode(view: DataView, offset: number): UGWatchMsg {
     parent.verb = Watchverb_Decode(view,offset+20);
     parent.watchtype = Watchtype_Decode(view,offset+21);
     parent.acklevel = view.getUint8(offset+22);
-    if (length < 23 || length > view.byteLength - offset || !(0 <= length - 23)) {
-        throw new RangeError("UGWatchMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.path = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+23,length-23));
     return parent;
 }
@@ -9067,4 +8560,4 @@ export interface UpdateMetricMsgJson {
 
 // Version of namespace x2, from dmmeta.nsversion
 export const Nsversion_major = 1;
-export const Nsversion_minor = 3;
+export const Nsversion_minor = 2;

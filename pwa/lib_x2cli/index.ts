@@ -1009,22 +1009,19 @@ export function processFrames(
     }
     if (state.in_start + length <= state.in_end) {
       // The handler's view ends at the frame's end, so no decode can read the
-      // frames queued behind it or stale bytes past them.  The frame is taken
-      // before the handler runs, so a handler that throws on it (a decode that
-      // refuses the frame) leaves the next call at the frame behind it.
-      const start = state.in_start;
-      state.in_start += length;
-      n++;
+      // frames queued behind it or stale bytes past them.
       handler(
         new DataView(
           state.in_buf.buffer,
           state.in_buf.byteOffset,
-          start + length,
+          state.in_start + length,
         ),
-        start,
+        state.in_start,
         type,
         length,
       );
+      state.in_start += length;
+      n++;
     } else {
       break;
     }

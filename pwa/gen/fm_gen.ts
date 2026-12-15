@@ -273,9 +273,6 @@ export function AlarmMsg_Decode(view: DataView, offset: number): AlarmMsg {
     parent.n_flap = view.getUint32(offset+663,true);
     parent.alerted = view.getUint8(offset+667) !== 0;
     parent.runid = view.getBigUint64(offset+668,true);
-    if (length < 676 || length > view.byteLength - offset || !(0 <= length - 676)) {
-        throw new RangeError("AlarmMsg_Decode: length " + length + " or a tail end lies outside the frame");
-    }
     parent.path = _g_text_decoder.decode(new Uint8Array(view.buffer,view.byteOffset+offset+676,length-676));
     return parent;
 }

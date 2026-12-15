@@ -7,7 +7,9 @@ import { GYM_DEFAULTS, type GymOpts } from './gym.ts'
 
 export const USAGE = `options:
   --initdir <dir>       write to the instance in <dir> as root (pnpm sim: default $X2INITDIR)
-  --gw <host:port>      write to this gateway; --token <id.secret> logs in, --env <cluster> checks it
+  --gw <host:port|url>  write to this gateway, host:port or a ws:// or wss:// URL
+                        (wss://2-29-187-39.sslip.io/.well-known/x2);
+                        --token <id.secret> logs in, --env <cluster> checks it
   --fake                write to the fake gateway in this process (fakegw.ts)
   --n <members>         members on the floor (${GYM_DEFAULTS.n})
   --sec <s>             length of the run; 0 runs until every workout ends
