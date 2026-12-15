@@ -1,5 +1,6 @@
 // The options pnpm sim and pnpm sim:check share: where X2 is and how the gym
 // runs.
+import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { FakeGw } from './fakegw.ts'
 import { InstanceTarget, type Target } from './cluster.ts'
@@ -10,6 +11,8 @@ export const USAGE = `options:
   --gw <host:port|url>  write to this gateway, host:port or a ws:// or wss:// URL
                         (wss://2-29-187-39.sslip.io/.well-known/x2);
                         --token <id.secret> logs in, --env <cluster> checks it
+  --token-file <file>   with --gw, log in with the token in <file>, which keeps it off the
+                        command line that pnpm and systemd echo
   --fake                write to the fake gateway in this process (fakegw.ts)
   --n <members>         members on the floor (${GYM_DEFAULTS.n})
   --sec <s>             length of the run; 0 runs until every workout ends
@@ -35,6 +38,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       initdir: { type: 'string' },
       gw: { type: 'string' },
       token: { type: 'string' },
+      'token-file': { type: 'string' },
       env: { type: 'string' },
       fake: { type: 'boolean' },
       n: { type: 'string' },
@@ -81,7 +85,9 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
   if (values.fake) {
     target = { fake: new FakeGw() }
   } else if (values.gw) {
-    target = { gw: values.gw as string, token: values.token as string | undefined, env: values.env as string | undefined }
+    const file = values['token-file'] as string | undefined
+    const token = file === undefined ? (values.token as string | undefined) : readFileSync(file, 'utf-8').trim()
+    target = { gw: values.gw as string, token, env: values.env as string | undefined }
   } else if (values.initdir || (useEnv && process.env.X2INITDIR)) {
     target = InstanceTarget((values.initdir as string | undefined) ?? process.env.X2INITDIR!)
   }

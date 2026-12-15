@@ -1,0 +1,21 @@
+# The x2heart gym on the demo server, /etc/systemd/system/x2heart-gym.service.  It plays the
+# gym simulator (pnpm build:gym, /opt/x2heart/gym.mjs) into the demo X2 in a node container on
+# the host's network, where X2's console relay listens on 127.0.0.1:3000.  The gym exits when
+# the workouts of its 40 members end, after about 52 minutes, and Restart=always starts the
+# next gym.  It logs in as root, whose token /etc/x2heart/token holds (mode 600): it creates
+# the members' homes under /home and /club/sim.  --init runs node under a small init, which
+# passes the SIGTERM of a stop to node.
+[Unit]
+Description=x2heart gym simulator
+Wants=x2.service
+After=x2.service
+
+[Service]
+Restart=always
+RestartSec=10
+ExecStartPre=-/usr/bin/podman rm -f x2heart-gym
+ExecStart=/usr/bin/podman run --rm --init --name x2heart-gym --log-driver=none --network host -v /opt/x2heart/gym.mjs:/app/gym.mjs:ro -v /etc/x2heart/token:/run/x2heart/token:ro docker.io/library/node:24-slim node /app/gym.mjs --gw ws://127.0.0.1:3000/.well-known/x2 --env dev1 --token-file /run/x2heart/token
+ExecStop=/usr/bin/podman stop -t 5 x2heart-gym
+
+[Install]
+WantedBy=multi-user.target

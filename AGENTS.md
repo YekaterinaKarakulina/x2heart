@@ -26,8 +26,9 @@ Run every command from the top directory.
 
 ### Where each part lives
 <a href="#where-each-part-lives"></a>
-NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
-`pwa/`; the other directories come with stage 1 (docs/design.md, section 13).
+NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/`, `pwa/`,
+`deploy/` (the demo server alone) and `scripts/`; the other directories come with
+stage 1 (docs/design.md, section 13).
 
 | part                 | directory          | design.md section |
 | -------------------- | ------------------ | ----------------- |
@@ -42,6 +43,7 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
 | userproc             | `proc/<name>/`     | 7                 |
 | account service      | `accounts/`        | 3, 9              |
 | deployment           | `deploy/`          | 11                |
+| demo deploy          | `scripts/`         | 11                |
 | test                 | `test/`            | 14                |
 
 - `pwa/`: TypeScript, React, Vite and pnpm; its layout follows
@@ -80,7 +82,10 @@ NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/` and
   `summary`, `trimp`, `hrv`, `irregular`.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
-- `deploy/`: docker compose, nginx with the PWA static files, TLS.
+- `deploy/`: today the demo server: `heart.Caddyfile`, the Caddy site block
+  of the PWA, and `x2heart-gym.service`, the unit of the looping gym;
+  `scripts/deploy-demo.sh` puts them on the server.  Docker compose, nginx
+  with the PWA static files and TLS come later.
 - `test/`: the replay checks of the userprocs.
 
 ### Building
@@ -154,6 +159,44 @@ TODO: decide how to build the C++ userprocs against x2sdk.
 - A threshold is a member setting with a safe default.
 - No text of the app promises a diagnosis.
 - Keep real recordings of members and tokens out of git.
+
+### Deploying the demo
+<a href="#deploying-the-demo"></a>
+The demo runs on the Hetzner server of the demo X2, next to x2-tix and in its
+manner: Caddy serves `pwa/dist` from `/srv/x2heart` at
+https://heart.2-29-187-39.sslip.io and relays `/.well-known/x2*` to the X2
+console relay on `127.0.0.1:3000`; the systemd unit `x2heart-gym` runs
+`pnpm build:gym` (`pwa/dist-gym/gym.mjs`, an esbuild bundle of `pwa/sim/main.ts`)
+in podman on `node:24-slim`, 40 members until their workouts end after about
+52 minutes, and `Restart=always` starts the next gym.  The trainer screen is
+https://heart.2-29-187-39.sslip.io/#/trainer?club=sim; the page logs in with
+no token, since the demo X2 lets an anonymous login read `/club/sim` and the
+members' homes.
+
+```
+scripts/deploy-demo.sh                     # X2HOST=root@2.29.187.39 by default
+ssh root@2.29.187.39 systemctl disable --now x2heart-gym   # stop the gym
+ssh root@2.29.187.39 systemctl enable --now x2heart-gym    # start it again
+ssh root@2.29.187.39 journalctl -u x2heart-gym -o cat -n 20
+```
+
+The script builds and checks the PWA, rsyncs the page, copies root's token out
+of the X2 container once to `/etc/x2heart/token` (mode 600), keeps the heart
+block between its `# x2heart begin` and `# x2heart end` markers at the end of
+`/etc/caddy/Caddyfile`, and restarts the gym only when its bundle or unit
+changed.  A second run reloads and restarts nothing.
+
+- WARNING: the scripts/setup.sh of x2-tix rewrites `/etc/caddy/Caddyfile`
+  whole and drops the heart block; run `scripts/deploy-demo.sh` again after it.
+  The script reloads Caddy and never restarts it, since x2-tix serves through it.
+- WARNING: the gym logs in as root, whose token the unit mounts read-only and
+  passes by `--token-file`, off the command lines that pnpm and systemd echo.
+  Never put the root token into the browser.
+- WARNING: the gym writes all day into the instance that the live x2-tix uses:
+  the X2 volume `x2temp` grew 14 KB/s with 40 members, about 1.2 GB a day, or
+  30 MB a day per member, and the streams stay across runs and restarts.  The
+  server had 137 GB free, about 100 days.  Lower the members with `--n` in the
+  unit, or stop the gym.
 
 ### Copies
 <a href="#copies"></a>

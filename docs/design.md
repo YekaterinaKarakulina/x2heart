@@ -297,6 +297,9 @@ PWA открывает `hr`, `sensor`, `session` и `ecg` через `openWriter
 
 - Один сервер: docker compose из образа сервера X2, обработчиков, сервиса аккаунтов и
   nginx со статикой PWA и TLS.
+- Демо-сервер (Hetzner, рядом с x2-tix): Caddy отдаёт PWA на heart.2-29-187-39.sslip.io и
+  проводит её к шлюзу X2, systemd-юнит x2heart-gym крутит симулятор зала в podman
+  (`scripts/deploy-demo.sh`).
 - Облако: x2aws.
 - Архив: x2s3 выгружает `ecg` старше 30 дней.
 - WARNING: шифрование данных на диске в X2 не описано. Том данных шифруется средствами ОС

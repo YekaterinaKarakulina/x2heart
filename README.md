@@ -18,4 +18,7 @@
   его в headless Chrome, пока играет симулятор.  Обе проверки идут и на демо-X2 (x2sdk 0.2.1 на
   сервере Hetzner, где работает x2-tix): `--gw wss://2-29-187-39.sslip.io/.well-known/x2`,
   см. AGENTS.md.
+- [deploy/](deploy/) и [scripts/deploy-demo.sh](scripts/deploy-demo.sh): демо на сервере
+  Hetzner рядом с x2-tix: https://heart.2-29-187-39.sslip.io/#/trainer?club=sim показывает
+  экран тренера, а юнит x2heart-gym без конца играет симулятор зала в демо-X2.
 - [AGENTS.md](AGENTS.md): правила для ИИ-агентов: где какая часть, сборка, правила.
