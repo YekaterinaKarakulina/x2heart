@@ -216,6 +216,6 @@ bc1fd08311 with Bad_signature, so the copy follows the server the PWA dials.
 
 ### Documentation
 <a href="#documentation"></a>
-The docs are markdown under `docs/`, in Russian.  [README.md](README.md) is the
+The docs are markdown under `docs/`, in English.  [README.md](README.md) is the
 map of the repository.  Change [docs/design.md](docs/design.md) in the same
 commit as the streams, messages, userprocs or access it describes.

@@ -1,152 +1,156 @@
-# x2heart: дизайн
+# x2heart: design
 
-x2heart — приложение пульса для фитнес-клуба. Каждый участник носит нагрудный BLE-датчик,
-пульс и RR-интервалы идут в потоки X2, экран тренера показывает 20–50 участников вживую:
-пульс, зону, предупреждения и состояние датчика. Обработчики в кластере считают зоны,
-калории, восстановление пульса, итог тренировки, недельную нагрузку (TRIMP) и утренний HRV,
-а участник видит свой прогресс. ЭКГ — дополнение. Название рабочее.
+x2heart is a heart-rate app for a fitness club.  Every member wears a BLE chest strap; heart
+rate and RR intervals go to X2 streams; the trainer screen shows 20-50 members live: heart
+rate, zone, alerts and the strap state.  Userprocs in the cluster compute zones, calories,
+heart-rate recovery, the workout summary, weekly load (TRIMP) and morning HRV, and the member
+sees progress.  ECG is an addition.  The name is a working name.
 
-Приложение держит участника в зонах, которые задал врач или тест, и предупреждает тренера о
-выходе за них. Какие нагрузки участнику можно, решают врач, тренер и сам участник.
+The app keeps a member in the zones a doctor or a test set and warns the trainer when the
+member leaves them.  The doctor, the trainer and the member decide which loads the member may
+do.
 
-NOTE: x2heart не является медицинским изделием и не ставит диагнозы. Пометка «покажите
-врачу» отмечает участок RR-интервалов, который стоит показать врачу, и не называет болезнь.
-Сервер X2 работает по лицензии PolyForm Noncommercial, которая разрешает личное
-использование; продажа клубам требует коммерческой лицензии AlgoX2 (раздел 15).
+NOTE: x2heart is no medical device and makes no diagnosis.  A "show a doctor" flag marks a
+stretch of RR intervals worth showing a doctor and names no disease.  The X2 server runs
+under the PolyForm Noncommercial license, which allows personal use; selling to clubs needs a
+commercial AlgoX2 license (section 15).
 
-## 1. Сценарии и роли
+## 1. Scenarios and roles
 
-| кто      | что делает                                                                    |
-|----------|-------------------------------------------------------------------------------|
-| клуб     | выдаёт датчики, заводит тренеров, показывает экран зала                       |
-| тренер   | видит 20–50 участников на полу вживую, получает предупреждения                |
-| участник | заполняет PAR-Q+, тренируется в датчике, утром меряет HRV, видит прогресс     |
-| участник | открывает клубу и врачу доступ к своим потокам и закрывает его                |
-| врач     | задаёт максимальный пульс и пределы, читает отчёты и пометки «покажите врачу» |
+| who     | does                                                                             |
+|---------|----------------------------------------------------------------------------------|
+| club    | hands out straps, adds trainers, shows the floor screen                          |
+| trainer | sees 20-50 members on the floor live, gets alerts                                |
+| member  | fills in PAR-Q+, trains with a strap, measures HRV in the morning, sees progress |
+| member  | opens their streams to the club and the doctor, and closes them                  |
+| doctor  | sets the max heart rate and the limits, reads reports and "show a doctor" flags  |
 
-Один поток читают несколько читателей: пульс участника идёт на экран зала, на телефон
-участника, тренеру и в отчёт врача без копий.
+Several readers read one stream: a member's heart rate goes to the floor screen, the member's
+phone, the trainer and the doctor's report with no copies.
 
-Роли, по базе приложения:
+The roles, by the base of the app:
 
-| роль               | кто исполняет          | что делает                                                    |
-|--------------------|------------------------|---------------------------------------------------------------|
-| скрининг           | анкета PAR-Q+          | стандартный опрос перед тренировками; при «да» — к врачу      |
-| пределы            | врач или тест          | максимальный пульс и пределы: «не выше 140», «без интервалов» |
-| удержание в зонах  | x2heart                | держит участника в его зонах, предупреждает тренера           |
-| измерение          | x2heart                | восстановление пульса, утренний HRV, прогресс                 |
-| «покажите врачу»   | x2heart                | отмечает нерегулярный ритм на тренировке, без диагноза        |
-| решение о нагрузке | врач, тренер, участник | x2heart этого решения не принимает                            |
+| role            | performed by             | does                                                          |
+|-----------------|--------------------------|---------------------------------------------------------------|
+| screening       | the PAR-Q+ questionnaire | a standard survey before training; on a "yes", see a doctor   |
+| limits          | a doctor or a test       | the max heart rate and limits: "cap 140", "no intervals"      |
+| zone keeping    | x2heart                  | keeps the member in their zones, warns the trainer            |
+| measurement     | x2heart                  | heart-rate recovery, morning HRV, progress                    |
+| "show a doctor" | x2heart                  | flags an irregular rhythm during a workout, with no diagnosis |
+| load decision   | doctor, trainer, member  | x2heart does not take this decision                           |
 
-Отличия от Myzone, Polar Club и OTbeat:
+Differences from Myzone, Polar Club and OTbeat:
 
-- Восстановление и HRV между тренировками: утренний HRV и восстановление пульса после
-  нагрузки показывают, как участник переносит недельную нагрузку.
-- Пределы от врача: врач пишет пределы в поток участника, и тренер видит их на плитке.
-- Пересчёт истории: журнал X2 хранит сырые пульс и RR, поэтому новая версия обработчика
-  пересчитывает всю историю участника.
+- Recovery and HRV between workouts: morning HRV and heart-rate recovery after a load show
+  how the member copes with the weekly load.
+- Limits from a doctor: the doctor writes limits into the member's stream, and the trainer
+  sees them on the tile.
+- Recompute of history: the X2 log keeps the raw heart rate and RR, so a new version of a
+  userproc recomputes the member's whole history.
 
-## 2. Датчики
+## 2. Sensors
 
-| датчик                                    | сигнал                                     | этап           |
-|-------------------------------------------|--------------------------------------------|----------------|
-| нагрудный BLE-ремень с Heart Rate Service | пульс, RR, контакт с кожей, заряд          | 1              |
-| Polar H10                                 | то же; ЭКГ 130 Гц через Polar PMD          | 1; ЭКГ — позже |
-| эмулятор Polar H10                        | байты тех же уведомлений BLE, обрывы связи | 1              |
+| sensor                                  | signal                                     | stage        |
+|-----------------------------------------|--------------------------------------------|--------------|
+| BLE chest strap with Heart Rate Service | heart rate, RR, skin contact, battery      | 1            |
+| Polar H10                               | the same; ECG at 130 Hz over Polar PMD     | 1; ECG later |
+| Polar H10 emulator                      | bytes of the same BLE notifications, drops | 1            |
 
-- Пульс, RR и контакт с кожей приходят в уведомлении Heart Rate Measurement (0x2A37),
-  заряд — в Battery Level (0x2A19). Первым поддерживается Polar H10.
-- Эмулятор шлёт байты тех же уведомлений; его кормит RR записанной тренировки или
-  генератор тренировки. Разбор уведомлений и запись в X2 у эмулятора и живого датчика
-  общие; живой датчик заменяет только транспорт Web Bluetooth. Код — `pwa/src/strap/`:
-  интерфейс датчика в терминах Web Bluetooth, эмулятор, генератор тренировки и разбор.
-- Генератор ведёт пульс за нагрузкой профиля (разминка, интервалы, заминка) между пульсом
-  покоя и максимумом с запаздыванием в десятки секунд; разброс RR падает с нагрузкой;
-  экстрасистолы с компенсаторной паузой, потери контакта с кожей и разряд идут с заданной
-  частотой. Одно зерно повторяет прогон.
-- Без контакта с кожей эмулятор шлёт пульс 0 со сброшенным битом контакта и не шлёт RR.
-  Предположение: так ведёт себя Polar H10; проверить на живом датчике.
-- TODO: эмулятор не шлёт ЭКГ через Polar PMD; сверить формат пакетов ЭКГ с документацией
-  Polar BLE SDK, когда дойдёт до ЭКГ.
+- Heart rate, RR and skin contact come in the Heart Rate Measurement notification (0x2A37),
+  battery in Battery Level (0x2A19).  Polar H10 comes first.
+- The emulator sends the bytes of the same notifications; the RR of a recorded workout or a
+  workout generator feeds it.  The emulator and the live strap share the parser and the X2
+  writer; the live strap replaces only the Web Bluetooth transport.  The code is in
+  `pwa/src/strap/`: the strap interface in the terms of Web Bluetooth, the emulator, the
+  workout generator and the parser.
+- The generator drives the heart rate after the load of a profile (warm-up, intervals,
+  cool-down) between the resting and the max heart rate, lagging by tens of seconds; the
+  spread of RR falls with the load; premature beats with a compensatory pause, skin contact
+  losses and battery drain come at set rates.  One seed repeats a run.
+- With no skin contact the emulator sends heart rate 0 with the contact bit cleared and no
+  RR.  Assumption: Polar H10 behaves so; check on a live strap.
+- TODO: the emulator sends no ECG over Polar PMD; check the ECG packet format against the
+  Polar BLE SDK docs when ECG comes.
 
-## 3. Компоненты
+## 3. Components
 
 ```
  ┌──────────────────────────── X2 ───────────────────────────────┐
- │ /home/<u>/heart/hr  sensor  session  ecg     ◄─ пишет PWA     │
- │ /home/<u>/heart/limits                       ◄─ пишет врач    │
+ │ /home/<u>/heart/hr  sensor  session  ecg     ◄─ PWA writes    │
+ │ /home/<u>/heart/limits                       ◄─ doctor writes │
  │ /home/<u>/heart/zones  alerts  calories  recovery  summary    │
- │                 load  hrv  flags             ◄─ обработчики   │
- │ /club/<c>/floor                              ◄─ отметки входа │
+ │                 load  hrv  flags             ◄─ userprocs     │
+ │ /club/<c>/floor                              ◄─ floor marks   │
  └──────▲──────────────────▲─────────────────────▲───────────────┘
         │ wss              │ wss                 │
-  PWA участника      PWA тренера, врача    сервис аккаунтов
+  member's PWA     trainer's, doctor's PWA   account service
         ▲ BLE (Web Bluetooth)
-  нагрудный датчик
+  chest strap
 ```
 
-- PWA: TypeScript, React, клиент X2 из x2sdk (ts/lib_x2cli, скопирован в репозиторий).
-  Одна PWA с тремя ролями: участник, тренер, врач. Подключение к датчику через Web
-  Bluetooth: Chrome на Android и компьютере. Для iPhone нужно нативное приложение, потому
-  что Safari не поддерживает Web Bluetooth.
-- Обработчики: C++ userproc на клиенте x2sdk. У C++ полный клиент, подключение через
-  общую память, чекпоинты и горячие двойники.
-- Сервис аккаунтов: небольшой HTTP-сервис с токеном администратора X2. Он создаёт
-  X2-пользователей и роли клубов и выдаёт токены. Данные через него не идут.
-- Статика PWA раздаётся отдельно: шлюз X2 статических файлов не раздаёт.
+- PWA: TypeScript, React, the X2 client of x2sdk (ts/lib_x2cli, copied into the repository).
+  One PWA with three roles: member, trainer, doctor.  It connects to the strap over Web
+  Bluetooth: Chrome on Android and on a computer.  An iPhone needs a native app, since
+  Safari lacks Web Bluetooth.
+- Userprocs: C++ userprocs on the x2sdk client.  C++ has the full client, a shared-memory
+  connection, checkpoints and hot twins.
+- Account service: a small HTTP service holding an X2 admin token.  It creates the X2 users
+  and the club roles and issues tokens.  No data goes through it.
+- A separate server serves the PWA's static files: the X2 gateway serves no static files.
 
-## 4. Потоки
+## 4. Streams
 
-Пример: Анна тренируется в клубе «Север», утром дома меряет HRV, а пределы ей задал врач
-Петров. Через год она переходит в другой клуб. Если её потоки лежат в каталоге клуба, клуб
-владеет её утренним HRV и пределами врача, Анна не может закрыть доступ, а при переходе
-теряет историю. Тренеру же нужен один каталог, чтобы найти всех на полу.
+Example: Anna trains at the club "Sever", measures HRV at home in the morning, and Dr. Petrov
+set her limits.  A year later she moves to another club.  If her streams sit in the club's
+directory, the club owns her morning HRV and the doctor's limits, Anna cannot close access,
+and she loses her history when she moves.  The trainer, though, needs one directory to find
+everyone on the floor.
 
-Суть: тренеру нужно не владеть данными, а знать, кто сейчас на полу, и читать их живые
-потоки во время тренировки.
+Insight: the trainer needs to know who is on the floor now and to read their live streams
+during the workout, not to own the data.
 
-Решение: потоки лежат в `/home/<u>/heart`. Каталог `/home/<u>` X2 создаёт вместе с
-пользователем (`user <u> -create`), и участник сам управляет ACL в нём. Клуб получает роль
-`club-<c>-trainer`; участник при вступлении в клуб даёт этой роли чтение своих живых
-потоков (раздел 8). Каталог клуба `/club/<c>` хранит только отметки входа в зал. Что
-усложнилось: экран тренера открывает потоки каждого участника отдельно, а при вступлении
-и выходе из клуба PWA участника пишет и удаляет правила ACL.
+Solution: the streams sit in `/home/<u>/heart`.  X2 creates the directory `/home/<u>` with
+the user (`user <u> -create`), and the member manages its ACL.  The club gets the role
+`club-<c>-trainer`; a member who joins the club grants this role read access to their live
+streams (section 8).  The club directory `/club/<c>` holds only the floor marks.  What got
+harder: the trainer screen opens each member's streams on its own, and the member's PWA
+writes and deletes ACL rules when the member joins and leaves a club.
 
-Потоки участника, `/home/<u>/heart/<поток>`:
+The member's streams, `/home/<u>/heart/<stream>`:
 
-| поток      | пишет     | содержит                                                 | хранение         |
-|------------|-----------|----------------------------------------------------------|------------------|
-| `hr`       | PWA       | пульс и RR из каждого уведомления датчика                | всегда           |
-| `sensor`   | PWA       | связь, контакт с кожей, заряд датчика                    | 1 год            |
-| `session`  | PWA       | начало и конец тренировки или утреннего замера           | всегда           |
-| `ecg`      | PWA       | пакеты сырой ЭКГ Polar H10, по желанию                   | 30 дн., затем S3 |
-| `profile`  | PWA       | возраст, вес, пол, пульс покоя, пороги участника         | всегда           |
-| `parq`     | PWA       | ответы PAR-Q+ и дата                                     | всегда           |
-| `limits`   | PWA врача | максимальный пульс, пределы, кто и когда задал           | всегда           |
-| `zones`    | zones     | пульс, доля максимума и зона раз в секунду               | всегда           |
-| `alerts`   | zones     | выход за предел или зону, потеря контакта и связи        | всегда           |
-| `calories` | calories  | калории за минуту и с начала тренировки                  | всегда           |
-| `recovery` | recovery  | падение пульса за 60 с после нагрузки                    | всегда           |
-| `summary`  | summary   | итог тренировки: время в зонах, калории, TRIMP, максимум | всегда           |
-| `load`     | trimp     | TRIMP за день и за 7 дней                                | всегда           |
-| `hrv`      | hrv       | утренний RMSSD и пульс покоя                             | всегда           |
-| `flags`    | irregular | пометки «покажите врачу»                                 | всегда           |
+| stream     | writer       | content                                                       | retention        |
+|------------|--------------|---------------------------------------------------------------|------------------|
+| `hr`       | PWA          | heart rate and RR of each strap notification                  | forever          |
+| `sensor`   | PWA          | link, skin contact, strap battery                             | 1 year           |
+| `session`  | PWA          | start and end of a workout or a morning measurement           | forever          |
+| `ecg`      | PWA          | raw Polar H10 ECG packets, optional                           | 30 days, then S3 |
+| `profile`  | PWA          | age, weight, sex, resting heart rate, the member's thresholds | forever          |
+| `parq`     | PWA          | PAR-Q+ answers and date                                       | forever          |
+| `limits`   | doctor's PWA | max heart rate, limits, who set them and when                 | forever          |
+| `zones`    | zones        | heart rate, percent of max and zone once a second             | forever          |
+| `alerts`   | zones        | leaving a limit or a zone, loss of contact and link           | forever          |
+| `calories` | calories     | calories per minute and since the workout start               | forever          |
+| `recovery` | recovery     | heart-rate drop in 60 s after a load                          | forever          |
+| `summary`  | summary      | workout summary: time in zones, calories, TRIMP, max          | forever          |
+| `load`     | trimp        | TRIMP per day and per 7 days                                  | forever          |
+| `hrv`      | hrv          | morning RMSSD and resting heart rate                          | forever          |
+| `flags`    | irregular    | "show a doctor" flags                                         | forever          |
 
-Поток клуба:
+The club stream:
 
-| поток             | пишет         | содержит                                    | хранение |
-|-------------------|---------------|---------------------------------------------|----------|
-| `/club/<c>/floor` | PWA участника | вход в зал и выход: участник, датчик, время | 1 год    |
+| stream            | writer       | content                                             | retention |
+|-------------------|--------------|-----------------------------------------------------|-----------|
+| `/club/<c>/floor` | member's PWA | entering and leaving the floor: member, strap, time | 1 year    |
 
-## 5. Сообщения
+## 5. Messages
 
-На старте сообщения передаются в JSON: регистрация собственных типов в `/sys/schema` в
-x2sdk пока не готова. Когда она появится, `hr` и `ecg` переходят на двоичный тип.
+At the start the messages are JSON: x2sdk cannot register custom types in `/sys/schema`
+yet.  When it can, `hr` and `ecg` move to a binary type.
 
 ```json
-// hr: одно уведомление 0x2A37
+// hr: one 0x2A37 notification
 {"sess":"2026-12-11T18:00Z-h10","t":1765476000412,"bpm":128,"rr_ms":[468,471],"contact":true}
-// sensor: запись при каждом изменении
+// sensor: a record at each change
 {"sess":"…","t":1765476000000,"dev":"polar-h10:A1B2C3","link":"up","contact":true,"battery":64}
 // session
 {"sess":"…","kind":"workout","club":"sever","dev":"polar-h10:A1B2C3","beg":1765476000000,"end":null}
@@ -158,7 +162,7 @@ x2sdk пока не готова. Когда она появится, `hr` и `e
 {"t":1765400000000,"ver":"parq+2023","yes":["q1"],"see_doctor":true}
 // limits
 {"t":1765400000000,"by":"dr_petrov","hr_max":168,"hr_cap":140,"rules":["no_intervals"],
- "text":"не выше 140, без интервалов","until":1773100000000}
+ "text":"cap 140, no intervals","until":1773100000000}
 // floor
 {"t":1765476000000,"user":"anna","dev":"polar-h10:A1B2C3","event":"in"}
 // zones
@@ -180,240 +184,248 @@ x2sdk пока не готова. Когда она появится, `hr` и `e
 {"sess":"…","beg":1765477000000,"end":1765477060000,"kind":"irregular_rr","src":"irregular-v1"}
 ```
 
-- `t`, `t0`, `beg` и `end` — время на телефоне в миллисекундах с эпохи. Время по датчику
-  PWA пересчитывает в эти миллисекунды при подключении датчика.
-- `sess` связывает записи одной тренировки или одного утреннего замера.
-- `alerts.kind`: `over_cap` (выше предела врача), `over_max` (выше максимального пульса),
+- `t`, `t0`, `beg` and `end` are the phone's time in milliseconds since the epoch.  The PWA
+  converts the strap's time into these milliseconds when the strap connects.
+- `sess` joins the records of one workout or one morning measurement.
+- `alerts.kind`: `over_cap` (above the doctor's cap), `over_max` (above the max heart rate),
   `no_contact`, `link_lost`, `battery_low`.
-- `zones.hr_max_src`: `limits`, когда максимум задал врач или тест, и `estimate`, когда
-  максимума нет и zones берёт оценку 220 − возраст. Плитка тренера показывает оценку
-  особой меткой.
-- `src` называет версию алгоритма. Пересчёт истории новой версией пишет записи с новым `src`
-  в отдельный поток, и интерфейс сравнивает версии.
+- `zones.hr_max_src`: `limits` when a doctor or a test set the max, and `estimate` when no
+  max exists and zones takes the estimate 220 - age.  The trainer tile marks the estimate.
+- `src` names the algorithm version.  A recompute of history by a new version writes records
+  with the new `src` into a separate stream, and the interface compares the versions.
 
-## 6. Запись без потерь и дублей
+## 6. Writing with no loss or duplicate
 
-PWA открывает `hr`, `sensor`, `session` и `ecg` через `openWriter(client, path, "append")`.
-Записи сначала ложатся в IndexedDB, затем `Writer.publish` отправляет их с номера
-`Writer.next`. После обрыва `publish` отвечает `ReopenedError` с текущим eof потока; PWA
-удаляет из IndexedDB записи ниже eof и досылает остальные. X2 отбрасывает запись с уже
-занятым номером, поэтому повтор не создаёт дубль (x2 txt/x2/idempotency.md).
+The PWA opens `hr`, `sensor`, `session` and `ecg` with `openWriter(client, path, "append")`.
+Records go to IndexedDB first, then `Writer.publish` sends them from number `Writer.next`.
+After a drop `publish` answers `ReopenedError` with the stream's current eof; the PWA deletes
+the records below the eof from IndexedDB and sends the rest.  X2 drops a record whose number
+is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 
-- Код записи — `pwa/src/x2log.ts` (`AppendLog`, очередь одного потока) и `pwa/src/feed.ts`
-  (`MemberFeed`: записи разбора → `hr`, `sensor`, `session`). Раз в 5 с `AppendLog` спрашивает
-  eof через `Writer.sync` и удаляет из очереди записи ниже него. Пока очередь живёт в памяти;
-  TODO: IndexedDB на странице датчика.
-- `/club/<c>/floor` пишут телефоны всех участников, поэтому он открывается в режиме lane:
-  писатели append с одной меткой реплики вытесняют друг друга. Отметка входа или выхода
-  может потеряться или повториться; экран тренера видит участника и по его потокам.
+- The writer's code is `pwa/src/x2log.ts` (`AppendLog`, the outbox of one stream) and
+  `pwa/src/feed.ts` (`MemberFeed`: parser records → `hr`, `sensor`, `session`).  Every 5 s
+  `AppendLog` asks for the eof with `Writer.sync` and deletes the records below it from the
+  outbox.  The outbox lives in memory for now; TODO: IndexedDB on the sensor page.
+- The phones of all members write `/club/<c>/floor`, so it opens in lane mode: append writers
+  with one replica tag displace each other.  A floor mark may get lost or repeat; the trainer
+  screen also sees a member by their streams.
 
-## 7. Обработчики
+## 7. Userprocs
 
-| userproc  | читает                             | пишет         | что делает                                        |
-|-----------|------------------------------------|---------------|---------------------------------------------------|
-| zones     | hr, sensor, limits, profile        | zones, alerts | зона по доле максимума, выход за пределы          |
-| calories  | hr, profile                        | calories      | калории по пульсу, весу, возрасту и полу (Keytel) |
-| recovery  | hr, session                        | recovery      | падение пульса за 60 с после конца нагрузки       |
-| summary   | session, zones, calories, recovery | summary       | итог тренировки                                   |
-| trimp     | summary                            | load          | TRIMP по Эдвардсу: минуты в зоне × номер зоны     |
-| hrv       | hr, session                        | hrv           | RMSSD и пульс покоя утреннего замера              |
-| irregular | hr, sensor                         | flags         | нерегулярность RR при хорошем контакте            |
+| userproc  | reads                              | writes        | does                                                    |
+|-----------|------------------------------------|---------------|---------------------------------------------------------|
+| zones     | hr, sensor, limits, profile        | zones, alerts | zone by percent of max, leaving the limits              |
+| calories  | hr, profile                        | calories      | calories from heart rate, weight, age and sex (Keytel)  |
+| recovery  | hr, session                        | recovery      | heart-rate drop in 60 s after the load ends             |
+| summary   | session, zones, calories, recovery | summary       | the workout summary                                     |
+| trimp     | summary                            | load          | Edwards TRIMP: minutes in a zone × the zone number      |
+| hrv       | hr, session                        | hrv           | RMSSD and resting heart rate of the morning measurement |
+| irregular | hr, sensor                         | flags         | RR irregularity with good contact                       |
 
-- zones берёт максимум из последней записи `limits`; без неё — оценку 220 − возраст с
-  меткой `estimate`. `over_cap` и `over_max` уходят в `alerts`, а решение о нагрузке
-  остаётся за тренером.
-- hrv берёт утренний замер (`session.kind` = `morning`, 3 минуты лёжа) и считает RMSSD по
-  последним 2 минутам.
-- irregular помечает окно в 60 ударов, где нерегулярность RR выше порога, только при
-  контакте с кожей. Текст пометки — «покажите врачу», без названия болезни.
-- Пороги — настройки участника в `profile` с безопасными значениями по умолчанию.
-- Пока обработчика zones нет, экран тренера считает долю максимума, зону и выход за предел
-  сам по тем же правилам (`pwa/src/trainer/tile.ts`) из последних записей `hr`, `limits` и
-  `profile`. Когда zones заработает, экран перейдёт на `zones` и `alerts`.
-- Каждая запись обработчика несёт `src`.
-- Каждый обработчик держит чекпоинт и после перезапуска продолжает с позиции чекпоинта.
-- Один обработчик на всех участников: userproc с `-cut`, по одному дочернему процессу на
-  поток (`/home/%/heart/hr`). TODO: проверить, что шаблон пути cut принимает `%` в середине.
+- zones takes the max from the last `limits` record; with none, the estimate 220 - age,
+  marked `estimate`.  `over_cap` and `over_max` go to `alerts`, and the load decision stays
+  with the trainer.
+- hrv takes the morning measurement (`session.kind` = `morning`, 3 minutes lying down) and
+  computes RMSSD over the last 2 minutes.
+- irregular flags a window of 60 beats where the RR irregularity is above a threshold, only
+  with skin contact.  The flag text is "show a doctor", with no disease name.
+- Thresholds are member settings in `profile`, with safe defaults.
+- Until the zones userproc exists, the trainer screen computes the percent of max, the zone
+  and leaving the limit itself by the same rules (`pwa/src/trainer/tile.ts`) from the last
+  `hr`, `limits` and `profile` records.  When zones runs, the screen reads `zones` and
+  `alerts`.
+- Every record of a userproc carries `src`.
+- Every userproc keeps a checkpoint and resumes from its position after a restart.
+- One userproc serves all members: a userproc with `-cut`, one child process per stream
+  (`/home/%/heart/hr`).  TODO: check that the cut path pattern accepts `%` in the middle.
 
-## 8. Доступ
+## 8. Access
 
-| кто                     | права                                                                                          |
+| who                     | rights                                                                                         |
 |-------------------------|------------------------------------------------------------------------------------------------|
-| участник                | r, w на `/home/<u>/heart/%`                                                                    |
-| роль `club-<c>-trainer` | r на `hr`, `sensor`, `session`, `zones`, `alerts`, `limits`, `summary`; r на `/club/<c>/floor` |
-| роль `club-<c>-member`  | w на `/club/<c>/floor`                                                                         |
-| врач                    | w на `limits`; r на `parq`, `summary`, `load`, `hrv`, `recovery`, `flags`, `ecg`               |
-| обработчики             | r на входы, w на выходы                                                                        |
+| member                  | r, w on `/home/<u>/heart/%`                                                                    |
+| role `club-<c>-trainer` | r on `hr`, `sensor`, `session`, `zones`, `alerts`, `limits`, `summary`; r on `/club/<c>/floor` |
+| role `club-<c>-member`  | w on `/club/<c>/floor`                                                                         |
+| doctor                  | w on `limits`; r on `parq`, `summary`, `load`, `hrv`, `recovery`, `flags`, `ecg`               |
+| userprocs               | r on inputs, w on outputs                                                                      |
 
-- Участник открывает доступ клубу при вступлении: PWA вызывает `Admin.aclAdd`, то есть
-  `acl /home/<u>/heart/hr -addperm:club-<c>-trainer:+r` и так далее по таблице.
-- Тренер читает живые потоки участников на полу: экран тренера читает `/club/<c>/floor`,
-  открывает потоки вошедших и закрывает потоки вышедших.
-- Врач тоже регистрируется в x2heart и получает своего X2-пользователя. Ссылка-приглашение
-  передаёт врачу имя участника, PWA врача показывает тех, кто открыл ему доступ.
-- Участник закрывает доступ клубу или врачу одним действием: `acl … -delperm:<principal>`
-  (`Admin.aclDel`).
-- Срочный доступ на время приёма: токен участника `token -create -perm:r -ttl:<сек>` в виде
-  QR-кода. TODO: сузить такой токен до одного пути или признать, что он даёт чтение всего.
+- A member opens access to the club on joining: the PWA calls `Admin.aclAdd`, that is
+  `acl /home/<u>/heart/hr -addperm:club-<c>-trainer:+r` and so on by the table.
+- The trainer reads the live streams of the members on the floor: the trainer screen reads
+  `/club/<c>/floor`, opens the streams of the members who entered and closes those of the
+  members who left.
+- A doctor also registers in x2heart and gets an X2 user.  An invite link passes the
+  member's name to the doctor; the doctor's PWA shows the members who opened access to them.
+- A member closes access to the club or the doctor in one action:
+  `acl … -delperm:<principal>` (`Admin.aclDel`).
+- Urgent access for one appointment: a member's token `token -create -perm:r -ttl:<sec>` as a
+  QR code.  TODO: narrow such a token to one path, or accept that it grants read of
+  everything.
 
-## 9. Аккаунты
+## 9. Accounts
 
-- Регистрация участника: сервис аккаунтов выполняет `user <u> -create -maxstream:<n>`,
-  создаёт `/home/<u>/heart` с потоками и отдаёт PWA первый токен пользователя.
-- Клуб: сервис аккаунтов выполняет `role club-<c>-trainer -create` и
-  `role club-<c>-member -create`, создаёт `/club/<c>/floor` и добавляет тренеров и
-  участников в роли (`user <u> -addrole:<role>`).
-- Вход: логин в сервисе аккаунтов, ответ — токен X2 с ограниченным сроком (`-ttl`).
-- Права сервису аккаунтов: c на `/sys/cap/user`, w на `/sys/cap/token`, c на `/club`.
-- TODO: проверить флаг отзыва токена (x2 txt/protocol/x2cmd/token.md) и можно ли выпускать
-  токен другому пользователю через REST `/api/v1`, или только командой `UGCmdMsg`.
+- Member signup: the account service runs `user <u> -create -maxstream:<n>`, creates
+  `/home/<u>/heart` with its streams and gives the PWA the user's first token.
+- Club: the account service runs `role club-<c>-trainer -create` and
+  `role club-<c>-member -create`, creates `/club/<c>/floor` and adds trainers and members to
+  the roles (`user <u> -addrole:<role>`).
+- Login: a login at the account service; the answer is an X2 token with a limited lifetime
+  (`-ttl`).
+- The account service's rights: c on `/sys/cap/user`, w on `/sys/cap/token`, c on `/club`.
+- TODO: check the token revocation flag (x2 txt/protocol/x2cmd/token.md), and whether a token
+  for another user can be issued over REST `/api/v1`, or only with the `UGCmdMsg` command.
 
-## 10. Экраны PWA
+## 10. PWA screens
 
-1. Тренер, зал (`#/trainer?club=<c>`): плитки 20–50 участников: имя, пульс, доля максимума,
-   цвет зоны, предел врача, предупреждение, контакт с кожей, низкий заряд, связь.
-   - Экран читает `/club/<c>/floor` с последних 2000 отметок и дальше вживую. Отметка «in»
-     добавляет плитку и открывает `session`, `hr`, `sensor`, `limits` и `profile` участника с
-     последней записи; отметка «out» или запись `session` с концом после входа убирает её.
-     Отметка «in» старше 4 часов плитку не добавляет.
-   - Состояние датчика: «нет данных», когда записей `hr` нет 10 с; «датчик не на связи» при
-     `link: "down"`; «нет контакта с кожей»; иначе «датчик на связи». Заряд не выше 15 %
-     показывается отдельно.
-   - Предупреждение: пульс выше `hr_cap` — «выше предела», выше `hr_max` — «выше максимума».
-     Экран не пишет, какие нагрузки можно: только где участник относительно пределов.
-   - Настройки экрана (клуб, границы зон по умолчанию 50/60/70/80/90 %, порог заряда, время
-     тишины) лежат в `localStorage` под `x2heart.trainer`; `zone_pct` участника из `profile`
-     заменяет границы зон для него. Токен X2 лежит под `x2heart.token`, пока сервиса
-     аккаунтов нет.
-2. Участник, сейчас: пульс, зона, калории, время тренировки, состояние датчика.
-3. Участник, итог тренировки: время в зонах, калории, TRIMP, восстановление.
-4. Участник, прогресс: недельный TRIMP, утренний HRV и пульс покоя, восстановление за
-   30 и 90 дней.
-5. Участник: PAR-Q+, утренний замер, доступ: кому открыто, что открыто, кнопка «закрыть».
-6. Врач: список участников, форма пределов, отчёт: итоги, нагрузка, HRV, пометки
-   «покажите врачу».
+1. Trainer, floor (`#/trainer?club=<c>`): tiles of 20-50 members: name, heart rate, percent
+   of max, zone color, the doctor's limit, alert, skin contact, low battery, link.
+   - The screen reads `/club/<c>/floor` from the last 2000 marks on, then live.  An "in" mark
+     adds a tile and opens the member's `session`, `hr`, `sensor`, `limits` and `profile` from
+     the last record; an "out" mark, or a `session` record with an end after the entry,
+     removes it.  An "in" mark older than 4 hours adds no tile.
+   - Strap state: "no data" when no `hr` record came for 10 s; "strap out of range" on
+     `link: "down"`; "no skin contact"; else "strap connected".  A battery at 15 % or lower
+     shows apart: "low battery".
+   - Alert: heart rate above `hr_cap` shows "above cap", above `hr_max` "above max".  The
+     screen never says which loads are allowed: only where the member stands against the
+     limits.
+   - The screen's settings (club, default zone bounds 50/60/70/80/90 %, battery threshold,
+     silence time) sit in `localStorage` under `x2heart.trainer`; a member's `zone_pct` from
+     `profile` replaces the zone bounds for that member.  The X2 token sits under
+     `x2heart.token` until the account service exists.
+2. Member, now: heart rate, zone, calories, workout time, strap state.
+3. Member, workout summary: time in zones, calories, TRIMP, recovery.
+4. Member, progress: weekly TRIMP, morning HRV and resting heart rate, recovery over 30 and
+   90 days.
+5. Member: PAR-Q+, morning measurement, access: who has it, to what, a "close" button.
+6. Doctor: the list of members, the limits form, a report: summaries, load, HRV, "show a
+   doctor" flags.
 
-## 11. Развёртывание
+## 11. Deployment
 
-- Один сервер: docker compose из образа сервера X2, обработчиков, сервиса аккаунтов и
-  nginx со статикой PWA и TLS.
-- Демо-сервер (Hetzner, рядом с x2-tix): Caddy отдаёт PWA на heart.2-29-187-39.sslip.io и
-  проводит её к шлюзу X2, systemd-юнит x2heart-gym крутит симулятор зала в podman
-  (`scripts/deploy-demo.sh`).
-- Облако: x2aws.
-- Архив: x2s3 выгружает `ecg` старше 30 дней.
-- WARNING: шифрование данных на диске в X2 не описано. Том данных шифруется средствами ОС
-  (LUKS или зашифрованный диск облака). Межузловой обмен X2 открыт, поэтому кластер стоит
-  в частной сети.
+- One server: docker compose of the X2 server image, the userprocs, the account service and
+  nginx with the PWA's static files and TLS.
+- Demo server (Hetzner, next to x2-tix): Caddy serves the PWA at heart.2-29-187-39.sslip.io
+  and relays it to the X2 gateway; the systemd unit x2heart-gym runs the gym simulator in
+  podman (`scripts/deploy-demo.sh`).
+- Cloud: x2aws.
+- Archive: x2s3 uploads `ecg` older than 30 days.
+- WARNING: the X2 docs describe no encryption of data at rest.  The OS encrypts the data
+  volume (LUKS or an encrypted cloud disk).  X2's traffic between nodes is open, so the
+  cluster sits in a private network.
 
-## 12. Что даёт X2
+## 12. What X2 gives
 
-| возможность X2                    | где в x2heart                                       |
-|-----------------------------------|-----------------------------------------------------|
-| много живых потоков               | 50 участников зала, по несколько потоков на каждого |
-| малая задержка                    | пульс на плитке тренера через доли секунды          |
-| один поток для многих читателей   | зал, телефон участника, тренер и отчёт без копий    |
-| append-запись с отбросом повторов | пульс и RR без дублей после обрыва BLE и сети       |
-| TS-клиент в браузере              | PWA пишет и читает потоки без своего API-сервера    |
-| каталог пользователя, роли и ACL  | доступ клубу и врачу без своей системы прав         |
-| userproc с чекпоинтом             | обработчики продолжают после перезапуска            |
-| журнал потоков                    | пересчёт истории новой версией обработчика          |
-| multires-индекс                   | тренды пульса покоя, HRV и нагрузки за месяц и год  |
-| x2s3                              | долгий архив сырой ЭКГ                              |
+| X2 feature                      | where in x2heart                                                    |
+|---------------------------------|---------------------------------------------------------------------|
+| many live streams               | 50 members on the floor, several streams each                       |
+| low latency                     | heart rate on the trainer tile within a fraction of a second        |
+| one stream for many readers     | floor, member's phone, trainer and report with no copies            |
+| append writes that drop repeats | heart rate and RR with no duplicates after BLE and network drops    |
+| TS client in the browser        | the PWA writes and reads streams with no API server of its own      |
+| user directory, roles and ACL   | access for the club and the doctor with no rights system of its own |
+| userproc with a checkpoint      | userprocs resume after a restart                                    |
+| stream log                      | recompute of history by a new userproc version                      |
+| multires index                  | trends of resting heart rate, HRV and load over a month and a year  |
+| x2s3                            | a long archive of raw ECG                                           |
 
-Assumption: задержка от записи до читателя в X2 меньше секунды; этап 1 её меряет.
+Assumption: the latency from a write to a reader in X2 is under a second; stage 1 measures
+it.
 
-## 13. Этапы
+## 13. Stages
 
-Шаги базы приложения:
+The steps of the app's base:
 
-1. Один датчик в X2: Polar H10 или эмулятор, страница в браузере, Web Bluetooth, `hr`,
-   `sensor`, `session` и по желанию `ecg` в потоки, живой график. Проверка: обрыв связи,
-   переподключение, ни одна запись не потеряна и не задвоена.
-2. Симулятор зала: записанные или сгенерированные тренировки играют 30–50 участников через
-   эмуляторы датчиков.
-3. Экран тренера: зоны, предупреждения, состояние датчика; обработчик zones.
-4. Обработчики calories, recovery, summary.
-5. Экран участника с прогрессом (trimp, hrv), PAR-Q+, затем доступ врача к пределам и
-   отчётам, irregular.
+1. One strap in X2: Polar H10 or the emulator, a browser page, Web Bluetooth, `hr`, `sensor`,
+   `session` and optionally `ecg` into streams, a live chart.  Check: a link drop, a
+   reconnect, no record lost or duplicated.
+2. Gym simulator: recorded or generated workouts played as 30-50 members through strap
+   emulators.
+3. Trainer screen: zones, alerts, strap state; the zones userproc.
+4. Userprocs calories, recovery, summary.
+5. Member screen with progress (trimp, hrv), PAR-Q+, then doctor access to limits and
+   reports, irregular.
 
-Этап 1 — живой зал на одном кластере — готов после шага 3: симулятор 50 участников час
-пишет в один кластер X2, экран тренера показывает каждого, тест обрыва связи проходит.
-Шаг 1 на живом Polar H10 проверяется, когда появится датчик.
+Stage 1, a live gym on one cluster, is done after step 3: a simulator of 50 members writes
+into one X2 cluster for an hour, the trainer screen shows each, and the link-drop test
+passes.  Step 1 on a live Polar H10 gets checked when a strap arrives.
 
-Этап 2 — шаги 4 и 5.
+Stage 2: steps 4 and 5.
 
-Позже: ЭКГ Polar H10 через PMD и детекторы ЭКГ (qrs, rhythm) с проверкой на записях
-PhysioNet (MIT-BIH), нативное приложение iOS, другие датчики.
+Later: Polar H10 ECG over PMD and ECG detectors (qrs, rhythm) checked on PhysioNet
+recordings (MIT-BIH), a native iOS app, other sensors.
 
-## 14. Проверка
+## 14. Checks
 
-- `pnpm sim` в `pwa/` (`pwa/sim/`) играет зал: N участников (по умолчанию 40), у каждого
-  эмулятор Polar H10, свой клиент X2, свой старт и пределы, как их задал бы врач. Каждый пишет
-  `/home/gymNN/heart/hr`, `sensor`, `session` и `limits` и отметки в `/club/<c>/floor` в
-  реальном времени. Опции обрывают связь датчика и соединение с X2 со случайной частотой,
-  ведут участника выше предела (`--over`), снимают контакт (`--nocontact`) и выключают датчик
-  (`--stop`).
-- `pnpm sim:check` в `pwa/` проверяет, что каждая запись доходит до потоков один раз:
-  1. Запустить локальный кластер (`bin/x2sup -temp -daemon` из `X2ROOT`) или взять тот, что
-     называют `--initdir`, `--gw` или `--fake`.
-  2. Играть 40 участников 180 с, с обрывами датчика и X2 по 30 в час на участника.
-  3. Проверить, что обрывы были и очереди дослали записи с eof после переоткрытия.
-  4. Прочитать `hr`, `sensor` и `session` каждого участника; проверить, что каждый поток
-     держит каждую запись разбора один раз и по порядку.
-  5. Проверить, что в `sensor` есть запись `link: "down"` на каждый обрыв датчика, что
-     `session` кончается временем конца, а `limits` — пределами участника.
-- `--fake` пишет в шлюз внутри процесса (`pwa/sim/fakegw.ts`): он держит потоки в памяти и
-  теряет кадры в пути при обрыве (задержка 500 мс). Так проверка идёт там, где кластер не
-  запускается. Чтение с концом диапазона за eof следует за хвостом потока. `pwa/sim/fakews.ts`
-  открывает этот шлюз браузеру по WebSocket: `pnpm sim --fake --serve <порт>` и
-  `X2HEART_GW=127.0.0.1:<порт> pnpm dev`.
-- `pnpm check:trainer` в `pwa/` (`pwa/check/trainer.ts`) проверяет экран тренера:
-  1. Запустить локальный кластер или взять тот, что называют `--initdir`, `--gw` или `--fake`;
-     запустить dev-сервер на порту 5191 и играть 40 участников 80 с: gym03 выше предела,
-     у gym05 снимается контакт на 30 с, датчик gym07 выключается на 30 с, gym09 уходит на 40 с.
-  2. Открыть `#/trainer` в headless Chrome через playwright-core.
-  3. Проверить, что плиток по одной на участника, что плитка gym09 уходит без перезагрузки,
-     что gym05 показывает «нет контакта», gym07 — «нет данных», gym03 — «выше предела».
-  4. Проверить, что пульс каждой живой плитки участник действительно отправил, а зона и
-     предупреждение следуют из этого пульса и пределов участника.
-  5. Проверить, что после конца тренировок остаётся только плитка gym07: выключенный датчик
-     не закрывает сессию.
-- Записанных тренировок нет: на physionet.org нет открытого набора непрерывных RR с
-  нагрудного датчика во время тренировок. MMASH (ODbL) — RR с датчика за сутки без
-  тренировок; wearable-device-dataset (ODC-BY) — IBI с браслета E4 во время упражнений с
-  пропусками больше половины времени; EPHNOGRAM (ODC-BY) — ЭКГ без RR; Treadmill Malaga —
-  пульс без RR, лицензия с проверкой. Все участники играют генератор; `--rr <файл>` (RR в мс
-  по строке) играет свои записи, которые лежат в `pwa/sim/rr/` вне git.
-- `pnpm test:strap` в `pwa/` проверяет эмулятор и разбор:
-  1. Разобрать уведомления 0x2A37, написанные байтами вручную: пульс uint8 и uint16, с RR
-     и без, каждое состояние контакта; проверить, что поля верны.
-  2. Проиграть запись и тренировку генератора через эмулятор; проверить, что каждый RR с
-     контактом приходит один раз и по порядку, а контакт и заряд — те, что дал источник.
-  3. Оборвать связь; проверить, что RR во время обрыва потеряны одним куском, а после
-     переподключения идут дальше без повторов.
-  4. Проверить, что пульс тренировки генератора держится между покоем и максимумом, а
-     экстрасистолы идут с заданной частотой.
-- Тест обрыва связи шага 1 рвёт BLE и сеть посреди тренировки и проверяет записи:
-  1. Писать `hr` из эмулятора, рвать связь и восстанавливать её.
-  2. Проверить, что в `hr` нет пропусков и повторов по сравнению с прогоном без обрывов.
-- Обработчики проверяются на записанных тренировках: zones, calories, recovery и summary
-  сверяются с расчётом вручную; перезапуск обработчика не меняет его выход.
+- `pnpm sim` in `pwa/` (`pwa/sim/`) plays a gym: N members (40 by default), each with a
+  Polar H10 emulator, an X2 client, a start time and limits as a doctor would set them.  Each
+  writes `/home/gymNN/heart/hr`, `sensor`, `session` and `limits` and marks in
+  `/club/<c>/floor` in real time.  Options drop the strap link and the X2 connection at
+  random rates, drive a member above the cap (`--over`), remove the contact (`--nocontact`)
+  and turn a strap off (`--stop`).
+- `pnpm sim:check` in `pwa/` checks that each record reaches the streams once:
+  1. Start a local cluster (`bin/x2sup -temp -daemon` of `X2ROOT`), or take the one that
+     `--initdir`, `--gw` or `--fake` names.
+  2. Play 40 members for 180 s, with strap and X2 drops at 30 an hour per member.
+  3. Check that drops happened and that the outboxes sent the records again from the eof
+     after a reopen.
+  4. Read each member's `hr`, `sensor` and `session`; check that each stream holds each
+     parser record once, in order.
+  5. Check that `sensor` holds a `link: "down"` record for each strap drop, that `session`
+     ends with an end time, and `limits` with the member's limits.
+- `--fake` writes to a gateway in the process (`pwa/sim/fakegw.ts`): it holds streams in
+  memory and loses frames in flight on a drop (500 ms delay).  So the check runs where no
+  cluster starts.  A read whose range ends past the eof follows the stream's tail.
+  `pwa/sim/fakews.ts` serves this gateway to the browser over WebSocket:
+  `pnpm sim --fake --serve <port>` and `X2HEART_GW=127.0.0.1:<port> pnpm dev`.
+- `pnpm check:trainer` in `pwa/` (`pwa/check/trainer.ts`) checks the trainer screen:
+  1. Start a local cluster, or take the one that `--initdir`, `--gw` or `--fake` names;
+     start the dev server on port 5191 and play 40 members for 80 s: gym03 goes above the
+     cap, gym05 loses contact for 30 s, gym07's strap turns off for 30 s, gym09 leaves at
+     40 s.
+  2. Open `#/trainer` in headless Chrome through playwright-core.
+  3. Check that the screen shows one tile per member, that gym09's tile goes with no reload,
+     that gym05 shows "no skin contact", gym07 "no data", and gym03 "above cap".
+  4. Check that each live tile's heart rate is one the member sent, and that the zone and
+     the alert follow from that heart rate and the member's limits.
+  5. Check that after the workouts end only gym07's tile stays: a strap that turns off
+     closes no session.
+- No recorded workouts exist: physionet.org holds no open set of continuous chest-strap RR
+  during workouts.  MMASH (ODbL): strap RR over a day with no workouts;
+  wearable-device-dataset (ODC-BY): IBI from an E4 wristband during exercise with gaps over
+  half the time; EPHNOGRAM (ODC-BY): ECG with no RR; Treadmill Malaga: heart rate with no
+  RR, a license with review.  The generator plays every member; `--rr <file>` (RR in ms, one
+  per line) plays one's own recordings, which sit in `pwa/sim/rr/` out of git.
+- `pnpm test:strap` in `pwa/` checks the emulator and the parser:
+  1. Parse 0x2A37 notifications written as bytes by hand: heart rate uint8 and uint16, with
+     RR and without, each contact state; check that the fields are right.
+  2. Play a recording and a generated workout through the emulator; check that each RR with
+     contact arrives once, in order, and that contact and battery are those the source gave.
+  3. Drop the link; check that the RR during the drop are lost in one piece, and that after
+     the reconnect they go on with no repeats.
+  4. Check that the heart rate of a generated workout stays between rest and max, and that
+     premature beats come at the set rate.
+- The link-drop test of step 1 breaks BLE and the network mid-workout and checks the
+  records:
+  1. Write `hr` from the emulator, breaking the link and restoring it.
+  2. Check that `hr` has no gaps and no repeats against a run with no drops.
+- The userprocs get checked on recorded workouts: zones, calories, recovery and summary match
+  a hand computation; a restart of a userproc leaves its output unchanged.
 
-## 15. Открытые вопросы
+## 15. Open questions
 
-- Как 30–50 датчиков в одном зале доходят до X2: телефон каждого участника или хаб зала.
-  Сколько BLE-соединений держит один браузер через Web Bluetooth, не проверено.
-- PolyForm Noncommercial против продукта, который продаётся клубам: нужна коммерческая
-  лицензия AlgoX2; витрина X2 без продажи остаётся некоммерческой.
-- Записи тренировок с RR-интервалами: открытых не нашлось (раздел 14); свои записи клуба
-  с согласия участников.
-- Сколько подписок держит одно WebSocket-соединение экрана тренера: 50 участников по
-  3–4 потока.
-- Шаблон cut с `%` в середине пути (раздел 7).
-- Токен только на чтение одного пути (раздел 8).
-- Отзыв токена и выпуск токенов через REST (раздел 9).
-- Проверка Origin на WebSocket шлюза: в документации X2 не найдена.
-- Лимит размера записи: в документации X2 не найден; пакет ЭКГ Polar H10 мал.
-- Как обработчики hrv и trimp пишут `x2.MetricBlockMsg` для multires-индекса (образец —
-  samp_tsdb).
+- How 30-50 straps in one gym reach X2: each member's phone or a gym hub.  How many BLE
+  connections one browser holds through Web Bluetooth is unchecked.
+- PolyForm Noncommercial against a product sold to clubs: it needs a commercial AlgoX2
+  license; an X2 showcase that sells nothing stays noncommercial.
+- Workout recordings with RR intervals: none open found (section 14); the club's own
+  recordings with the members' consent.
+- How many subscriptions one WebSocket connection of the trainer screen holds: 50 members
+  with 3-4 streams each.
+- A cut pattern with `%` in the middle of the path (section 7).
+- A read-only token for one path (section 8).
+- Token revocation and token issue over REST (section 9).
+- The Origin check on the gateway's WebSocket: not found in the X2 docs.
+- The record size limit: not found in the X2 docs; a Polar H10 ECG packet is small.
+- How the hrv and trimp userprocs write `x2.MetricBlockMsg` for the multires index (the
+  sample is samp_tsdb).

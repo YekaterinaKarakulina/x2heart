@@ -1,24 +1,26 @@
 # x2heart
 
-Приложение пульса для фитнес-клуба на x2sdk: каждый участник носит нагрудный BLE-датчик
-(первым — Polar H10), пульс и RR идут в потоки X2, экран тренера показывает 20–50 участников
-вживую, обработчики считают зоны, калории, восстановление, недельную нагрузку и утренний HRV,
-участник видит прогресс, врач задаёт пределы.  Приложение держит участника в зонах, которые
-задал врач или тест, и не решает, какие нагрузки ему можно.  ЭКГ — дополнение.  Не
-медицинское изделие.
+A heart-rate app for a fitness club on x2sdk: every member wears a BLE chest strap (Polar
+H10 first), heart rate and RR go to X2 streams, the trainer screen shows 20-50 members live,
+userprocs compute zones, calories, recovery, weekly load and morning HRV, the member sees
+progress, and a doctor sets the limits.  The app keeps a member in the zones a doctor or a
+test set, and never decides which loads the member may do.  ECG is an addition.  x2heart is
+no medical device.
 
-- [docs/design.md](docs/design.md): дизайн, потоки, сообщения, обработчики, доступ, этапы.
-- [pwa/](pwa/): PWA на React и Vite: экран тренера и страница датчика, клиент X2
-  (pwa/lib_x2cli/ и pwa/gen/ — копии из x2sdk 0.2.1, pwa/X2SDK_VERSION), эмулятор датчика (pwa/src/strap/) и запись
-  потоков без потерь (pwa/src/x2log.ts, pwa/src/feed.ts).
-- [pwa/sim/](pwa/sim/): симулятор зала: `pnpm sim` играет 40 участников в X2, `pnpm sim:check`
-  проверяет, что записи доходят один раз при обрывах датчика и сети.
-- [pwa/src/trainer/](pwa/src/trainer/): экран тренера: плитки участников на полу, зона,
-  предупреждение выше предела, состояние датчика; `pnpm check:trainer` (pwa/check/) проверяет
-  его в headless Chrome, пока играет симулятор.  Обе проверки идут и на демо-X2 (x2sdk 0.2.1 на
-  сервере Hetzner, где работает x2-tix): `--gw wss://2-29-187-39.sslip.io/.well-known/x2`,
-  см. AGENTS.md.
-- [deploy/](deploy/) и [scripts/deploy-demo.sh](scripts/deploy-demo.sh): демо на сервере
-  Hetzner рядом с x2-tix: https://heart.2-29-187-39.sslip.io/#/trainer?club=sim показывает
-  экран тренера, а юнит x2heart-gym без конца играет симулятор зала в демо-X2.
-- [AGENTS.md](AGENTS.md): правила для ИИ-агентов: где какая часть, сборка, правила.
+- [docs/design.md](docs/design.md): the design: streams, messages, userprocs, access, stages.
+- [pwa/](pwa/): the PWA on React and Vite: the trainer screen and the sensor page, the X2
+  client (pwa/lib_x2cli/ and pwa/gen/, copies from x2sdk 0.2.1, pwa/X2SDK_VERSION), the strap
+  emulator (pwa/src/strap/) and the lossless stream writer (pwa/src/x2log.ts,
+  pwa/src/feed.ts).
+- [pwa/sim/](pwa/sim/): the gym simulator: `pnpm sim` plays 40 members into X2, and
+  `pnpm sim:check` checks that each record arrives once through strap and network drops.
+- [pwa/src/trainer/](pwa/src/trainer/): the trainer screen: tiles of the members on the
+  floor, zone, an alert above the cap, strap state; `pnpm check:trainer` (pwa/check/) checks
+  it in headless Chrome while the simulator plays.  Both checks also run on the demo X2
+  (x2sdk 0.2.1 on the Hetzner server that runs x2-tix):
+  `--gw wss://2-29-187-39.sslip.io/.well-known/x2`, see AGENTS.md.
+- [deploy/](deploy/) and [scripts/deploy-demo.sh](scripts/deploy-demo.sh): the demo on the
+  Hetzner server next to x2-tix: https://heart.2-29-187-39.sslip.io/#/trainer?club=sim shows
+  the trainer screen, and the unit x2heart-gym plays the gym simulator into the demo X2 with
+  no end.
+- [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.
