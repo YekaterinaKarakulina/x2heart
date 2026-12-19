@@ -11,20 +11,35 @@
 //    queued exactly once, in order.
 // 5. Check that each member's sensor stream holds a link "down" record at the
 //    time of each strap drop.
-// 6. Check that each member's session stream ends with an end time and that
-//    the limits stream ends with the member's limits.
-// 7. Stop the cluster the check started, unless --keep.
+// 6. Check that each member's session stream ends with an end time, that the
+//    limits stream ends with the member's limits, and that the member's last
+//    mark on the floor is "out"; with --continuous, a crashed gym's member
+//    (step 7) too.
+// 7. With --continuous, check that a member a crashed gym left on the floor
+//    got marked out at the start, that each member who left the floor got a
+//    successor in its slot, that the floor held at least 80 % of --n members
+//    on average once it filled, and that two visits of one member played
+//    different workouts.
+// 8. Stop the cluster the check started, unless --keep.
+// With --term <s>, the check sends itself SIGTERM at second s, and the gym
+// ends every workout on the floor as a stopped demo gym does.
 import { RawText } from '../lib_x2cli/client'
 import { Reader } from '../lib_x2cli/reader'
 import { ParseOpts, USAGE } from './args.ts'
 import { MakeLink, StartCluster, InstanceTarget, type Cluster, type Target } from './cluster.ts'
-import { RunGym, type MemberRun } from './gym.ts'
+import { RunGym, StopSignal, UserOf, type FloorTick, type MemberRun } from './gym.ts'
+import { Admin } from '../lib_x2cli/admin'
+import { RawRecord } from '../lib_x2cli/client'
+import { openWriter } from '../lib_x2cli/writer'
 import { FEED_STREAMS } from '../src/feed.ts'
 import type { Client } from '../lib_x2cli/client'
 
-const { gym, target: named, values } = ParseOpts(process.argv.slice(2), { sec: 180, spreadSec: 30, strapDropsPerHour: 30, x2DropsPerHour: 30 }, false)
+const { gym, target: named, values } = ParseOpts(process.argv.slice(2), { sec: 180, spreadSec: 30, strapDropsPerHour: 30, x2DropsPerHour: 30, expect: true }, false)
 if (values.help) {
-  console.log(`usage: pnpm sim:check [options] [--keep]\n${USAGE}\n  --keep                leave the cluster the check started running`)
+  console.log(
+    `usage: pnpm sim:check [options] [--keep] [--term <s>]\n${USAGE}\n  --keep                leave the cluster the check started running\n` +
+      '  --term <s>            send the check SIGTERM at second s of the run',
+  )
   process.exit(0)
 }
 
@@ -56,7 +71,68 @@ function Diff(got: string[], want: string[]): string {
   return ''
 }
 
-async function Verify(client: Client, runs: MemberRun[]): Promise<void> {
+// The floor of the run: each tick once the floor first held --n members, and
+// the last tick, at the stop.
+const ticks: FloorTick[] = []
+let lastTick: FloorTick | null = null
+function Observe(t: FloorTick): void {
+  lastTick = t
+  if (ticks.length || t.on === gym.n) {
+    ticks.push(t)
+  }
+}
+
+// The continuous mode's checks of the floor and the visits.
+function VerifyContinuous(runs: MemberRun[]): void {
+  const sum = (f: (r: MemberRun) => number) => runs.reduce((n, r) => n + f(r), 0)
+  const visits = sum((r) => r.visits)
+  const leaves = sum((r) => r.leaves)
+  const t = lastTick ?? { on: 0, waiting: 0, leaving: 0, pausing: 0, sec: 0 }
+  // a slot's leave has a successor unless the stop came in its pause, its next setup, or its flush
+  const open = t.pausing + t.waiting + t.leaving
+  Check(leaves > 0 && visits === gym.n + leaves - open, `each member who left the floor got a successor: ${visits} visits, ${leaves} leaves, ${open} slots between visits at the stop`)
+  const mean = ticks.reduce((n, x) => n + x.on, 0) / Math.max(1, ticks.length)
+  const fewest = Math.min(...ticks.map((x) => x.on))
+  Check(ticks.length > 0 && mean >= 0.8 * gym.n, `the floor held about ${gym.n} members: ${mean.toFixed(1)} on average, ${fewest} at the fewest, over ${ticks.length} s`)
+  const again = runs.filter((r) => r.workouts.length > 1)
+  const same = again.filter((r) => new Set(r.workouts).size < r.workouts.length).map((r) => r.user)
+  Check(again.length > 0 && same.length === 0, `two visits of one member played different workouts: ${again.length} members visited twice or more`, same.join(','))
+}
+
+// The last floor mark of each member, by user.
+async function LastMarks(client: Client): Promise<Map<string, string>> {
+  const ret = new Map<string, string>()
+  for (const text of await ReadBack(client, `/club/${gym.club}/floor`, 0n)) {
+    try {
+      const m = JSON.parse(text)
+      ret.set(m.user, m.event)
+    } catch {
+      // a mark of another writer that is no JSON
+    }
+  }
+  return ret
+}
+
+// Leave USER on the floor, as a gym that crashed does.
+async function LeaveOnFloor(client: Client, user: string): Promise<void> {
+  const admin = new Admin(client)
+  try {
+    for (const d of ['/club', `/club/${gym.club}`]) {
+      await admin.createDir(d)
+    }
+    await admin.createStream(`/club/${gym.club}/floor`)
+  } finally {
+    admin.close()
+  }
+  const floor = await openWriter(client, `/club/${gym.club}/floor`, 'lane')
+  await floor.publish([RawRecord(JSON.stringify({ t: Date.now(), user, dev: 'polar-h10:CRASHED', event: 'in' }))])
+  await floor.sync()
+  floor.close()
+}
+
+async function Verify(client: Client, all: MemberRun[]): Promise<void> {
+  // a member of a continuous run's pool who never got ready wrote nothing
+  const runs = all.filter((r) => r.first.hr >= 0n)
   const sum = (f: (r: MemberRun) => number) => runs.reduce((n, r) => n + f(r), 0)
   Check(runs.every((r) => !r.error), 'every member flushed its streams', runs.find((r) => r.error)?.error)
   Check(sum((r) => r.strapDrops.length) > 0, `straps dropped their link: ${sum((r) => r.strapDrops.length)} drops`)
@@ -90,12 +166,18 @@ async function Verify(client: Client, runs: MemberRun[]): Promise<void> {
       nolimits.push(r.user)
     }
   }))
+  const marks = await LastMarks(client)
+  const notout = all.filter((r) => (r.visits > 0 || marks.has(r.user)) && marks.get(r.user) !== 'out').map((r) => r.user)
   for (const s of FEED_STREAMS) {
     Check(!bad[s], `every ${s} stream holds each record the feed queued once, in order`, bad[s])
   }
   Check(nodown.length === 0, 'every sensor stream holds a link down record for each strap drop', nodown.join(','))
   Check(noend.length === 0, 'every session stream ends with an end time', noend.join(','))
   Check(nolimits.length === 0, "every limits stream ends with the member's limits", nolimits.join(','))
+  Check(notout.length === 0, 'the last floor mark of every member is out', notout.join(','))
+  if (gym.continuous) {
+    VerifyContinuous(all)
+  }
   console.log(`sim.check  records:${records}  members:${runs.length}`)
 }
 
@@ -109,7 +191,21 @@ try {
     cluster = StartCluster(log)
     target = InstanceTarget(cluster.dir)
   }
-  const runs = await RunGym({ ...gym, link: () => MakeLink(target), log })
+  if (gym.continuous) {
+    // the last member of the pool, left on the floor by a crashed gym, must get marked out
+    const link = MakeLink(target)
+    await link.ready
+    await LeaveOnFloor(link.client, UserOf(Math.max(gym.n, gym.pool || 2 * gym.n) - 1))
+    link.client.leave()
+  }
+  const signal = StopSignal()
+  if (values.term !== undefined) {
+    setTimeout(() => process.kill(process.pid, 'SIGTERM'), Number(values.term) * 1000)
+  }
+  const runs = await RunGym({ ...gym, link: () => MakeLink(target), log, signal, observe: Observe })
+  if (values.term !== undefined) {
+    Check(signal.aborted, `the gym stopped at SIGTERM, at second ${values.term}`)
+  }
   const link = MakeLink(target)
   await link.ready
   await Verify(link.client, runs)

@@ -362,7 +362,12 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   writes `/home/gymNN/heart/hr`, `sensor`, `session` and `limits` and marks in
   `/club/<c>/floor` in real time.  Options drop the strap link and the X2 connection at
   random rates, drive a member above the cap (`--over`), remove the contact (`--nocontact`)
-  and turn a strap off (`--stop`).
+  and turn a strap off (`--stop`).  `--continuous` keeps N members on the floor from a pool
+  of 2 × N: a member whose workout ends leaves, and 1-5 minutes later another member of the
+  pool arrives with a new workout, so the floor holds members at every stage of a workout,
+  as a club does; the demo server runs it.  SIGTERM ends every workout on the floor and marks
+  each member out, and the continuous gym starts by marking out the members of its pool
+  whose last floor mark is `in`, as a crashed gym leaves them.
 - `pnpm sim:check` in `pwa/` checks that each record reaches the streams once:
   1. Start a local cluster (`bin/x2sup -temp -daemon` of `X2ROOT`), or take the one that
      `--initdir`, `--gw` or `--fake` names.
@@ -372,7 +377,12 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   4. Read each member's `hr`, `sensor` and `session`; check that each stream holds each
      parser record once, in order.
   5. Check that `sensor` holds a `link: "down"` record for each strap drop, that `session`
-     ends with an end time, and `limits` with the member's limits.
+     ends with an end time, `limits` with the member's limits, and that the member's last
+     floor mark is `out`.
+  6. With `--continuous`, check that a member left `in` by a crashed gym gets marked out,
+     that each member who left got a successor, that the floor
+     held 80 % of N on average, and that two visits of one member played different workouts;
+     `--term <s>` ends the run by SIGTERM.
 - `--fake` writes to a gateway in the process (`pwa/sim/fakegw.ts`): it holds streams in
   memory and loses frames in flight on a drop (500 ms delay).  So the check runs where no
   cluster starts.  A read whose range ends past the eof follows the stream's tail.

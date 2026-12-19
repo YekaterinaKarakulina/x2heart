@@ -48,7 +48,7 @@ for (const k of Object.keys(own) as (keyof typeof own)[]) {
     argv.splice(i, 2)
   }
 }
-const { gym, target: named, values } = ParseOpts(argv, { sec: 80, spreadSec: 10, over: [OVER] }, false)
+const { gym, target: named, values } = ParseOpts(argv, { sec: 80, spreadSec: 10, over: [OVER], expect: true }, false)
 if (values.help) {
   console.log(`usage: pnpm check:trainer [options] [--port 5191] [--chrome <path>] [--shot <png>] [--keep]\n${USAGE}`)
   process.exit(0)

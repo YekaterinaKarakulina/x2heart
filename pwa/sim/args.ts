@@ -15,7 +15,13 @@ export const USAGE = `options:
                         command line that pnpm and systemd echo
   --fake                write to the fake gateway in this process (fakegw.ts)
   --n <members>         members on the floor (${GYM_DEFAULTS.n})
-  --sec <s>             length of the run; 0 runs until every workout ends
+  --sec <s>             length of the run; 0 runs until every workout ends, or with --continuous
+                        until SIGTERM or SIGINT, which end every workout on the floor
+  --continuous          keep --n members on the floor: a member whose workout ends leaves, and
+                        1-5 minutes later another member of the pool arrives with a new workout
+  --pool <members>      with --continuous, the members of the club (2 × --n)
+  --scale <f>           multiply the length of each generated workout and each pause by f (1);
+                        0.02 makes a visit about a minute
   --spread <s>          members start at random within this many seconds (${GYM_DEFAULTS.spreadSec})
   --club <c>            the club: /club/<c>/floor (${GYM_DEFAULTS.club})
   --home <dir>          members' homes go under it: <dir>/gym01/heart (${GYM_DEFAULTS.home})
@@ -42,6 +48,9 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       env: { type: 'string' },
       fake: { type: 'boolean' },
       n: { type: 'string' },
+      continuous: { type: 'boolean' },
+      pool: { type: 'string' },
+      scale: { type: 'string' },
       sec: { type: 'string' },
       spread: { type: 'string' },
       club: { type: 'string' },
@@ -56,6 +65,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       leave: { type: 'string', multiple: true },
       serve: { type: 'string' },
       keep: { type: 'boolean' },
+      term: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   })
@@ -73,6 +83,9 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
     club: (values.club as string | undefined) ?? d.club,
     home: (values.home as string | undefined) ?? d.home,
     seed: num(values.seed, d.seed),
+    continuous: (values.continuous as boolean | undefined) ?? d.continuous,
+    pool: num(values.pool, d.pool),
+    scale: num(values.scale, d.scale),
     strapDropsPerHour: num(values['strap-drops'], d.strapDropsPerHour),
     x2DropsPerHour: num(values['x2-drops'], d.x2DropsPerHour),
     rr: (values.rr as string[] | undefined) ?? d.rr,
@@ -80,6 +93,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
     nocontact: at(values.nocontact),
     stop: at(values.stop),
     leave: at(values.leave),
+    expect: d.expect,
   }
   let target: Target | null = null
   if (values.fake) {

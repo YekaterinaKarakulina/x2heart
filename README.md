@@ -12,7 +12,8 @@ no medical device.
   client (pwa/lib_x2cli/ and pwa/gen/, copies from x2sdk 0.2.1, pwa/X2SDK_VERSION), the strap
   emulator (pwa/src/strap/) and the lossless stream writer (pwa/src/x2log.ts,
   pwa/src/feed.ts).
-- [pwa/sim/](pwa/sim/): the gym simulator: `pnpm sim` plays 40 members into X2, and
+- [pwa/sim/](pwa/sim/): the gym simulator: `pnpm sim` plays 40 members into X2, in one wave
+  or continuously (`--continuous`), and
   `pnpm sim:check` checks that each record arrives once through strap and network drops.
 - [pwa/src/trainer/](pwa/src/trainer/): the trainer screen: tiles of the members on the
   floor, zone, an alert above the cap, strap state; `pnpm check:trainer` (pwa/check/) checks

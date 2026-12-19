@@ -83,7 +83,7 @@ stage 1 (docs/design.md, section 13).
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
 - `deploy/`: today the demo server: `heart.Caddyfile`, the Caddy site block
-  of the PWA, and `x2heart-gym.service`, the unit of the looping gym;
+  of the PWA, and `x2heart-gym.service`, the unit of the continuous gym;
   `scripts/deploy-demo.sh` puts them on the server.  Docker compose, nginx
   with the PWA static files and TLS come later.
 - `test/`: the replay checks of the userprocs.
@@ -101,7 +101,17 @@ cd pwa && pnpm install && pnpm build && pnpm typecheck
 
 `pnpm sim` in `pwa/` plays 40 members into the instance `X2INITDIR` names
 (`--initdir`, or `--gw <host:port|url> --token <t>`) until every workout ends;
-`--help` lists the options.  `pnpm sim:check` starts a local cluster with
+`--help` lists the options.  `--continuous` keeps `--n` members on the floor
+until SIGTERM or SIGINT: a member whose workout ends leaves, and 1-5 minutes
+later another member of a pool of `--pool` (2 × `--n`) arrives with a new
+workout; `--scale 0.02` shortens each workout and pause to about a minute.  A
+stop signal ends every workout on the floor and marks each member out, and a
+continuous gym starts by marking out the members a crashed gym left in, so the
+trainer screen keeps no member of a stopped gym.  `pnpm sim:check --fake
+--continuous --n 5 --pool 10 --sec 300 --scale 0.02` also checks that each
+member who leaves gets a successor, that the floor holds about 5 members, and
+that two visits of one member play different workouts; `--term <s>` ends that
+run by SIGTERM at second s.  `pnpm sim:check` starts a local cluster with
 `bin/x2sup -temp -daemon` of `X2ROOT` (default `../../x2` from `pwa/`), plays
 40 members for 3 minutes with strap and X2 drops, and checks that every stream
 holds each record once, in order; `--fake` runs it on the gateway in the
@@ -167,8 +177,11 @@ manner: Caddy serves `pwa/dist` from `/srv/x2heart` at
 https://heart.2-29-187-39.sslip.io and relays `/.well-known/x2*` to the X2
 console relay on `127.0.0.1:3000`; the systemd unit `x2heart-gym` runs
 `pnpm build:gym` (`pwa/dist-gym/gym.mjs`, an esbuild bundle of `pwa/sim/main.ts`)
-in podman on `node:24-slim`, 40 members until their workouts end after about
-52 minutes, and `Restart=always` starts the next gym.  The trainer screen is
+in podman on `node:24-slim` with `--continuous --n 40`: about 40 members of a
+pool of 80 train at any time, each leaving at the end of a workout of 16-80
+minutes and getting a successor 1-5 minutes later; `Restart=always` starts the
+gym again after a crash.  A stop ends every workout on the floor within the
+30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim; the page logs in with
 no token, since the demo X2 lets an anonymous login read `/club/sim` and the
 members' homes.
@@ -195,10 +208,11 @@ NeedDaemonReload.  A second run reloads and restarts nothing.
 - WARNING: the gym logs in as root, whose token the unit mounts read-only and
   passes by `--token-file`, off the command lines that pnpm and systemd echo.
   Never put the root token into the browser.
-- WARNING: the gym writes all day into the instance that the live x2-tix uses:
-  the X2 volume `x2temp` grew 14 KB/s with 40 members, about 1.2 GB a day, or
-  30 MB a day per member, and the streams stay across runs and restarts.  The
-  server had 137 GB free, about 100 days.  Lower the members with `--n` in the
+- WARNING: the gym writes all day into the instance that the live x2-tix uses,
+  and the streams stay across runs and restarts.  With the continuous gym's 40
+  members on the floor the X2 volume `x2temp` grew about 22 KB/s over 20
+  minutes, about 1.9 GB a day or 50 MB a day per member (an earlier wave
+  measured 14 KB/s).  The server had 132 GB free, about 70 days.  Lower the members with `--n` in the
   unit, or stop the gym.
 
 ### Copies
