@@ -12,10 +12,18 @@
 set -euo pipefail
 host="${X2HOST:-root@2.29.187.39}"
 cd "$(dirname "$0")/.."
+
+# Copy to the server as root:root with modes 644 and 755.  --checksum leaves a file of unchanged
+# content untouched, and the copy keeps no time, so systemd sees no newer unit file; a file whose
+# content changed gets the server's time.  rsync -i itemizes a file whose content it sent as <f,
+# and one whose owner, group or mode alone changed as .f.
+put() {
+    rsync -rlpog --checksum --chown=root:root --chmod=D755,F644 "$@"
+}
 (cd pwa && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build && pnpm build:gym)
 
 ssh "$host" 'install -d -m 755 /srv/x2heart /opt/x2heart && install -d -m 700 /etc/x2heart'
-rsync -a --delete pwa/dist/ "$host:/srv/x2heart/"
+put --delete pwa/dist/ "$host:/srv/x2heart/"
 echo "deploy: the page is live on $host:/srv/x2heart"
 
 # The gym creates /home/<member> and /club/sim, so it logs in as root; copy root's token out of
@@ -37,7 +45,7 @@ EOF
 
 # Keep the heart block between its markers at the end of the Caddyfile; reload Caddy, never
 # restart it, since x2-tix serves through it
-rsync -a --checksum deploy/heart.Caddyfile "$host:/opt/x2heart/heart.Caddyfile"
+put deploy/heart.Caddyfile "$host:/opt/x2heart/heart.Caddyfile"
 ssh "$host" 'bash -s' <<'EOF'
 set -euo pipefail
 f=/etc/caddy/Caddyfile
@@ -59,12 +67,13 @@ systemctl reload caddy
 echo "deploy: added the Caddy block and reloaded Caddy"
 EOF
 
-# rsync -i itemizes a file whose content it sent to the server as <f, and one whose time alone
-# moved as .f
-unit=$(rsync -a -i --checksum deploy/x2heart-gym.service "$host:/etc/systemd/system/x2heart-gym.service")
-gym=$(rsync -a -i --checksum pwa/dist-gym/gym.mjs "$host:/opt/x2heart/gym.mjs")
-if grep -q "^<f" <<<"$unit"; then
+# Reload systemd when the unit's content changed, or when systemd holds an older unit file
+# than the disk for another reason; restart the gym only when its unit or bundle changed
+unit=$(put -i deploy/x2heart-gym.service "$host:/etc/systemd/system/x2heart-gym.service")
+gym=$(put -i pwa/dist-gym/gym.mjs "$host:/opt/x2heart/gym.mjs")
+if grep -q "^<f" <<<"$unit" || [ "$(ssh "$host" systemctl show -p NeedDaemonReload --value x2heart-gym)" = yes ]; then
     ssh "$host" systemctl daemon-reload
+    echo "deploy: reloaded systemd"
 fi
 ssh "$host" 'systemctl is-enabled -q x2heart-gym || systemctl enable -q x2heart-gym'
 if grep -q "^<f" <<<"$unit"$'\n'"$gym"; then

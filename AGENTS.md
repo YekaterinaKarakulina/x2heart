@@ -184,7 +184,10 @@ The script builds and checks the PWA, rsyncs the page, copies root's token out
 of the X2 container once to `/etc/x2heart/token` (mode 600), keeps the heart
 block between its `# x2heart begin` and `# x2heart end` markers at the end of
 `/etc/caddy/Caddyfile`, and restarts the gym only when its bundle or unit
-changed.  A second run reloads and restarts nothing.
+changed.  It copies every file as root:root with modes 644 and 755 by content
+(`rsync --checksum`), so a file of unchanged content keeps its time, and it
+runs `systemctl daemon-reload` when the unit changed or systemd reports
+NeedDaemonReload.  A second run reloads and restarts nothing.
 
 - WARNING: the scripts/setup.sh of x2-tix rewrites `/etc/caddy/Caddyfile`
   whole and drops the heart block; run `scripts/deploy-demo.sh` again after it.
