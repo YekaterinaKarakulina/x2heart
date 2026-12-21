@@ -177,7 +177,13 @@ cd pwa
 DEMO="--gw wss://2-29-187-39.sslip.io/.well-known/x2 --token $(cat /tmp/x2heart-hetzner.token) --env dev1"
 pnpm sim:check $DEMO --n 5 --sec 30
 pnpm check:trainer $DEMO
+pnpm check:sensor --gw wss://2-29-187-39.sslip.io/.well-known/x2 --env dev1 \
+    --user iphone01 --token $(cat /tmp/x2heart-iphone.token)
 ```
+
+`check:sensor` logs in as the member `iphone01`, whose token
+`scripts/demo-member.sh` keeps in `/tmp/x2heart-iphone.token` (section
+Deploying the demo).
 
 WARNING: the checks write `/club/sim/floor` and the members' homes under
 `/home` into the instance the live x2-tix uses, and the streams stay there
@@ -257,6 +263,20 @@ macOS asks once to allow the terminal app Bluetooth (System Settings > Privacy
 contact off or gives it back, `q` quits.  CoreBluetooth gives a peripheral no
 call that drops a link, so `d` stops advertising and silences the strap while
 the phone stays connected; turn the Mac's Bluetooth off to drop the link.
+
+`scripts/demo-member.sh` makes the member a phone logs in as, `iphone01` by
+default, on the demo X2: the role `club-sim-member` with w on
+`/club/sim/floor`, the user in it, and `/home/iphone01/heart` with its streams
+and r for all, since the trainer screen logs in with no token.  It runs x2cli
+as root inside the container x2, where root's token stays, and writes the
+user's token to `/tmp/x2heart-iphone.token` (mode 600) and never to the
+terminal; with the user there and the file gone, it mints a new token.  A
+second run changes nothing.  The phone opens the login link
+`https://heart.2-29-187-39.sslip.io/#/sensor?club=sim&user=iphone01&token=<t>`
+once; the page keeps the token and drops it from the address bar.  Encode the
+token for the query (`new URLSearchParams({club, user, token})`), since a `+`
+of a token reads as a space there.  An iPhone
+opens it in Bluefy, since iOS Safari has no Web Bluetooth.
 
 - WARNING: the scripts/setup.sh of x2-tix rewrites `/etc/caddy/Caddyfile`
   whole and drops the heart block; run `scripts/deploy-demo.sh` again after it.

@@ -26,5 +26,6 @@ no medical device.
 - [deploy/](deploy/) and [scripts/deploy-demo.sh](scripts/deploy-demo.sh): the demo on the
   Hetzner server next to x2-tix: https://heart.2-29-187-39.sslip.io/#/trainer?club=sim shows
   the trainer screen, and the unit x2heart-gym plays the gym simulator into the demo X2 with
-  no end.
+  no end; [scripts/demo-member.sh](scripts/demo-member.sh) makes the member `iphone01` whose
+  phone runs `#/sensor` against the strap emulator.
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.

@@ -341,7 +341,11 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   nginx with the PWA's static files and TLS.
 - Demo server (Hetzner, next to x2-tix): Caddy serves the PWA at heart.2-29-187-39.sslip.io
   and relays it to the X2 gateway; the systemd unit x2heart-gym runs the gym simulator in
-  podman (`scripts/deploy-demo.sh`).
+  podman (`scripts/deploy-demo.sh`).  The trainer screen there logs in with no token, which
+  reads `/club/sim` and the simulated members' homes, since root writes them.  A phone member
+  of the demo (`scripts/demo-member.sh`, user `iphone01`) gets the role `club-sim-member` of
+  section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
+  `/home/<u>/heart` for the screen.
 - Cloud: x2aws.
 - Archive: x2s3 uploads `ecg` older than 30 days.
 - WARNING: the X2 docs describe no encryption of data at rest.  The OS encrypts the data
