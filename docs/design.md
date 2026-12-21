@@ -55,6 +55,7 @@ Differences from Myzone, Polar Club and OTbeat:
 | BLE chest strap with Heart Rate Service | heart rate, RR, skin contact, battery      | 1            |
 | Polar H10                               | the same; ECG at 130 Hz over Polar PMD     | 1; ECG later |
 | Polar H10 emulator                      | bytes of the same BLE notifications, drops | 1            |
+| Polar H10 emulator on a Mac (BLE)       | the same, over the air                     | 1            |
 
 - Heart rate, RR and skin contact come in the Heart Rate Measurement notification (0x2A37),
   battery in Battery Level (0x2A19).  Polar H10 comes first.
@@ -77,6 +78,18 @@ Differences from Myzone, Polar Club and OTbeat:
   cool-down) between the resting and the max heart rate, lagging by tens of seconds; the
   spread of RR falls with the load; premature beats with a compensatory pause, skin contact
   losses and battery drain come at set rates.  One seed repeats a run.
+- The emulator on a Mac (`pwa/emu/`, `x2heart-emu`) serves the emulator's bytes over real
+  Bluetooth, so the sensor page on a phone runs as with a live strap: a BLE peripheral named
+  "Polar H10 EMU01" with the Heart Rate service (0x2A37 notify, 0x2A38 read: chest) and the
+  Battery service (0x2A19 read and notify).  A central's subscribe to 0x2A37 connects the
+  emulated strap.  It plays a generated workout (`gen:<seed>`) or one of the 18 ACTES
+  cycle-ergometer tests (`actes:<n>`, PhysioNet, ODC-By 1.0), which it fetches once into the
+  user's cache; an RR above 2 s is a gap in the recording and plays as no skin contact.  Keys
+  drop the link and take the skin contact off.  It runs on Node through @stoprocent/bleno,
+  whose package carries a universal darwin binary, so the Mac needs Node 20 or newer and no
+  compiler; the demo serves the package, and npx runs it with no checkout.  CoreBluetooth
+  gives a peripheral no call that drops a link, so a drop stops advertising and silences the
+  strap while the central stays connected; turning the Mac's Bluetooth off drops the link.
 - With no skin contact the emulator sends heart rate 0 with the contact bit cleared and no
   RR.  Assumption: Polar H10 behaves so; check on a live strap.
 - TODO: the emulator sends no ECG over Polar PMD; check the ECG packet format against the
@@ -465,7 +478,8 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   connections one browser holds through Web Bluetooth is unchecked.
 - PolyForm Noncommercial against a product sold to clubs: it needs a commercial AlgoX2
   license; an X2 showcase that sells nothing stays noncommercial.
-- Workout recordings with RR intervals: none open found (section 14); the club's own
+- Workout recordings with RR intervals: ACTES holds the RR of 18 cycle-ergometer tests
+  (section 2); no open set of strap RR during club workouts is found; the club's own
   recordings with the members' consent.
 - How many subscriptions one WebSocket connection of the trainer screen holds: 50 members
   with 3-4 streams each.

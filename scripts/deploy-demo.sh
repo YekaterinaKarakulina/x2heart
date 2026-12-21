@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Check and build the x2heart PWA and the gym simulator, then put them on the demo server, next
-# to x2-tix: the page in /srv/x2heart, which Caddy serves at https://heart.2-29-187-39.sslip.io
-# (deploy/heart.Caddyfile), and the gym in /opt/x2heart, which the unit x2heart-gym runs
-# (deploy/x2heart-gym.service).  A second run with nothing changed reloads and restarts nothing.
+# Check and build the x2heart PWA, the gym simulator and the strap emulator, then put them on the
+# demo server, next to x2-tix: the page in /srv/x2heart, which Caddy serves at
+# https://heart.2-29-187-39.sslip.io (deploy/heart.Caddyfile), with the emulator package at
+# /emu/x2heart-emu.tgz, which a Mac runs by npx; and the gym in /opt/x2heart, which the unit
+# x2heart-gym runs (deploy/x2heart-gym.service).  A second run with nothing changed reloads and restarts nothing.
 #
 # The scripts/setup.sh of x2-tix rewrites /etc/caddy/Caddyfile whole and drops the heart block,
 # so run this script again after it.
@@ -20,11 +21,14 @@ cd "$(dirname "$0")/.."
 put() {
     rsync -rlpog --checksum --chown=root:root --chmod=D755,F644 "$@"
 }
-(cd pwa && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build && pnpm build:gym)
+(cd pwa && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build && pnpm build:gym && pnpm build:emu)
+# the emulator's tarball holds no time, so an unchanged one sends nothing
+install -d pwa/dist/emu && cp pwa/dist-emu/x2heart-emu.tgz pwa/dist/emu/
 
 ssh "$host" 'install -d -m 755 /srv/x2heart /opt/x2heart && install -d -m 700 /etc/x2heart'
 put --delete pwa/dist/ "$host:/srv/x2heart/"
 echo "deploy: the page is live on $host:/srv/x2heart"
+echo "deploy: the Mac runs the strap emulator by npx -y --package=https://heart.2-29-187-39.sslip.io/emu/x2heart-emu.tgz x2heart-emu"
 
 # The gym creates /home/<member> and /club/sim, so it logs in as root; copy root's token out of
 # the X2 container once, never printing it

@@ -36,6 +36,7 @@ stage 1 (docs/design.md, section 13).
 | X2 TypeScript client | `pwa/lib_x2cli/`   | 3                 |
 | X2 message codecs    | `pwa/gen/`         | 3                 |
 | strap emulator       | `pwa/src/strap/`   | 2, 14             |
+| strap emulator (Mac) | `pwa/emu/`         | 2                 |
 | stream writer        | `pwa/src/`         | 6                 |
 | gym simulator        | `pwa/sim/`         | 14                |
 | trainer screen       | `pwa/src/trainer/` | 7, 10             |
@@ -60,6 +61,14 @@ stage 1 (docs/design.md, section 13).
   and the gym simulator share the parser; the live strap replaces only the
   transport.  The modules import with `.ts` extensions so
   node runs them with no build.
+- `pwa/emu/`: `x2heart-emu`, the strap emulator for a Mac: it plays the
+  emulated Polar H10 on the real clock and serves its bytes over real
+  Bluetooth as a peripheral ("Polar H10 EMU01": Heart Rate 0x180D with 0x2A37
+  and 0x2A38, Battery 0x180F with 0x2A19), for `#/sensor` on a phone.
+  `serve.ts` maps the strap onto the GATT services, `bleno.ts` is the radio
+  through `@stoprocent/bleno` (a universal darwin binary, so no compiler),
+  `actes.ts` fetches and reads the ACTES recordings, `main.ts` takes the
+  options and keys, and `pack.sh` builds the npm tarball.
 - `pwa/src/x2log.ts` and `pwa/src/feed.ts`: the writer the sensor page and
   the gym simulator share.  `AppendLog` holds the records of one stream in an
   outbox until a sync or a reopen shows the stream holds them, and sends again
@@ -108,6 +117,20 @@ cd pwa && pnpm install && pnpm build && pnpm typecheck
 
 `pnpm test:strap` in `pwa/` checks the strap emulator and the parser under
 `node --test`.
+
+`node emu/main.ts --dry` in `pwa/` runs the Mac's strap emulator with no
+Bluetooth and prints each notification, its bytes and what they say;
+`--source gen:<seed>` plays a generated workout (the default, `gen:1`), and
+`--source actes:<1-18>` an ACTES cycle-ergometer test, which it fetches from
+PhysioNet once into `~/Library/Caches/x2heart-emu` (`~/.cache/x2heart-emu`
+off macOS), out of git; `--help` lists the options and keys.  `pnpm test:emu`
+checks that the bytes it notifies parse into the source's RR, heart rate and
+contact, and its ACTES reader.  `pnpm build:emu` builds
+`pwa/dist-emu/x2heart-emu.tgz`, the npm package `x2heart-emu`: an esbuild
+bundle that installs `@stoprocent/bleno`; the tarball holds no time, so an
+unchanged build gives the same bytes.  Raise the version in
+`pwa/emu/package.json` with each change.  Assumption: npx keeps the package it
+installed under one name and version, and installs again for a new version.
 
 `pnpm sim` in `pwa/` plays 40 members into the instance `X2INITDIR` names
 (`--initdir`, or `--gw <host:port|url> --token <t>`) until every workout ends;
@@ -220,6 +243,20 @@ changed.  It copies every file as root:root with modes 644 and 755 by content
 (`rsync --checksum`), so a file of unchanged content keeps its time, and it
 runs `systemctl daemon-reload` when the unit changed or systemd reports
 NeedDaemonReload.  A second run reloads and restarts nothing.
+
+The script also publishes the strap emulator at
+https://heart.2-29-187-39.sslip.io/emu/x2heart-emu.tgz.  A Mac with Node 20 or
+newer, and no checkout or compiler, runs it with:
+
+```
+npx -y --package=https://heart.2-29-187-39.sslip.io/emu/x2heart-emu.tgz x2heart-emu --source actes:3
+```
+
+macOS asks once to allow the terminal app Bluetooth (System Settings > Privacy
+& Security > Bluetooth).  Keys: `d` drops the link for 8 s, `c` takes the skin
+contact off or gives it back, `q` quits.  CoreBluetooth gives a peripheral no
+call that drops a link, so `d` stops advertising and silences the strap while
+the phone stays connected; turn the Mac's Bluetooth off to drop the link.
 
 - WARNING: the scripts/setup.sh of x2-tix rewrites `/etc/caddy/Caddyfile`
   whole and drops the heart block; run `scripts/deploy-demo.sh` again after it.

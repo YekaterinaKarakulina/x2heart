@@ -1,0 +1,15 @@
+{
+  "name": "x2heart-emu",
+  "version": "0.1.0",
+  "description": "A Polar H10 heart-rate strap emulator for a Mac, for the x2heart sensor page",
+  "type": "module",
+  "bin": {
+    "x2heart-emu": "emu.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@stoprocent/bleno": "0.13.1"
+  }
+}

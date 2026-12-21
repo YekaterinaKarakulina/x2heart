@@ -12,6 +12,9 @@ no medical device.
   client (pwa/lib_x2cli/ and pwa/gen/, copies from x2sdk 0.2.1, pwa/X2SDK_VERSION), the strap
   emulator (pwa/src/strap/) and the lossless stream writer (pwa/src/x2log.ts,
   pwa/src/feed.ts).
+- [pwa/emu/](pwa/emu/): `x2heart-emu`, a Polar H10 emulator for a Mac that a phone's
+  `#/sensor` reaches over real Bluetooth; it plays a generated workout or an ACTES
+  recording, and the demo serves it for npx.
 - [pwa/sim/](pwa/sim/): the gym simulator: `pnpm sim` plays 40 members into X2, in one wave
   or continuously (`--continuous`), and
   `pnpm sim:check` checks that each record arrives once through strap and network drops.

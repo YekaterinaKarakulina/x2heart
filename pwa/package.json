@@ -13,11 +13,13 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:strap": "node --test src/strap/strap.test.ts",
+    "test:emu": "node --test emu/emu.test.ts",
     "sim": "tsx sim/main.ts",
     "sim:check": "tsx sim/check.ts",
     "check:trainer": "tsx check/trainer.ts",
     "check:sensor": "tsx check/sensor.ts",
-    "build:gym": "esbuild sim/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-gym/gym.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+    "build:gym": "esbuild sim/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-gym/gym.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\"",
+    "build:emu": "sh emu/pack.sh"
   },
   "dependencies": {
     "react": "^19.3.1",
