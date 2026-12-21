@@ -102,3 +102,95 @@ main {
 @keyframes blink {
   50% { border-color: #f44; }
 }
+
+.sensor {
+  max-width: 40rem;
+}
+
+.sensor .form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.sensor input {
+  width: 8rem;
+  font-size: 1rem;
+}
+
+.sensor .note {
+  color: #aaa;
+  font-size: 0.85rem;
+}
+
+.sensor .buttons {
+  display: flex;
+  gap: 0.8rem;
+  margin: 0.8rem 0;
+}
+
+.sensor button {
+  font-size: 1.1rem;
+  padding: 0.5rem 1rem;
+}
+
+.sensor .now {
+  display: flex;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.sensor .bpm {
+  font-size: 3.5rem;
+  font-weight: 700;
+}
+
+.sensor .unit {
+  font-size: 1rem;
+  font-weight: 400;
+  margin-left: 0.3rem;
+}
+
+.sensor .state {
+  font-size: 0.9rem;
+}
+
+.chart {
+  margin: 0.8rem 0 0;
+  position: relative;
+}
+
+.chart figcaption {
+  font-size: 0.85rem;
+  color: #aaa;
+}
+
+.chart svg {
+  width: 100%;
+  height: 8rem;
+  background: #1b1b1b;
+}
+
+.chart polyline {
+  fill: none;
+  stroke: #f55;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart circle {
+  fill: #6af;
+}
+
+.chart .axis {
+  position: absolute;
+  top: 1.2rem;
+  bottom: 0;
+  left: 0.2rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #888;
+}

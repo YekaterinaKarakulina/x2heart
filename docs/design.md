@@ -63,6 +63,16 @@ Differences from Myzone, Polar Club and OTbeat:
   writer; the live strap replaces only the Web Bluetooth transport.  The code is in
   `pwa/src/strap/`: the strap interface in the terms of Web Bluetooth, the emulator, the
   workout generator and the parser.
+- The live transport (`pwa/src/strap/webbt.ts`) reads a strap over the browser's Web
+  Bluetooth: a tap opens the browser's chooser of devices that offer the Heart Rate service
+  (0x180D), with the Battery service (0x180F) optional; each connect starts the
+  notifications of 0x2A37 and 0x2A19 and reads the battery once, and after a lost link the
+  page connects to the same device again with no chooser.  The strap's `dev` is its device
+  name, lowercase with dashes, and the browser's device id: `polar-h10-a1b2c3d4:<id>`.  It
+  uses the core of the API that Chrome and Bluefy share (requestDevice with a services
+  filter, connect, services, characteristics, notifications, reads, and the disconnect
+  event).  iOS Safari has no Web Bluetooth, so an iPhone opens the page in Bluefy, and
+  Bluefy demands HTTPS.
 - The generator drives the heart rate after the load of a profile (warm-up, intervals,
   cool-down) between the resting and the max heart rate, lagging by tens of seconds; the
   spread of RR falls with the load; premature beats with a compensatory pause, skin contact
@@ -293,12 +303,23 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
      silence time) sit in `localStorage` under `x2heart.trainer`; a member's `zone_pct` from
      `profile` replaces the zone bounds for that member.  The X2 token sits under
      `x2heart.token` until the account service exists.
-2. Member, now: heart rate, zone, calories, workout time, strap state.
-3. Member, workout summary: time in zones, calories, TRIMP, recovery.
-4. Member, progress: weekly TRIMP, morning HRV and resting heart rate, recovery over 30 and
+2. Sensor (`#/sensor?club=<c>`): the member's strap over Web Bluetooth.  Connect strap
+   picks the strap, creates the member's `hr`, `sensor` and `session` and the club's floor
+   where they are missing, starts the session and marks the member in on
+   `/club/<c>/floor`, so the trainer screen shows the tile; the page holds the link and
+   connects again after each drop.  It shows the heart rate, link, skin contact and
+   battery, the records queued and the records X2 holds, and charts heart rate and RR over
+   the last 5 minutes.  Drop link cuts the link to exercise the reconnect; End workout
+   ends the session, marks the member out and waits until X2 holds every record.
+   - Login: the token sits under `x2heart.token` and the member's name under
+     `x2heart.user`; the link `#/sensor?user=<u>&token=<id.secret>` stores both and leaves
+     the address bar.  The token is the member's own, never root's.
+3. Member, now: heart rate, zone, calories, workout time, strap state.
+4. Member, workout summary: time in zones, calories, TRIMP, recovery.
+5. Member, progress: weekly TRIMP, morning HRV and resting heart rate, recovery over 30 and
    90 days.
-5. Member: PAR-Q+, morning measurement, access: who has it, to what, a "close" button.
-6. Doctor: the list of members, the limits form, a report: summaries, load, HRV, "show a
+6. Member: PAR-Q+, morning measurement, access: who has it, to what, a "close" button.
+7. Doctor: the list of members, the limits form, a report: summaries, load, HRV, "show a
    doctor" flags.
 
 ## 11. Deployment
@@ -348,7 +369,8 @@ The steps of the app's base:
 
 Stage 1, a live gym on one cluster, is done after step 3: a simulator of 50 members writes
 into one X2 cluster for an hour, the trainer screen shows each, and the link-drop test
-passes.  Step 1 on a live Polar H10 gets checked when a strap arrives.
+passes.  Step 1 runs on the sensor page against a strap emulator over Bluetooth; it gets
+checked on a live Polar H10 when a strap arrives.
 
 Stage 2: steps 4 and 5.
 
@@ -400,6 +422,21 @@ recordings (MIT-BIH), a native iOS app, other sensors.
      the alert follow from that heart rate and the member's limits.
   5. Check that after the workouts end only gym07's tile stays: a strap that turns off
      closes no session.
+- `pnpm check:sensor` in `pwa/` (`pwa/check/sensor.ts`) checks the sensor page:
+  1. Start a local cluster, or take the one that `--initdir`, `--gw` (with the member's
+     token) or `--fake` names; start the dev server on port 5192 and open `#/sensor` in
+     headless Chrome through the login link, with `pwa/check/fakebt.ts`, an emulated Polar
+     H10 behind a fake `navigator.bluetooth`.
+  2. Check that the link stored the user and the token and left the address bar.
+  3. Tap Connect strap; check that the page asked for the Heart Rate service, shows a heart
+     rate, and that the trainer screen shows a live tile for the member.
+  4. Tap Drop link, then take the strap out of reach for 4 s; check that the link goes down
+     and up each time.
+  5. Tap End workout; check that the page reports every record in X2 and that the tile goes.
+  6. Read `hr`, `sensor` and `session` back; check that each holds each record the page
+     queued once, in order, that `sensor` holds the link going up and down at each connect,
+     drop and the end, that `session` ends with an end time, and that the member's last
+     floor marks are `in`, then `out`.
 - No recorded workouts exist: physionet.org holds no open set of continuous chest-strap RR
   during workouts.  MMASH (ODbL): strap RR over a day with no workouts;
   wearable-device-dataset (ODC-BY): IBI from an E4 wristband during exercise with gaps over

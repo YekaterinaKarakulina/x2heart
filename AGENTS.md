@@ -39,6 +39,7 @@ stage 1 (docs/design.md, section 13).
 | stream writer        | `pwa/src/`         | 6                 |
 | gym simulator        | `pwa/sim/`         | 14                |
 | trainer screen       | `pwa/src/trainer/` | 7, 10             |
+| sensor page          | `pwa/src/sensor/`  | 2, 6, 10          |
 | PWA checks           | `pwa/check/`       | 14                |
 | userproc             | `proc/<name>/`     | 7                 |
 | account service      | `accounts/`        | 3, 9              |
@@ -53,10 +54,11 @@ stage 1 (docs/design.md, section 13).
   which dials the gateway at `/.well-known/x2` of the page's origin.
 - `pwa/src/strap/`: the strap interface in the terms of Web Bluetooth
   (`strap.ts`), the parser of Heart Rate Measurement and Battery Level into
-  records (`parse.ts`), the emulated Polar H10 (`emu.ts`), and the beat
-  sources it plays: a recording or a generated workout (`beats.ts`).  The
-  sensor page and the gym simulator share the parser; the live strap of step 1
-  replaces only the transport.  The modules import with `.ts` extensions so
+  records (`parse.ts`), the emulated Polar H10 (`emu.ts`), the beat sources
+  it plays: a recording or a generated workout (`beats.ts`), and the live
+  transport over the browser's Web Bluetooth (`webbt.ts`).  The sensor page
+  and the gym simulator share the parser; the live strap replaces only the
+  transport.  The modules import with `.ts` extensions so
   node runs them with no build.
 - `pwa/src/x2log.ts` and `pwa/src/feed.ts`: the writer the sensor page and
   the gym simulator share.  `AppendLog` holds the records of one stream in an
@@ -74,8 +76,16 @@ stage 1 (docs/design.md, section 13).
   computes the percent of the max heart rate, the zone, the alert and the
   sensor state of a tile, and `settings.ts` holds the screen's settings and
   their defaults.  `src/pages/trainer.tsx` draws the tiles.
+- `pwa/src/sensor/`: the sensor page's model: `workout.ts` holds the strap
+  connected, writes its records through `MemberFeed` and marks the member in
+  and out on `/club/<c>/floor`; `login.ts` stores the user and token of a
+  login link `#/sensor?user=<u>&token=<t>`.  `src/pages/sensor.tsx` draws
+  the page and its charts.  iOS Safari has no Web Bluetooth, so an iPhone
+  opens the page in the Bluefy browser, over HTTPS.
 - `pwa/check/`: checks that drive the PWA in headless Chrome through
-  playwright-core; `trainer.ts` is `pnpm check:trainer`.
+  playwright-core; `trainer.ts` is `pnpm check:trainer`, `sensor.ts` is
+  `pnpm check:sensor`, and `fakebt.ts` is the fake `navigator.bluetooth`
+  with an emulated Polar H10 that `sensor.ts` loads into the page.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk 0.2.1 (`pwa/X2SDK_VERSION`).
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk 0.2.1 that `lib_x2cli` imports.
 - `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
@@ -125,6 +135,15 @@ cluster.
 `#/trainer` in `/usr/bin/google-chrome` headless, and checks the tiles: one
 per member, a member who leaves, no skin contact, a silent strap, an alert
 above a limit, and each zone.
+
+`pnpm check:sensor --fake` in `pwa/` (or `--initdir`, or `--gw` with a member's
+`--token`, never root's, since the page holds it) starts the dev server on port
+5192, opens `#/sensor` through a login link in headless Chrome with an emulated
+Polar H10 behind a fake `navigator.bluetooth`, connects, drops the link from the
+page and from the strap, ends the workout, and checks that `hr`, `sensor` and
+`session` hold each record the page queued once, in order, and that the trainer
+screen showed the member's tile while the workout ran.  `--user` names the
+member (`phone01`).
 
 The demo X2 runs both checks with no local cluster: the x2sdk 0.2.1 instance
 of x2-tix on the human's Hetzner server, environment `dev1`, whose root token

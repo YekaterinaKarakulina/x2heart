@@ -12,8 +12,9 @@
 // taken, so a record sent twice lands once.
 //
 // Every syncMs the log asks where the stream ends, so the outbox holds only
-// the records of the last seconds.  The outbox lives in memory here; the sensor page keeps it in IndexedDB, so a
-// reload of the page loses nothing either.
+// the records of the last seconds.  The outbox lives in memory, so a reload
+// of the sensor page loses the records not yet in the stream.  TODO: keep it
+// in IndexedDB (docs/design.md, section 6).
 import { RawRecord, type Client } from '../lib_x2cli/client'
 import { ReopenedError, openWriter, type Writer } from '../lib_x2cli/writer'
 

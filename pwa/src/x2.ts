@@ -14,6 +14,9 @@ export function SameOriginGw(): string {
 // Client gave up for good.
 export type LinkState = 'dialing' | 'live' | 'offline' | 'ended'
 
+// What the app shell gives each page: the Client and the state of its link.
+export type PageProps = { client: Client | null; link: LinkState }
+
 // Run one Client on the same-origin gateway while the calling component is
 // mounted, and return it with the state of its link.  It logs in with the
 // token localStorage holds under "x2heart.token", else with no credentials.

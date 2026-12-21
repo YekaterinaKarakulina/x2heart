@@ -5,10 +5,10 @@
 // against them.  Each tile carries its values in data- attributes for
 // pnpm check:trainer.
 import { useEffect, useState } from 'react'
-import type { Client } from '../../lib_x2cli/client'
 import { Floor } from '../trainer/floor.ts'
 import { LoadSettings } from '../trainer/settings.ts'
 import { TileOf, type Tile } from '../trainer/tile.ts'
+import type { PageProps } from '../x2'
 
 // How often the screen draws again: the silence of a member grows with no
 // record arriving.
@@ -58,7 +58,7 @@ function TileView({ t }: { t: Tile }) {
   )
 }
 
-export function TrainerPage({ client }: { client: Client | null }) {
+export function TrainerPage({ client }: PageProps) {
   const [settings] = useState(LoadSettings)
   const [floor, setFloor] = useState<Floor | null>(null)
   const [, setDraw] = useState(0)

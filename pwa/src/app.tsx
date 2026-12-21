@@ -46,7 +46,7 @@ export function App() {
         <span className={`link ${link}`}>{LINK_TEXT[link]}</span>
       </nav>
       <main>
-        <Page client={client} />
+        <Page client={client} link={link} />
       </main>
     </>
   )

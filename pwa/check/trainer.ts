@@ -23,8 +23,7 @@
 //
 //   pnpm check:trainer [--fake | --initdir <dir> | --gw <host:port|url> --token <t> --env <e>]
 //                      [--n 40] [--sec 80] [--port 5191] [--chrome /usr/bin/google-chrome] [--shot file.png]
-import { spawn, type ChildProcess } from 'node:child_process'
-import path from 'node:path'
+import type { ChildProcess } from 'node:child_process'
 import { chromium, type Page } from 'playwright-core'
 import { ParseOpts, USAGE } from '../sim/args.ts'
 import { MakeLink, StartCluster, InstanceTarget, type Cluster, type Target } from '../sim/cluster.ts'
@@ -32,8 +31,8 @@ import { ServeFake } from '../sim/fakews.ts'
 import { RunGym, type MemberRun } from '../sim/gym.ts'
 import { TRAINER_DEFAULTS } from '../src/trainer/settings.ts'
 import { PctOf, ZoneOf } from '../src/trainer/tile.ts'
+import { DevServer } from './devserver.ts'
 
-const PWA = path.resolve(import.meta.dirname, '..')
 const OVER = 'gym03'
 const NOCONTACT = 'gym05'
 const STOP = 'gym07'
@@ -99,32 +98,6 @@ async function Until(page: Page, what: string, end: number, pred: (s: Shown[]) =
 }
 
 const tile = (s: Shown[], user: string) => s.find((t) => t.user === user)
-
-// Start the dev server on PORT relaying to GW; settle once it answers.
-async function DevServer(gw: string, port: string): Promise<ChildProcess> {
-  const proc = spawn(path.join(PWA, 'node_modules/.bin/vite'), [], {
-    cwd: PWA,
-    env: { ...process.env, X2HEART_GW: gw, X2HEART_PORT: port },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  proc.stdout!.on('data', (b) => process.stdout.write(`vite: ${b}`))
-  proc.stderr!.on('data', (b) => process.stdout.write(`vite: ${b}`))
-  const end = Date.now() + 30000
-  for (;;) {
-    try {
-      if ((await fetch(`http://127.0.0.1:${port}/`)).ok) {
-        return proc
-      }
-    } catch {
-      // not up yet
-    }
-    if (Date.now() > end || proc.exitCode !== null) {
-      proc.kill()
-      throw new Error(`the dev server did not answer on port ${port}`)
-    }
-    await new Promise((done) => setTimeout(done, 300))
-  }
-}
 
 let cluster: Cluster | null = null
 let stopFake = () => {}

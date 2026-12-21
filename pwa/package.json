@@ -16,6 +16,7 @@
     "sim": "tsx sim/main.ts",
     "sim:check": "tsx sim/check.ts",
     "check:trainer": "tsx check/trainer.ts",
+    "check:sensor": "tsx check/sensor.ts",
     "build:gym": "esbuild sim/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist-gym/gym.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
   },
   "dependencies": {
