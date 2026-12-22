@@ -334,13 +334,17 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   minutes after its latest record (`timeout`, `end` the last `zones` record).  Records of
   a closed workout that come later change nothing.  With no input at all the summary waits
   for the next one.
-- The first start of summary on the demo got each stream's history in order, but the
-  streams interleaved in another order than the partition's: a `recovery` record came
-  before the `session` and `zones` of its workout.  So summary takes the records of
-  different streams in any order: any of them opens a workout, the latest `calories` and
-  `recovery` record by `t` count, and the close waits for the member's `zones`.  A workout
-  that began before `-since` writes no record, since the history before the start may
-  hold it in pieces.
+- The catch-up of a checkpointing reader (the first start, and a resume from the cut)
+  delivers each input's records in order, but the inputs interleaved in another order
+  than the partition's (`x2read -inorder` merges them; lib_x2cli does not).  On the
+  demo's first start of summary a `recovery` record came before the `session` and `zones`
+  of its workout, and the clock, moved by other streams, timed out workouts that a lone
+  `calories` or `recovery` record had opened.  So summary takes the records of different
+  streams in any order: any of them opens a workout, the `calories` and `recovery`
+  records of the latest `t` count, and a close by `end` waits for the member's `zones`.  A
+  workout that began before `-since` writes no record, so the first start, whose catch-up
+  holds the whole history, writes none of the workouts it cut.  A resume catches up a few
+  minutes from its checkpoint, shorter than the 30-minute timeout.
 - summary counts the time of `zones` records as calories counts `hr` records: a record with
   a zone counts the time since the record before it, when that one had a zone too and lies
   5 s or less back, in its own zone.  `trimp` is Edwards': the minutes in zone k times k,
