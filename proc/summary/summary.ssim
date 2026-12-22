@@ -39,7 +39,7 @@ dmmeta.field  field:command.summary.snap        arg:algo.cstring  reftype:Val  d
 dmmeta.field  field:command.summary.anchor      arg:algo.cstring  reftype:Val  dflt:'"/userproc/summary/anchor"'   comment:"First output, never written: it keeps the outputs' order"
 dmmeta.field  field:command.summary.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/session, zones, calories, recovery"
 dmmeta.field  field:command.summary.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts summary"
-dmmeta.field  field:command.summary.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit the summary of a workout whose end (ms) is at or above this; earlier ones only set the state"
+dmmeta.field  field:command.summary.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit for workouts that end (ms) at or above this; earlier ones set the state"
 dmmeta.field  field:command.summary.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
 dmmeta.ccmdline  ctype:command.summary  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
 dmmeta.cfmt  cfmt:command.summary.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""
