@@ -33,4 +33,10 @@ no medical device.
   builds it in the pinned x2sdk image on the demo server, and [test/zones/](test/zones/)
   checks it there in a throwaway X2 with a stop and a restart.  The demo X2 runs it, and the
   trainer screen shows the zones and alerts it writes.
+- [proc/calories/](proc/calories/) and [proc/recovery/](proc/recovery/): the calories
+  userproc (Keytel's energy from heart rate, weight, age and sex, once a minute) and the
+  recovery userproc (the heart-rate drop in the minute after each stretch in zone 4 or 5),
+  built and run as zones is; they share the JSON code of [proc/lib/](proc/lib/), and
+  [test/proc-check.sh](test/proc-check.sh) checks each (`test/calories/check.sh`,
+  `test/recovery/check.sh`).
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.

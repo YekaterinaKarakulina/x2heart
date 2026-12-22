@@ -242,7 +242,7 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 |-----------|------------------------------------|---------------|---------------------------------------------------------|
 | zones     | hr, sensor, limits, profile        | zones, alerts | zone by percent of max, leaving the limits              |
 | calories  | hr, profile                        | calories      | calories from heart rate, weight, age and sex (Keytel)  |
-| recovery  | hr, session                        | recovery      | heart-rate drop in 60 s after the load ends             |
+| recovery  | hr, limits, profile                | recovery      | heart-rate drop in 60 s after the load ends             |
 | summary   | session, zones, calories, recovery | summary       | the workout summary                                     |
 | trimp     | summary                            | load          | Edwards TRIMP: minutes in a zone × the zone number      |
 | hrv       | hr, session                        | hrv           | RMSSD and resting heart rate of the morning measurement |
@@ -271,6 +271,35 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   The skin contact comes from the `hr` or `sensor` record of the latest `t`: the phone
   sends the two streams apart, so the partition may hold a `sensor` record before an `hr`
   record of an earlier time, whose older contact would end `no_contact` and start it again.
+- calories integrates Keytel's energy rate over each session's `hr` records: kcal/min =
+  (-55.0969 + 0.6309 HR + 0.1988 kg + 0.2017 age) / 4.184 for a man and (-20.4022 + 0.4472
+  HR - 0.1263 kg + 0.074 age) / 4.184 for a woman (Keytel et al., J Sports Sci 2005, the
+  equations with no VO2max), held at or above 0.  A record with a heart rate counts the time
+  since the record before it at its own rate; a gap above 5 s, a heart rate of 0 or no
+  skin contact counts nothing.  calories writes a record at each full minute since the
+  session's first `hr` record: `t` is the minute mark, `kcal_min` the mean rate since the
+  last record, and `kcal` the total since the session began; the last part-minute of a
+  workout rides in no record.
+- calories takes `kg`, `age` and `sex` from the last `profile` record.  A member with no
+  weight or no age gets no `calories` record: a guessed weight would show a number that
+  looks measured.  A member with no `sex` (or another value) gets the mean of the two
+  equations, which lies within the spread of the two.
+- recovery measures the heart-rate drop after each load of a session.  A load is a stretch
+  of `hr` records in zone 4 or 5 (zones' rule: the max from `limits`, else 220 - age; the
+  bounds from `profile.zone_pct`, else 50/60/70/80/90 %) that lasts 30 s or more; a record
+  with no heart rate or no skin contact neither ends nor measures it.  The load ends at
+  the last record in zone 4 or 5 when the next record falls below it, and a return to zone
+  4 within 60 s continues the load.  The first record 60-65 s after the load end gives
+  `bpm_60s`; `peak_bpm` is the highest heart rate of the load, `drop_60s` their difference,
+  and `t` the load end.  A record missing in those 5 s, or the heart rate back in zone 4 at
+  60 s, gives no `recovery` record for that load.  An interval workout writes one record
+  per hard round, and the session's last record is the workout's recovery: the generated
+  workout ends with an easy round and a 5-10-minute cool-down.  recovery takes the session
+  from `hr.sess`, so it reads no `session`.  A member with neither a max nor an age gets no
+  `recovery` record.
+- The drop counts from the peak, so it holds the fall to the zone-4 bound and the minute
+  after it.  The generator's heart rate follows the load with a 30 s lag and drops 60-70
+  bpm; assumption: a real heart drops less, about 15-40 bpm.
 - One zones process serves every member.  A userproc template with `-cut` runs one child
   per stream of a cut, and a cut over `/home/%/heart/hr@eof` takes `%` in the middle of the
   path, but a child reads exactly one input, and zones needs four per member; 80 children
@@ -290,6 +319,10 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 - The first output is known by its place in the declaration order, so zones declares an
   anchor stream it never writes before the members' outputs, and members may come in
   between restarts.
+- calories and recovery run the same way, each as one process for every member with its
+  own `-run` script, cut, snapshot and anchor.  Their `-run` scripts also make a member's
+  missing `limits` and `profile`, since a checkpointing reader reads only the streams it
+  declared at its start, and the gym writes a member's profile after the member's `hr`.
 
 ## 8. Access
 
@@ -375,11 +408,11 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   of the demo (`scripts/demo-member.sh`, user `iphone01`) gets the role `club-sim-member` of
   section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
   `/home/<u>/heart` for the screen.
-- The demo X2 runs the zones userproc from `/x2sdk/temp/x2heart/zones`, on the volume
-  `x2temp` of the container x2, so the binary outlives the container that x2-tix makes
-  again.  It reads every member under `/home` with an `hr` stream and the floor
-  `/club/sim/floor`; its `-since` is the moment of its creation, so the history before it
-  writes no `zones` record.
+- The demo X2 runs the userprocs zones, calories and recovery from
+  `/x2sdk/temp/x2heart/<name>`, on the volume `x2temp` of the container x2, so the binary
+  outlives the container that x2-tix makes again.  Each reads every member under `/home`
+  with an `hr` stream and the floor `/club/sim/floor`; its `-since` is the moment of its
+  creation, so the history before it writes no record.
 - Cloud: x2aws.
 - Archive: x2s3 uploads `ecg` older than 30 days.
 - WARNING: the X2 docs describe no encryption of data at rest.  The OS encrypts the data
@@ -432,7 +465,7 @@ recordings (MIT-BIH), a native iOS app, other sensors.
 
 - `pnpm sim` in `pwa/` (`pwa/sim/`) plays a gym: N members (40 by default), each with a
   Polar H10 emulator, an X2 client, a start time and limits as a doctor would set them.  Each
-  writes `/home/gymNN/heart/hr`, `sensor`, `session` and `limits` and marks in
+  writes `/home/gymNN/heart/hr`, `sensor`, `session`, `limits` and `profile` and marks in
   `/club/<c>/floor` in real time.  Options drop the strap link and the X2 connection at
   random rates, drive a member above the cap (`--over`), remove the contact (`--nocontact`)
   and turn a strap off (`--stop`).  `--continuous` keeps N members on the floor from a pool
@@ -450,7 +483,7 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   4. Read each member's `hr`, `sensor` and `session`; check that each stream holds each
      parser record once, in order.
   5. Check that `sensor` holds a `link: "down"` record for each strap drop, that `session`
-     ends with an end time, `limits` with the member's limits, and that the member's last
+     ends with an end time, `limits` and `profile` with the member's, and that the member's last
      floor mark is `out`.
   6. With `--continuous`, check that a member left `in` by a crashed gym gets marked out,
      that each member who left got a successor, that the floor
@@ -509,6 +542,16 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   2. Check that `hr` has no gaps and no repeats against a run with no drops.
 - The userprocs get checked on recorded workouts: zones, calories, recovery and summary match
   a hand computation; a restart of a userproc leaves its output unchanged.
+- `test/<name>/check.sh` checks a userproc (zones, calories, recovery):
+  1. Run `rule_test.cpp`, the rules on records written by hand, with no X2.
+  2. Fold the three phase files through `ref.cpp` into the output of a run that never
+     stopped.
+  3. In a throwaway container of the pinned x2sdk image on the demo server, start a
+     one-node X2, write phase 1, run the userproc, stop it, write phase 2, start it again,
+     and write phase 3, whose new member's floor mark restarts it.
+  4. Check that each member's output holds the reference's records, each once, in order;
+     that the userproc resumed from a checkpoint and restarted for the new member; and that
+     its anchor stays empty.
 
 ## 15. Open questions
 
