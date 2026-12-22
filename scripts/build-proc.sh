@@ -4,11 +4,11 @@
 #   scripts/build-proc.sh <name>
 # proc/<name>/ holds <name>.ssim, the acr rows of the target; <name>.h, its header; the
 # sources, which go to cpp/<name>/ with the shared sources of proc/lib/; and <name>-run, a
-# start script, when there is one.  A
-# throwaway container (podman run --rm) of the image merges the rows into the image's tree,
-# runs amc and abt -target:<name>, and leaves the binary and the start script in
-# /var/lib/x2heart/proc/<name>/ on the server, which the deploy copies from.  It never
-# touches the container x2 or its volume x2temp.  X2HOST names the server.
+# start script, when there is one.  A throwaway container (podman run --rm) of the image
+# merges the rows into the image's tree, runs amc and abt -target:<name>, and leaves the
+# binary and the start script in /var/lib/x2heart/proc/<name>/ on the server, which the
+# deploy copies from.  It never touches the container x2 or its volume x2temp.  X2HOST names
+# the server.
 set -euo pipefail
 name="${1:?usage: scripts/build-proc.sh <name>}"
 host="${X2HOST:-root@2.29.187.39}"
