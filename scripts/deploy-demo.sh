@@ -89,57 +89,67 @@ else
 fi
 ssh "$host" 'sleep 5; systemctl is-active x2heart-gym; journalctl -u x2heart-gym -o cat -n 50 | grep -E "sim\.(setup|status|error)" | tail -1'
 
-# The zones userproc (docs/design.md, section 7).  Build it only when its sources or the pinned
-# image changed, since a build gives new bytes each time; copy the binary and zones-run into
-# the volume x2temp, which the container x2 mounts at /x2sdk/temp; create the userproc once,
-# with -since at that moment, so zones folds the members' history into its state and writes
-# nothing for it; restart it only when a file or the command changed.
-src_sha=$( (cd proc/zones && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - .; cat ../../pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
-if [ "$(ssh "$host" cat /var/lib/x2heart/proc/zones/src.sha 2>/dev/null || true)" != "$src_sha" ]; then
-    X2HOST="$host" scripts/build-proc.sh zones
-    ssh "$host" "echo $src_sha > /var/lib/x2heart/proc/zones/src.sha"
-    echo "deploy: built zones"
-fi
-ssh "$host" bash -s <<'EOF2'
+# The userprocs zones, calories and recovery (docs/design.md, section 7).  Build each only when
+# its sources or the pinned image changed, since a build gives new bytes each time; copy the
+# binary and <name>-run into the volume x2temp, which the container x2 mounts at /x2sdk/temp;
+# create the userproc once, with -since at that moment, so it folds the members' history into
+# its state and writes nothing for it; restart it only when a file or the command changed.
+# The hash reads the modes as 644 and 755, so the umask of a checkout leaves it alone.
+tarc() { tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a=rX,u+w -cf - "$@"; }
+for name in zones calories recovery; do
+    # a userproc that lists proc/lib/json.cpp hashes proc/lib too
+    if grep -q json.cpp "proc/$name/$name.ssim"; then
+        src_sha=$( (tarc -C proc "$name" lib; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
+    else
+        src_sha=$( (tarc -C "proc/$name" .; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
+    fi
+    if [ "$(ssh "$host" cat "/var/lib/x2heart/proc/$name/src.sha" 2>/dev/null || true)" != "$src_sha" ]; then
+        X2HOST="$host" scripts/build-proc.sh "$name"
+        ssh "$host" "echo $src_sha > /var/lib/x2heart/proc/$name/src.sha"
+        echo "deploy: built $name"
+    fi
+    ssh "$host" bash -s -- "$name" <<'EOF2'
 set -euo pipefail
-src=/var/lib/x2heart/proc/zones
+name="$1"
+src="/var/lib/x2heart/proc/$name"
 vol=$(podman volume inspect x2temp --format '{{.Mountpoint}}')
-dst="$vol/x2heart/zones"
-dir=/x2sdk/temp/x2heart/zones # $dst inside the container x2
+dst="$vol/x2heart/$name"
+dir="/x2sdk/temp/x2heart/$name" # $dst inside the container x2
 maxrestart=1000
 x2() { podman exec -i x2 bash -c 'cd /x2sdk && x2cli -r'; }
 install -d -m 755 "$vol/x2heart" "$dst"
 changed=0
-for f in zones zones-run; do
+for f in "$name" "$name-run"; do
     if ! cmp -s "$src/$f" "$dst/$f"; then
-        # a rename leaves a running zones its old file
+        # a rename leaves a running process its old file
         install -m 755 "$src/$f" "$dst/.$f.new" && mv -f "$dst/.$f.new" "$dst/$f"
         changed=1
     fi
 done
-row=$(echo 'userproc zones' | x2 | awk '$2 == "zones"')
+row=$(echo "userproc $name" | x2 | awk -v n="$name" '$2 == n')
 if [ -z "$row" ]; then
     date +%s%3N > "$src/since"
-    cmd="$dir/zones-run -floor:/club/sim/floor -since:$(cat "$src/since")"
+    cmd="$dir/$name-run -floor:/club/sim/floor -since:$(cat "$src/since")"
     echo "$cmd" > "$src/cmd"
-    echo "userproc zones -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
-    echo "deploy: created the userproc zones"
+    echo "userproc $name -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
+    echo "deploy: created the userproc $name"
     exit 0
 fi
-cmd="$dir/zones-run -floor:/club/sim/floor -since:$(cat "$src/since")"
+cmd="$dir/$name-run -floor:/club/sim/floor -since:$(cat "$src/since")"
 if [ "$cmd" != "$(cat "$src/cmd" 2>/dev/null)" ]; then
-    echo "userproc zones -update -cmd:'$cmd'" | x2 >/dev/null
+    echo "userproc $name -update -cmd:'$cmd'" | x2 >/dev/null
     echo "$cmd" > "$src/cmd"
-    echo "deploy: zones runs a new command"
+    echo "deploy: $name runs a new command"
 elif [ "$changed" = 1 ]; then
-    echo 'userproc zones -stop' | x2 >/dev/null
-    echo 'userproc zones -start' | x2 >/dev/null
-    echo "deploy: zones changed and restarted"
-elif ! podman exec x2 pgrep -x zones >/dev/null; then
+    echo "userproc $name -stop" | x2 >/dev/null
+    echo "userproc $name -start" | x2 >/dev/null
+    echo "deploy: $name changed and restarted"
+elif ! podman exec x2 pgrep -x "$name" >/dev/null; then
     # a spent restart budget leaves it down; -start restores the budget
-    echo 'userproc zones -start' | x2 >/dev/null
-    echo "deploy: zones was down and started"
+    echo "userproc $name -start" | x2 >/dev/null
+    echo "deploy: $name was down and started"
 else
-    echo "deploy: zones is unchanged"
+    echo "deploy: $name is unchanged"
 fi
 EOF2
+done
