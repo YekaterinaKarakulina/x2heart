@@ -267,8 +267,9 @@ userproc zones -create -t:native-api -maxrestart:<n> \
   restart.  `summary-run` takes the members with a `session` or `zones`
   stream and makes their missing `calories`, `recovery` and `summary`.
 - summary writes a workout's record 2 minutes after its session ends, by the
-  latest time any input names, or 30 minutes after its last record when the
-  session never ends (docs/design.md, section 7).
+  latest time any input names, once the member's `zones` reached the end, or
+  30 minutes after its last record when the session never ends; a workout
+  that began before `-since` gets none (docs/design.md, section 7).
 
 ### Rules
 <a href="#rules"></a>

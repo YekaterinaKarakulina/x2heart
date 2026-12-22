@@ -33,15 +33,17 @@ struct Workout {
     double cal_t = -1;      // the last calories record: its minute mark, kcal and kcal_min
     double cal_kcal = 0;
     double cal_rate = 0;
-    double drop = -1;       // drop_60s of the last recovery record
+    double drop = -1;       // drop_60s of the recovery record of the latest t
+    double drop_t = -1;     // that record's t
     double touch = -1;      // the latest time any record of the workout names
 };
 
-// What summary knows of one member: the open workouts by sess, and the sess of the last
-// closed ones, whose late records summary passes over.
+// What summary knows of one member: the open workouts by sess, the sess of the last
+// closed ones, whose late records summary passes over, and the latest t of its zones.
 struct Member {
     std::map<std::string, Workout> open;
     std::deque<std::string> closed;
+    double zones_t = -1;
 };
 
 // What summary knows of every member, by the member's directory /home/<u>/heart, and the
@@ -56,8 +58,10 @@ typedef std::vector<std::pair<std::string, std::string>> Out;
 
 // Fold the record TEXT of the input KIND (session, zones, calories, recovery or floor) of
 // the member DIR (empty for floor), then close each workout the clock has passed: one that
-// ended 2 minutes ago, or whose last record is 30 minutes old.  A closed workout with a
-// heart rate whose end is at or above SINCE emits a summary record into OUT.
+// ended 2 minutes ago, once the member's zones reached its end, or whose last record is 30
+// minutes old.  A closed workout with a heart rate that began at or above SINCE emits a
+// summary record into OUT.  The records of one stream come in order; those of different
+// streams may come in any order.
 void OnInput(State &st, const std::string &dir, const std::string &kind, const std::string &text,
              double since, Out &out);
 

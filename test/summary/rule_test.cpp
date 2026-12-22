@@ -72,7 +72,7 @@ static void Tick(State &st, long long t, Out &out, double since = 0) {
     In(st, kOther, "zones", Zones("other", t, 0, -1), out, since);
 }
 
-// Workout w1 of member a: a session from 1000 s to 1200 s (s = 1000 ms), one zones record
+// Workout w1 of member a: a session from 1000 s to 1150 s (s = 1000 ms), one zones record
 // a second from 1000 s to 1149 s: 30 s at 100 bpm in zone 1, 60 s at 150 in zone 3, 60 s
 // at 170 in zone 4; calories at 1060 s and 1120 s; a recovery record.
 static void Workout1(State &st, Out &out) {
@@ -89,14 +89,14 @@ static void Workout1(State &st, Out &out) {
         }
     }
     In(st, kDir, "recovery", Recovery("w1", 1100000, 40), out);
-    In(st, kDir, "session", Session("w1", 1000000, 1200000), out);
+    In(st, kDir, "session", Session("w1", 1000000, 1150000), out);
 }
 
 // zone_s: zone 1 counts the dt of 1001-1029 s (29 s; the first record has no dt), zone 3
 // 60 s, zone 4 60 s; trimp = (29 + 3*60 + 4*60)/60 = 7.48; bpm_avg = (30*100 + 60*150 +
 // 60*170)/150 = 148; kcal = 20 + 12 * 29/60 (the tail 1120-1149 s) = 25.8.
 static const char *kW1 =
-    "/home/a/heart {\"sess\":\"w1\",\"beg\":1000000,\"end\":1200000,\"zone_s\":[29,0,60,60,0],\"bpm_avg\":148,"
+    "/home/a/heart {\"sess\":\"w1\",\"beg\":1000000,\"end\":1150000,\"zone_s\":[29,0,60,60,0],\"bpm_avg\":148,"
     "\"bpm_max\":170,\"kcal\":25.8,\"trimp\":7.5,\"drop_60s\":40,\"ended\":\"session\",\"src\":\"summary-v1\"}\n";
 
 int main() {
@@ -105,13 +105,13 @@ int main() {
         State st;
         Out out;
         Workout1(st, out);
-        Tick(st, 1319999, out);
+        Tick(st, 1269999, out);
         Eq(Join(out), "", "nothing before the 2 minutes after the end");
-        Tick(st, 1320000, out);
+        Tick(st, 1270000, out);
         Eq(Join(out), kW1, "the summary record");
         out.clear();
         In(st, kDir, "zones", Zones("w1", 1150000, 170, 4), out);
-        In(st, kDir, "session", Session("w1", 1000000, 1200000), out);
+        In(st, kDir, "session", Session("w1", 1000000, 1150000), out);
         Tick(st, 9000000, out);
         Eq(Join(out), "", "late records of a closed workout write nothing");
     }
@@ -126,7 +126,7 @@ int main() {
         for (const std::string &rec : SnapOf(st)) {
             Check(FromSnap(back, rec, false), "snapshot record restores: " + rec);
         }
-        Tick(back, 1320000, out);
+        Tick(back, 1270000, out);
         Eq(Join(out), kW1, "the record after a snapshot");
         State none;
         int n = 0;
@@ -181,17 +181,54 @@ int main() {
            "\"bpm_max\":150,\"kcal\":null,\"trimp\":0.1,\"drop_60s\":null,\"ended\":\"timeout\",\"src\":\"summary-v1\"}\n",
            "the gap and the empty session");
     }
-    // a workout that ended before -since writes nothing; one after it does
+    // a workout that began before -since writes nothing; one that began at it does
     {
         State st;
         Out out;
         Workout1(st, out);
-        Tick(st, 1320000, out, 1200001);
+        Tick(st, 1270000, out, 1000001);
         Eq(Join(out), "", "before since");
         State st2;
         Workout1(st2, out);
-        Tick(st2, 1320000, out, 1200000);
+        Tick(st2, 1270000, out, 1000000);
         Eq(Join(out), kW1, "at since");
+    }
+    // the streams come in another order: recovery, calories and the session's end first,
+    // while another member moves the clock; the workout waits until the member's zones
+    // reach 10 s before the end
+    {
+        State st;
+        Out out;
+        In(st, kDir, "recovery", Recovery("w1", 1100000, 40), out);
+        In(st, kDir, "recovery", Recovery("w1", 1050000, 30), out);
+        In(st, kDir, "calories", Calories("w1", 1120000, 12, 20), out);
+        In(st, kDir, "calories", Calories("w1", 1060000, 8, 8), out);
+        In(st, kDir, "session", Session("w1", 1000000, 1150000), out);
+        Tick(st, 1400000, out);
+        Eq(Join(out), "", "no close before the member's zones reach the end");
+        for (int s = 1000; s < 1140; s++) {
+            int bpm = s < 1030 ? 100 : s < 1090 ? 150 : 170;
+            int zone = s < 1030 ? 1 : s < 1090 ? 3 : 4;
+            In(st, kDir, "zones", Zones("w1", s * 1000LL, bpm, zone), out);
+        }
+        Eq(Join(out), "", "zones at 1139 s are 11 s short of the end");
+        In(st, kDir, "zones", Zones("w1", 1140000, 170, 4), out);
+        Eq(Join(out),
+           "/home/a/heart {\"sess\":\"w1\",\"beg\":1000000,\"end\":1150000,\"zone_s\":[29,0,60,51,0],\"bpm_avg\":147,"
+           "\"bpm_max\":170,\"kcal\":24,\"trimp\":6.9,\"drop_60s\":40,\"ended\":\"session\",\"src\":\"summary-v1\"}\n",
+           "the record once the zones reach the end, with the latest recovery and calories");
+    }
+    // a strap that stopped before the session's end: the record 30 minutes after the end
+    {
+        State st;
+        Out out;
+        Workout1(st, out);
+        In(st, kDir, "session", Session("w1", 1000000, 1200000), out);
+        Tick(st, 1200000 + 30 * 60000 - 1, out);
+        Eq(Join(out), "", "waits for zones up to 30 minutes after the end");
+        Tick(st, 1200000 + 30 * 60000, out);
+        Check(Join(out).find("\"end\":1200000,") != std::string::npos && Join(out).find("\"ended\":\"session\"") != std::string::npos,
+              "the record 30 minutes after the end: " + Join(out));
     }
     std::printf("rule_test: %d checks, %d failed\n", n_check, n_fail);
     return n_fail ? 1 : 0;

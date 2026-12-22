@@ -13,8 +13,11 @@ const char *const SRC = "summary-v1";
 // The time after a session's end the summary waits for the zones, calories and recovery
 // records of its last seconds, which their userprocs write after the end.
 static const double kGraceMs = 120000;
-// The silence after which a workout whose session never ends (a strap that stopped) closes.
+// The silence after which a workout whose session never ends (a strap that stopped) closes,
+// and the time after its end a workout closes when the member's zones never reach the end.
 static const double kIdleMs = 30 * 60000;
+// How far before a session's end the member's zones must reach before the workout closes.
+static const double kEndSlackMs = 10000;
 // The longest gap between two zones records whose time counts.
 static const double kGapMs = 5000;
 static const double kMinMs = 60000;
@@ -76,6 +79,7 @@ static void OnSession(Member &m, const Obj &rec) {
 
 static void OnZones(Member &m, const Obj &rec) {
     double t = NumOf(rec, "t");
+    m.zones_t = t > m.zones_t ? t : m.zones_t;
     Workout *w = t >= 0 ? Find(m, StrOf(rec, "sess"), true) : nullptr;
     if (!w) {
         return;
@@ -105,7 +109,7 @@ static void OnZones(Member &m, const Obj &rec) {
 
 static void OnCalories(Member &m, const Obj &rec) {
     double t = NumOf(rec, "t");
-    Workout *w = Find(m, StrOf(rec, "sess"), false);
+    Workout *w = Find(m, StrOf(rec, "sess"), true);
     if (!w || t < w->cal_t) {
         return;
     }
@@ -116,12 +120,14 @@ static void OnCalories(Member &m, const Obj &rec) {
 }
 
 static void OnRecovery(Member &m, const Obj &rec) {
-    Workout *w = Find(m, StrOf(rec, "sess"), false);
-    if (!w) {
+    double t = NumOf(rec, "t");
+    Workout *w = Find(m, StrOf(rec, "sess"), true);
+    if (!w || t < w->drop_t) {
         return;
     }
     w->drop = NumOf(rec, "drop_60s");
-    Touch(*w, NumOf(rec, "t"));
+    w->drop_t = t;
+    Touch(*w, t);
 }
 
 static std::string Opt(double x, bool has, std::string (*fmt)(double)) {
@@ -132,9 +138,14 @@ static std::string Round(double x) {
     return Fmt(std::floor(x + 0.5));
 }
 
+// The start of workout W: its session's beg, else its first zones record.
+static double BegOf(const Workout &w) {
+    return w.sess_seen && w.beg >= 0 ? w.beg : w.first_t;
+}
+
 // The summary record of the workout SESS, which ended at END by the way ENDED names.
 static std::string RecordOf(const std::string &sess, const Workout &w, double end, const char *ended) {
-    double beg = w.sess_seen && w.beg >= 0 ? w.beg : w.first_t;
+    double beg = BegOf(w);
     std::string zone_s = "null";
     std::string trimp = "null";
     if (w.zoned) {
@@ -169,17 +180,17 @@ static void Close(const std::string &dir, Member &m, double clock, double since,
         const Workout &w = it.second;
         double end = -1;
         const char *ended = nullptr;
-        if (w.end >= 0 && clock >= w.end + kGraceMs) {
+        if (w.end >= 0 && clock >= w.end + kGraceMs && (m.zones_t >= w.end - kEndSlackMs || clock >= w.end + kIdleMs)) {
             end = w.end;
             ended = "session";
-        } else if (w.touch >= 0 && clock >= w.touch + kIdleMs) {
-            end = w.end >= 0 ? w.end : w.last_t;
+        } else if (w.end < 0 && w.touch >= 0 && clock >= w.touch + kIdleMs) {
+            end = w.last_t;
             ended = "timeout";
         }
         if (!ended) {
             continue;
         }
-        if (w.n_bpm > 0 && end >= since) {
+        if (w.n_bpm > 0 && BegOf(w) >= since) {
             out.push_back({dir, RecordOf(it.first, w, end, ended)});
         }
         done.push_back(it.first);
@@ -229,7 +240,8 @@ std::vector<std::string> SnapOf(const State &st) {
         for (const std::string &s : mit.second.closed) {
             closed += (closed.empty() ? "" : "\t") + s;
         }
-        ret.push_back("{\"dir\":" + Quote(mit.first) + ",\"closed\":" + Quote(closed) + "}");
+        ret.push_back("{\"dir\":" + Quote(mit.first) + ",\"closed\":" + Quote(closed) +
+                      ",\"zones_t\":" + FmtExact(mit.second.zones_t) + "}");
         for (const auto &wit : mit.second.open) {
             const Workout &w = wit.second;
             std::string ms = "[";
@@ -246,6 +258,7 @@ std::vector<std::string> SnapOf(const State &st) {
                           ",\"sum_bpm\":" + FmtExact(w.sum_bpm) + ",\"max_bpm\":" + FmtExact(w.max_bpm) +
                           ",\"cal_t\":" + FmtExact(w.cal_t) + ",\"cal_kcal\":" + FmtExact(w.cal_kcal) +
                           ",\"cal_rate\":" + FmtExact(w.cal_rate) + ",\"drop\":" + FmtExact(w.drop) +
+                          ",\"drop_t\":" + FmtExact(w.drop_t) +
                           ",\"touch\":" + FmtExact(w.touch) + "}");
         }
     }
@@ -267,6 +280,7 @@ bool FromSnap(State &st, const std::string &text, bool add) {
     }
     Member &m = st.members[dir];
     if (rec.count("closed")) {
+        m.zones_t = NumOf(rec, "zones_t");
         m.closed.clear();
         std::string closed = StrOf(rec, "closed");
         size_t pos = 0;
@@ -303,6 +317,7 @@ bool FromSnap(State &st, const std::string &text, bool add) {
     w.cal_kcal = NumOf(rec, "cal_kcal");
     w.cal_rate = NumOf(rec, "cal_rate");
     w.drop = NumOf(rec, "drop");
+    w.drop_t = NumOf(rec, "drop_t");
     w.touch = NumOf(rec, "touch");
     return true;
 }

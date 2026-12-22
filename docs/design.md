@@ -323,28 +323,38 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   anchor stream it never writes before the members' outputs, and members may come in
   between restarts.
 - summary writes one record per workout, a `sess` of `session.kind` `workout`, or a `sess`
-  of `zones` with no session record.  Example: a member ends the workout at 18:40, and
-  zones writes the last seconds' records a moment later; a strap that stopped never ends its
-  session.  Insight: summary needs a clock to wait by, and a wall clock would close a
-  workout at another input in a replay.  Solution: the clock is the latest time any input
-  names (`t`, `beg`, `end`, of every member and the floor), and a workout closes when the
-  clock passes its session's `end` by 2 minutes (`ended`: `session`), else its latest record
-  by 30 minutes (`timeout`, `end` the last `zones` record).  Records of a closed workout
-  that come later change nothing.  With no input at all the summary waits for the next one.
+  that `zones`, `calories` or `recovery` name with no session record.  Example: a member
+  ends the workout at 18:40, and zones writes the last seconds' records a moment later; a
+  strap that stopped never ends its session.  Insight: summary needs a clock to wait by,
+  and a wall clock would close a workout at another input in a replay.  Solution: the clock
+  is the latest time any input names (`t`, `beg`, `end`, of every member and the floor).  A
+  workout closes when the clock passes its session's `end` by 2 minutes and the member's
+  `zones` reached 10 s before the `end` (`ended`: `session`); when the zones never get
+  there (the link dropped before the end), 30 minutes after the `end`; with no `end`, 30
+  minutes after its latest record (`timeout`, `end` the last `zones` record).  Records of
+  a closed workout that come later change nothing.  With no input at all the summary waits
+  for the next one.
+- The first start of summary on the demo got each stream's history in order, but the
+  streams interleaved in another order than the partition's: a `recovery` record came
+  before the `session` and `zones` of its workout.  So summary takes the records of
+  different streams in any order: any of them opens a workout, the latest `calories` and
+  `recovery` record by `t` count, and the close waits for the member's `zones`.  A workout
+  that began before `-since` writes no record, since the history before the start may
+  hold it in pieces.
 - summary counts the time of `zones` records as calories counts `hr` records: a record with
   a zone counts the time since the record before it, when that one had a zone too and lies
   5 s or less back, in its own zone.  `trimp` is Edwards': the minutes in zone k times k,
   summed over zones 1-5.  `bpm_avg` and `bpm_max` take the `zones` records with a heart
   rate.  With no zone in any record (no max and no age), `zone_s` and `trimp` are null.
-- summary's `kcal` is the last `calories` record's `kcal` plus its `kcal_min` times the time
-  from its minute mark to the last `zones` record with a heart rate: calories writes no
-  record for the last part-minute.  With no `calories` record, `kcal` is null.  `drop_60s`
-  is the session's last `recovery` record's, else null.  A workout with no heart rate gets
-  no record.
+- summary's `kcal` is the `kcal` of the session's `calories` record of the latest `t` plus
+  its `kcal_min` times the time from its minute mark to the last `zones` record with a
+  heart rate: calories writes no record for the last part-minute.  With no `calories`
+  record, `kcal` is null.  `drop_60s` is that of the session's `recovery` record of the
+  latest `t`, else null.  A workout with no heart rate gets no record.
 - calories, recovery and summary run the same way, each as one process for every member
   with its own `-run` script, cut, snapshot and anchor.  summary reads the members with a
-  `session` or a `zones` stream.  Their `-run` scripts also make a member's
-  missing `limits` and `profile`, since a checkpointing reader reads only the streams it
+  `session` or a `zones` stream.  The `-run` scripts of calories and recovery also make a
+  member's missing `limits` and `profile`, since a checkpointing reader reads only the streams it
   declared at its start, and the gym writes a member's profile after the member's `hr`.
 
 ## 8. Access
