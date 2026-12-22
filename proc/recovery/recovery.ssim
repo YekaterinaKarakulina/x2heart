@@ -1,0 +1,45 @@
+dev.gitfile  gitfile:bin/recovery
+dev.gitfile  gitfile:cpp/gen/recovery_gen.cpp
+dev.gitfile  gitfile:cpp/recovery/recovery.cpp
+dev.gitfile  gitfile:cpp/recovery/rule.cpp
+dev.gitfile  gitfile:cpp/recovery/rule.h
+dev.gitfile  gitfile:cpp/recovery/json.cpp
+dev.gitfile  gitfile:cpp/recovery/json.h
+dev.gitfile  gitfile:include/gen/recovery_gen.h
+dev.gitfile  gitfile:include/gen/recovery_gen.inl.h
+dev.gitfile  gitfile:include/recovery.h
+dmmeta.ns  ns:recovery  nstype:exe  license:Apache  comment:"x2heart recovery userproc: each member's heart-rate drop after a load"
+dev.target  target:recovery
+dev.targdep  targdep:recovery.algo_lib    comment:""
+dev.targdep  targdep:recovery.lib_ams     comment:""
+dev.targdep  targdep:recovery.lib_netio   comment:""
+dev.targdep  targdep:recovery.lib_prot    comment:""
+dev.targdep  targdep:recovery.lib_x2cli   comment:""
+dev.targdep  targdep:recovery.lib_x2prot  comment:""
+dev.targsrc  targsrc:recovery/cpp/gen/recovery_gen.cpp        comment:""
+dev.targsrc  targsrc:recovery/cpp/recovery/recovery.cpp          comment:""
+dev.targsrc  targsrc:recovery/cpp/recovery/rule.cpp           comment:""
+dev.targsrc  targsrc:recovery/cpp/recovery/rule.h             comment:""
+dev.targsrc  targsrc:recovery/cpp/recovery/json.cpp           comment:""
+dev.targsrc  targsrc:recovery/cpp/recovery/json.h             comment:""
+dev.targsrc  targsrc:recovery/include/gen/recovery_gen.h      comment:""
+dev.targsrc  targsrc:recovery/include/gen/recovery_gen.inl.h  comment:""
+dev.targsrc  targsrc:recovery/include/recovery.h              comment:""
+dmmeta.ctype  ctype:recovery.FDb  comment:""
+dmmeta.field  field:recovery.FDb._db      arg:recovery.FDb      reftype:Global  dflt:""  comment:""
+dmmeta.field  field:recovery.FDb.cmdline  arg:command.recovery  reftype:Val     dflt:""  comment:""
+dmmeta.field  field:recovery.FDb.n_in     arg:u64            reftype:Val     dflt:""  comment:"Input records folded by this incarnation"
+dmmeta.main  ns:recovery  ismodule:N
+dmmeta.nscpp  ns:recovery  comment:""
+dmmeta.nsx  ns:recovery  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
+dmmeta.ctype  ctype:command.recovery  comment:""
+dmmeta.field  field:command.recovery.proc        arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"How this process attaches: <proc_id>, or a key:value list"
+dmmeta.field  field:command.recovery.cut         arg:algo.cstring  reftype:Val  dflt:'"/cut/recovery"'               comment:"Cut entry this reader stands on"
+dmmeta.field  field:command.recovery.snap        arg:algo.cstring  reftype:Val  dflt:'"/userproc/recovery/state"'    comment:"Stream the snapshots go to"
+dmmeta.field  field:command.recovery.anchor      arg:algo.cstring  reftype:Val  dflt:'"/userproc/recovery/anchor"'   comment:"First output, never written: it keeps the outputs' order"
+dmmeta.field  field:command.recovery.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/hr, limits, profile"
+dmmeta.field  field:command.recovery.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts recovery"
+dmmeta.field  field:command.recovery.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit for records with t (ms) at or above this; earlier ones only set the state"
+dmmeta.field  field:command.recovery.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
+dmmeta.ccmdline  ctype:command.recovery  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
+dmmeta.cfmt  cfmt:command.recovery.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""

@@ -5,6 +5,8 @@
 // - /home/<u>/heart/hr, sensor and session through the feed, in append mode;
 // - /home/<u>/heart/limits once a run, at the first visit: the max heart rate
 //   and the limits a doctor or a test set;
+// - /home/<u>/heart/profile once a run, at the first visit: the age, weight, sex
+//   and resting heart rate, which calories takes;
 // - /club/<c>/floor, in lane mode: "in" at the start of the workout and "out"
 //   at its end.
 // The gym runs in one of two modes:
@@ -96,6 +98,9 @@ const STOP_FLUSH_MS = 20000
 // The limits record of a member (docs/design.md, section 5).
 export type Limits = { t: number; by: string; hr_max: number; hr_cap: number | null; rules: string[]; text: string }
 
+// The profile record of a member (docs/design.md, section 5).
+export type Profile = { t: number; age: number; kg: number; sex: 'm' | 'f'; hr_rest: number }
+
 // What the run did to one member, for a check:
 // - expected: the text of each record the feed queued, by stream, with expect;
 // - first: the eof of each stream when the run first opened it;
@@ -109,6 +114,7 @@ export type MemberRun = {
   dir: string
   dev: string
   limits: Limits
+  profile: Profile
   expected: Record<FeedStream, string[]>
   first: Record<FeedStream, bigint>
   strapDrops: number[]
@@ -238,6 +244,7 @@ class Member {
   private link: Link | null = null
   private feed: MemberFeed | null = null
   private limitsLog: AppendLog | null = null
+  private profileLog: AppendLog | null = null
   private floor: Writer | null = null
   private emu: EmuStrap | null = null
   private makeEmu: (() => EmuStrap) | null = null
@@ -264,6 +271,10 @@ class Member {
     const capped = o.over.includes(user) || i % 4 === 3
     this.cap = capped ? Math.round(this.restBpm + (this.maxBpm - this.restBpm) * 0.75) : null
     this.battery = Math.round(r.range(20, 100))
+    // a fork, so the draws of r after these stay those of a gym with no profile
+    const body = r.fork(7)
+    const sex = body.chance(0.5) ? 'm' : 'f'
+    const kg = Math.round(sex === 'm' ? body.range(65, 100) : body.range(50, 85))
     this.run = {
       user,
       dir: `${o.home}/${user}/heart`,
@@ -276,6 +287,7 @@ class Member {
         rules: capped ? ['no_intervals'] : [],
         text: capped ? `cap ${this.cap}, no intervals` : '',
       },
+      profile: { t: Date.now(), age, kg, sex, hr_rest: this.restBpm },
       expected: { hr: [], sensor: [], session: [] },
       first: { hr: -1n, sensor: -1n, session: -1n },
       strapDrops: [],
@@ -310,7 +322,7 @@ class Member {
         for (const d of [`${o.home}/${run.user}`, run.dir, '/club', `/club/${o.club}`]) {
           await admin.createDir(d)
         }
-        for (const s of [...FEED_STREAMS, 'limits']) {
+        for (const s of [...FEED_STREAMS, 'limits', 'profile']) {
           await admin.createStream(`${run.dir}/${s}`)
         }
         await admin.createStream(`/club/${o.club}/floor`)
@@ -326,6 +338,9 @@ class Member {
       this.limitsLog = new AppendLog(link.client, `${run.dir}/limits`)
       await this.limitsLog.open()
       this.limitsLog.push(JSON.stringify(run.limits))
+      this.profileLog = new AppendLog(link.client, `${run.dir}/profile`)
+      await this.profileLog.open()
+      this.profileLog.push(JSON.stringify(run.profile))
       this.created = true
     }
     this.floor = await openWriter(link.client, `/club/${o.club}/floor`, 'lane')
@@ -459,6 +474,7 @@ class Member {
     this.feed = null
     this.marks = []
     this.limitsLog = null
+    this.profileLog = null
     this.floor = null
     this.link = null
     this.emu = null
@@ -503,7 +519,13 @@ class Member {
 
   private Logs(): [string, AppendLog][] {
     const ret: [string, AppendLog][] = this.feed ? Object.entries(this.feed.logs) : []
-    return this.limitsLog ? [...ret, ['limits', this.limitsLog]] : ret
+    if (this.limitsLog) {
+      ret.push(['limits', this.limitsLog])
+    }
+    if (this.profileLog) {
+      ret.push(['profile', this.profileLog])
+    }
+    return ret
   }
 
   private Fail(e: unknown): void {

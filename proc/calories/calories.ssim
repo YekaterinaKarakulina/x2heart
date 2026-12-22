@@ -1,0 +1,45 @@
+dev.gitfile  gitfile:bin/calories
+dev.gitfile  gitfile:cpp/gen/calories_gen.cpp
+dev.gitfile  gitfile:cpp/calories/calories.cpp
+dev.gitfile  gitfile:cpp/calories/rule.cpp
+dev.gitfile  gitfile:cpp/calories/rule.h
+dev.gitfile  gitfile:cpp/calories/json.cpp
+dev.gitfile  gitfile:cpp/calories/json.h
+dev.gitfile  gitfile:include/gen/calories_gen.h
+dev.gitfile  gitfile:include/gen/calories_gen.inl.h
+dev.gitfile  gitfile:include/calories.h
+dmmeta.ns  ns:calories  nstype:exe  license:Apache  comment:"x2heart calories userproc: each member's energy in a workout (Keytel)"
+dev.target  target:calories
+dev.targdep  targdep:calories.algo_lib    comment:""
+dev.targdep  targdep:calories.lib_ams     comment:""
+dev.targdep  targdep:calories.lib_netio   comment:""
+dev.targdep  targdep:calories.lib_prot    comment:""
+dev.targdep  targdep:calories.lib_x2cli   comment:""
+dev.targdep  targdep:calories.lib_x2prot  comment:""
+dev.targsrc  targsrc:calories/cpp/gen/calories_gen.cpp        comment:""
+dev.targsrc  targsrc:calories/cpp/calories/calories.cpp          comment:""
+dev.targsrc  targsrc:calories/cpp/calories/rule.cpp           comment:""
+dev.targsrc  targsrc:calories/cpp/calories/rule.h             comment:""
+dev.targsrc  targsrc:calories/cpp/calories/json.cpp           comment:""
+dev.targsrc  targsrc:calories/cpp/calories/json.h             comment:""
+dev.targsrc  targsrc:calories/include/gen/calories_gen.h      comment:""
+dev.targsrc  targsrc:calories/include/gen/calories_gen.inl.h  comment:""
+dev.targsrc  targsrc:calories/include/calories.h              comment:""
+dmmeta.ctype  ctype:calories.FDb  comment:""
+dmmeta.field  field:calories.FDb._db      arg:calories.FDb      reftype:Global  dflt:""  comment:""
+dmmeta.field  field:calories.FDb.cmdline  arg:command.calories  reftype:Val     dflt:""  comment:""
+dmmeta.field  field:calories.FDb.n_in     arg:u64            reftype:Val     dflt:""  comment:"Input records folded by this incarnation"
+dmmeta.main  ns:calories  ismodule:N
+dmmeta.nscpp  ns:calories  comment:""
+dmmeta.nsx  ns:calories  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
+dmmeta.ctype  ctype:command.calories  comment:""
+dmmeta.field  field:command.calories.proc        arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"How this process attaches: <proc_id>, or a key:value list"
+dmmeta.field  field:command.calories.cut         arg:algo.cstring  reftype:Val  dflt:'"/cut/calories"'               comment:"Cut entry this reader stands on"
+dmmeta.field  field:command.calories.snap        arg:algo.cstring  reftype:Val  dflt:'"/userproc/calories/state"'    comment:"Stream the snapshots go to"
+dmmeta.field  field:command.calories.anchor      arg:algo.cstring  reftype:Val  dflt:'"/userproc/calories/anchor"'   comment:"First output, never written: it keeps the outputs' order"
+dmmeta.field  field:command.calories.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/hr, profile"
+dmmeta.field  field:command.calories.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts calories"
+dmmeta.field  field:command.calories.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit for records with t (ms) at or above this; earlier ones only set the state"
+dmmeta.field  field:command.calories.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
+dmmeta.ccmdline  ctype:command.calories  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
+dmmeta.cfmt  cfmt:command.calories.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""

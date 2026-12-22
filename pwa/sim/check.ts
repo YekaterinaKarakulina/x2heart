@@ -12,9 +12,9 @@
 // 5. Check that each member's sensor stream holds a link "down" record at the
 //    time of each strap drop.
 // 6. Check that each member's session stream ends with an end time, that the
-//    limits stream ends with the member's limits, and that the member's last
-//    mark on the floor is "out"; with --continuous, a crashed gym's member
-//    (step 7) too.
+//    limits and profile streams end with the member's limits and profile, and
+//    that the member's last mark on the floor is "out"; with --continuous, a
+//    crashed gym's member (step 7) too.
 // 7. With --continuous, check that a member a crashed gym left on the floor
 //    got marked out at the start, that each member who left the floor got a
 //    successor in its slot, that the floor held at least 80 % of --n members
@@ -143,6 +143,7 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
   const nodown: string[] = []
   const noend: string[] = []
   const nolimits: string[] = []
+  const noprofile: string[] = []
   // the members read back at once, so the latency of the fake gateway adds up once
   await Promise.all(runs.map(async (r) => {
     const got = Object.fromEntries(await Promise.all(FEED_STREAMS.map(async (s) => [s, await ReadBack(client, `${r.dir}/${s}`, r.first[s])] as const)))
@@ -165,6 +166,10 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
     if (limits[limits.length - 1] !== JSON.stringify(r.limits)) {
       nolimits.push(r.user)
     }
+    const profile = await ReadBack(client, `${r.dir}/profile`, 0n)
+    if (profile[profile.length - 1] !== JSON.stringify(r.profile)) {
+      noprofile.push(r.user)
+    }
   }))
   const marks = await LastMarks(client)
   const notout = all.filter((r) => (r.visits > 0 || marks.has(r.user)) && marks.get(r.user) !== 'out').map((r) => r.user)
@@ -174,6 +179,7 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
   Check(nodown.length === 0, 'every sensor stream holds a link down record for each strap drop', nodown.join(','))
   Check(noend.length === 0, 'every session stream ends with an end time', noend.join(','))
   Check(nolimits.length === 0, "every limits stream ends with the member's limits", nolimits.join(','))
+  Check(noprofile.length === 0, "every profile stream ends with the member's profile", noprofile.join(','))
   Check(notout.length === 0, 'the last floor mark of every member is out', notout.join(','))
   if (gym.continuous) {
     VerifyContinuous(all)
