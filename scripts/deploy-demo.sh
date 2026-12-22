@@ -89,14 +89,14 @@ else
 fi
 ssh "$host" 'sleep 5; systemctl is-active x2heart-gym; journalctl -u x2heart-gym -o cat -n 50 | grep -E "sim\.(setup|status|error)" | tail -1'
 
-# The userprocs zones, calories and recovery (docs/design.md, section 7).  Build each only when
+# The userprocs zones, calories, recovery and summary (docs/design.md, section 7).  Build each only when
 # its sources or the pinned image changed, since a build gives new bytes each time; copy the
 # binary and <name>-run into the volume x2temp, which the container x2 mounts at /x2sdk/temp;
 # create the userproc once, with -since at that moment, so it folds the members' history into
 # its state and writes nothing for it; restart it only when a file or the command changed.
 # The hash reads the modes as 644 and 755, so the umask of a checkout leaves it alone.
 tarc() { tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a=rX,u+w -cf - "$@"; }
-for name in zones calories recovery; do
+for name in zones calories recovery summary; do
     # a userproc that lists proc/lib/json.cpp hashes proc/lib too
     if grep -q json.cpp "proc/$name/$name.ssim"; then
         src_sha=$( (tarc -C proc "$name" lib; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
