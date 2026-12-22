@@ -46,4 +46,7 @@ no medical device.
   seconds in each zone, average and max heart rate, kcal, Edwards TRIMP and the drop of
   the last recovery, from `session`, `zones`, `calories` and `recovery`; checked by
   `test/summary/check.sh`.
+- [proc/trimp/](proc/trimp/): the trimp userproc: after each workout's summary, a `load`
+  record with the TRIMP of the workout's UTC day and of the 7 days that end on it; checked
+  by `test/trimp/check.sh`.
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.

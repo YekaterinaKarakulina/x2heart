@@ -1,0 +1,7 @@
+/home/m1/heart/summary {"sess":"m1w13","beg":1766995200000,"end":1766997900000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":61,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m1/heart/summary {"sess":"m1w14","beg":1767031200000,"end":1767033900000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":39.9,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m1/heart/summary {"sess":"m1w15","beg":1767254400000,"end":1767257100000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":70,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m2/heart/summary {"sess":"m2w6","beg":1767081600000,"end":1767084300000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":28,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m2/heart/summary {"sess":"m2w7","beg":1767600000000,"end":1767602700000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":52.6,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m3/heart/summary {"sess":"m3w5","beg":1766739600000,"end":1766742300000,"zone_s":null,"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":null,"drop_60s":33,"ended":"session","src":"summary-v1"}
+/home/m3/heart/summary {"sess":"m3w6","beg":1767171600000,"end":1767174300000,"zone_s":[600,900,700,400,100],"bpm_avg":131,"bpm_max":171,"kcal":402,"trimp":41,"drop_60s":33,"ended":"session","src":"summary-v1"}

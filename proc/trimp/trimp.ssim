@@ -1,0 +1,45 @@
+dev.gitfile  gitfile:bin/trimp
+dev.gitfile  gitfile:cpp/gen/trimp_gen.cpp
+dev.gitfile  gitfile:cpp/trimp/trimp.cpp
+dev.gitfile  gitfile:cpp/trimp/rule.cpp
+dev.gitfile  gitfile:cpp/trimp/rule.h
+dev.gitfile  gitfile:cpp/trimp/json.cpp
+dev.gitfile  gitfile:cpp/trimp/json.h
+dev.gitfile  gitfile:include/gen/trimp_gen.h
+dev.gitfile  gitfile:include/gen/trimp_gen.inl.h
+dev.gitfile  gitfile:include/trimp.h
+dmmeta.ns  ns:trimp  nstype:exe  license:Apache  comment:"x2heart trimp userproc: TRIMP per day and per 7 days into load"
+dev.target  target:trimp
+dev.targdep  targdep:trimp.algo_lib    comment:""
+dev.targdep  targdep:trimp.lib_ams     comment:""
+dev.targdep  targdep:trimp.lib_netio   comment:""
+dev.targdep  targdep:trimp.lib_prot    comment:""
+dev.targdep  targdep:trimp.lib_x2cli   comment:""
+dev.targdep  targdep:trimp.lib_x2prot  comment:""
+dev.targsrc  targsrc:trimp/cpp/gen/trimp_gen.cpp        comment:""
+dev.targsrc  targsrc:trimp/cpp/trimp/trimp.cpp          comment:""
+dev.targsrc  targsrc:trimp/cpp/trimp/rule.cpp           comment:""
+dev.targsrc  targsrc:trimp/cpp/trimp/rule.h             comment:""
+dev.targsrc  targsrc:trimp/cpp/trimp/json.cpp           comment:""
+dev.targsrc  targsrc:trimp/cpp/trimp/json.h             comment:""
+dev.targsrc  targsrc:trimp/include/gen/trimp_gen.h      comment:""
+dev.targsrc  targsrc:trimp/include/gen/trimp_gen.inl.h  comment:""
+dev.targsrc  targsrc:trimp/include/trimp.h              comment:""
+dmmeta.ctype  ctype:trimp.FDb  comment:""
+dmmeta.field  field:trimp.FDb._db      arg:trimp.FDb      reftype:Global  dflt:""  comment:""
+dmmeta.field  field:trimp.FDb.cmdline  arg:command.trimp  reftype:Val     dflt:""  comment:""
+dmmeta.field  field:trimp.FDb.n_in     arg:u64            reftype:Val     dflt:""  comment:"Input records folded by this incarnation"
+dmmeta.main  ns:trimp  ismodule:N
+dmmeta.nscpp  ns:trimp  comment:""
+dmmeta.nsx  ns:trimp  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
+dmmeta.ctype  ctype:command.trimp  comment:""
+dmmeta.field  field:command.trimp.proc        arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"How this process attaches: <proc_id>, or a key:value list"
+dmmeta.field  field:command.trimp.cut         arg:algo.cstring  reftype:Val  dflt:'"/cut/trimp"'               comment:"Cut entry this reader stands on"
+dmmeta.field  field:command.trimp.snap        arg:algo.cstring  reftype:Val  dflt:'"/userproc/trimp/state"'    comment:"Stream the snapshots go to"
+dmmeta.field  field:command.trimp.anchor      arg:algo.cstring  reftype:Val  dflt:'"/userproc/trimp/anchor"'   comment:"First output, never written: it keeps the outputs' order"
+dmmeta.field  field:command.trimp.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/summary"
+dmmeta.field  field:command.trimp.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts trimp"
+dmmeta.field  field:command.trimp.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit for workouts that end (ms) at or above this; earlier ones set the state"
+dmmeta.field  field:command.trimp.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
+dmmeta.ccmdline  ctype:command.trimp  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
+dmmeta.cfmt  cfmt:command.trimp.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""

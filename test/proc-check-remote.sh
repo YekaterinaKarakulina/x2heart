@@ -1,14 +1,15 @@
 #!/bin/bash
 # The part of test/proc-check.sh that runs in a throwaway container of the x2sdk image:
-#   proc-check-remote.sh <name> <waits1> <waits2> <waits3>
+#   proc-check-remote.sh <name> <out> <waits1> <waits2> <waits3>
 # /t holds the phase files, /opt/proc the binary and <name>-run.  It starts a one-node X2,
 # writes phase 1, runs <name> as a userproc over the members phase 1 names, stops it, writes
 # phase 2, starts it again, writes phase 3, whose new member's floor mark restarts it, and
-# prints each member's <name> stream as "<path> <record>" lines between "== output" and
+# prints each member's <out> stream (the stream <name> writes) as "<path> <record>" lines between "== output" and
 # "== end".  Each <waits> is a comma-separated list of <stream>=<count>: the records the
 # phase leaves in each output.
 set -euo pipefail
-name="$1"
+name="$1" out="$2"
+shift
 cd /x2sdk
 export PATH=/x2sdk/bin:$PATH
 x2c() { timeout 60 x2cli -r; }
@@ -88,7 +89,7 @@ waitfor "$4"
 
 echo "== rss $(ps -C "$name" -o rss= | head -1) KB"
 echo "== output"
-for d in $(echo "stream /home/%/heart/$name -limit:0" | x2c | awk '{print $NF}' | grep "^/home/" | sort); do
+for d in $(echo "stream /home/%/heart/$out -limit:0" | x2c | awk '{print $NF}' | grep "^/home/" | sort); do
     n=$(nmsg "$d")
     if [ "$n" -gt 0 ]; then
         timeout 30 x2read -r "$d@0..$n" | sed "s,^,$d ,"

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Start trimp over every member: the command of the userproc trimp.
+#   trimp-run [-home:<dir>] [<trimp option>...] -proc:...
+# It lists the streams <home>/<u>/heart/session, zones, summary through x2cli -r (the
+# userproc runs in the X2 instance, as root), takes each member that has one of them (the
+# members summary-run takes, and those whose summary came another way), makes the member's
+# summary and load streams, and the anchor and state streams of trimp, where they are
+# missing, and execs trimp with the summary streams; the other options, the cluster's -proc
+# among them, pass to trimp.  -home defaults to /home.
+set -euo pipefail
+home=/home
+args=()
+for a in "$@"; do
+    case "$a" in
+        -home:*) home="${a#-home:}" ;;
+        *) args+=("$a") ;;
+    esac
+done
+opt() { # the value of trimp option $1 in args, else $2
+    local v="$2" a
+    for a in "${args[@]}"; do
+        case "$a" in -"$1":*) v="${a#-"$1":}" ;; esac
+    done
+    echo "$v"
+}
+x2c() { timeout 60 x2cli -r; }
+streams=$(echo "stream $home/%/heart/% -limit:0" | x2c | awk '{print $NF}' |
+    grep -E "^$home/[^/]+/heart/(session|zones|summary|load)\$" | sort)
+in=""
+mk=""
+for dir in $(grep -E '/(session|zones|summary)$' <<<"$streams" | sed -E 's,/[a-z]+$,,' | sort -u); do
+    for s in summary load; do
+        # a member's summary stream gets made before summary makes it, so trimp declares it
+        if ! grep -qxF "$dir/$s" <<<"$streams"; then
+            mk="$mk $dir/$s"
+        fi
+    done
+    in="$in${in:+,}$dir/summary"
+done
+anchor=$(opt anchor /userproc/trimp/anchor)
+snap=$(opt snap /userproc/trimp/state)
+{
+    echo "path $(printf '%s\n' "${anchor%/*}" "${snap%/*}" | sort -u | tr '\n' ' ')-create -t:dir -p"
+    echo "path $anchor $snap -create -p"
+    if [ -n "$mk" ]; then echo "path$mk -create -p"; fi
+} | x2c >/dev/null
+echo "trimp-run: $(grep -c . <<<"${in//,/$'\n'}") inputs" >&2
+exec "$(dirname "$0")/trimp" -in:"$in" "${args[@]}"

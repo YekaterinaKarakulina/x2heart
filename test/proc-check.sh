@@ -10,15 +10,17 @@
 #    test/proc-check-remote.sh: one X2, <name> as a userproc over the members of phase 1,
 #    a stop, phase 2 written while it is stopped, a start, and m4 brought in by a floor
 #    mark in phase 3.
-# 5. Check that every member's <name> stream holds the reference's records, in order, each
+# 5. Check that every member's <out> stream holds the reference's records, in order, each
 #    once; that <name> resumed m1's <resume> stream from a checkpoint and restarted for m4;
 #    and that it wrote nothing to its anchor.
-# X2HOST names the server (root@2.29.187.39); PROC_CHECK_RESUME names the <resume> input (hr).
+# X2HOST names the server (root@2.29.187.39); PROC_CHECK_RESUME names the <resume> input (hr);
+# PROC_CHECK_OUT names the members' output stream (<name>).
 set -euo pipefail
 name="${1:?usage: test/proc-check.sh <name> [--no-build]}"
 top="$(cd "$(dirname "$0")/.." && pwd)"
 host="${X2HOST:-root@2.29.187.39}"
 here="$top/test/$name"
+out="${PROC_CHECK_OUT:-$name}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
@@ -45,7 +47,7 @@ image=$(awk '$1 == "pinned" {print $2}' "$top/pwa/X2SDK_VERSION")
 (cd "$tmp" && cp "$here"/phase{1,2,3}.txt "$top/test/proc-check-remote.sh" . &&
     tar -cf - phase1.txt phase2.txt phase3.txt proc-check-remote.sh) |
     ssh "$host" "rm -rf /var/lib/x2heart/check/$name && mkdir -p /var/lib/x2heart/check/$name && tar -C /var/lib/x2heart/check/$name -xf -"
-ssh "$host" bash -s -- "$name" "$image" "$(waits "$tmp/r1")" "$(waits "$tmp/r2")" "$(waits "$tmp/r3")" \
+ssh "$host" bash -s -- "$name" "$image" "$out" "$(waits "$tmp/r1")" "$(waits "$tmp/r2")" "$(waits "$tmp/r3")" \
     >"$tmp/out" 2>"$tmp/err" <<'REMOTE' || { cat "$tmp/err"; bad "check-remote"; }
 set -euo pipefail
 name="$1" image="$2"; shift 2
@@ -62,13 +64,13 @@ sed 's/^/  /' "$tmp/err" | grep -v '^  $' | tail -20
 sed -n '/^== output$/,/^== end$/p' "$tmp/out" | sed '1d;$d' | sort -s -k1,1 >"$tmp/got"
 sort -s -k1,1 "$tmp/r3" >"$tmp/want"
 if diff "$tmp/want" "$tmp/got" >"$tmp/diff"; then
-    ok "the $name streams of m1-m4 equal a run that never stopped: $(wc -l <"$tmp/want") records, each once"
+    ok "the $out streams of m1-m4 equal a run that never stopped: $(wc -l <"$tmp/want") records, each once"
 else
     bad "the outputs differ from the reference (< want, > got):"
     head -40 "$tmp/diff"
 fi
 for u in m1 m2 m3 m4; do
-    printf '%s ' "$u/$name:$(grep -c "^/home/$u/heart/$name " "$tmp/got" || true)"
+    printf '%s ' "$u/$out:$(grep -c "^/home/$u/heart/$out " "$tmp/got" || true)"
 done
 echo
 sed -n '/^== log$/,$p' "$tmp/out" | grep -v ckpt_resume | sed '1d;s/^/  /'
