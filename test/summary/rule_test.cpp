@@ -35,7 +35,7 @@ static const char *kDir = "/home/a/heart";
 static const char *kOther = "/home/b/heart";
 
 static void In(State &st, const char *dir, const char *kind, const std::string &text, Out &out, double since = 0) {
-    OnInput(st, dir, kind, text, since, true, out);
+    OnInput(st, dir, kind, text, since, out);
 }
 
 static std::string Session(const char *sess, long long beg, long long end, const char *kind = "workout") {

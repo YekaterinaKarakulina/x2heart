@@ -19,7 +19,7 @@ int main() {
         std::string dir = floor ? std::string() : path.substr(0, slash);
         std::string kind = floor ? std::string("floor") : path.substr(slash + 1);
         summary_rule::Out out;
-        summary_rule::OnInput(st, dir, kind, rec, 0, true, out);
+        summary_rule::OnInput(st, dir, kind, rec, 0, out);
         for (const auto &e : out) {
             std::cout << e.first << "/summary " << e.second << "\n";
         }
