@@ -61,9 +61,10 @@ typedef std::vector<std::pair<std::string, std::string>> Out;
 // ended 2 minutes ago, once the member's zones reached its end, or whose last record is 30
 // minutes old.  A closed workout with a heart rate that began at or above SINCE emits a
 // summary record into OUT.  The records of one stream come in order; those of different
-// streams may come in any order.
+// streams may come in any order.  With CLOSE false the input closes nothing: the caller
+// reads history, whose streams come interleaved in no order of time.
 void OnInput(State &st, const std::string &dir, const std::string &kind, const std::string &text,
-             double since, Out &out);
+             double since, bool close, Out &out);
 
 // The state as the records of a snapshot, and one of them back.  FromSnap restores a
 // member summary follows, and passes over another when ADD is false.

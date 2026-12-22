@@ -201,7 +201,7 @@ static void Close(const std::string &dir, Member &m, double clock, double since,
 }
 
 void OnInput(State &st, const std::string &dir, const std::string &kind, const std::string &text,
-             double since, Out &out) {
+             double since, bool close, Out &out) {
     Obj rec;
     if (!ParseObject(text, rec)) {
         return;
@@ -222,12 +222,16 @@ void OnInput(State &st, const std::string &dir, const std::string &kind, const s
             OnRecovery(*m, rec);
         }
     }
-    if (t > st.clock) {
-        st.clock = t;
+    bool ahead = t > st.clock;
+    st.clock = ahead ? t : st.clock;
+    if (!close) {
+        return;
+    }
+    if (ahead || !m) {
         for (auto &it : st.members) {
             Close(it.first, it.second, st.clock, since, out);
         }
-    } else if (m) {
+    } else {
         Close(dir, *m, st.clock, since, out);
     }
 }

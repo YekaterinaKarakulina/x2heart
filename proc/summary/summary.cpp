@@ -37,6 +37,12 @@ std::map<std::string, Input> input_of_name;
 std::set<std::string> users; // the users whose homes summary follows
 algo::UnTime start_time;
 u64 n_in = 0;
+// The catch-up: the wall time the last input sequenced more than kOldSec ago came, and
+// whether the fold reads live input, kQuietSec after that.
+const i64 kOldSec = 60;
+const i64 kQuietSec = 30;
+algo::UnTime old_time;
+bool live = false;
 
 std::string Str(algo::strptr s) {
     return std::string(s.elems, size_t(s.n_elems));
@@ -121,9 +127,20 @@ void InputCb(summary::FDb &db, ams::MsgHeader &msg) {
         if (in.kind == "floor") {
             OnFloor(text);
         }
+        // The catch-up after a start delivers each input's history in order, but the inputs
+        // interleaved in no order of time, so a workout closes only on live input.
+        algo::UnTime now = algo::CurrUnTime();
+        algo::UnTime seq_time = lib_x2cli::_db.c_ckpt->seq_time;
+        if (now.value - seq_time.value > kOldSec * algo::UNTIME_PER_SEC) {
+            old_time = now;
+            live = false;
+        } else if (!live && now.value - old_time.value > kQuietSec * algo::UNTIME_PER_SEC) {
+            live = true;
+            prlog("summary.live"<<Keyval("n_in", n_in)<<Keyval("comment", "the catch-up ended; workouts close"));
+        }
         if (algo_lib::_db.exit_code == 0) {
             summary_rule::Out out;
-            summary_rule::OnInput(state, in.dir, in.kind, text, double(db.cmdline.since), out);
+            summary_rule::OnInput(state, in.dir, in.kind, text, double(db.cmdline.since), live, out);
             for (const auto &rec : out) {
                 auto dst = out_of_dir.find(rec.first);
                 if (dst != out_of_dir.end()) {
