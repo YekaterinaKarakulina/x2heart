@@ -3,9 +3,9 @@
 #   calories-run [-home:<dir>] [<calories option>...] -proc:...
 # It lists the streams <home>/<u>/heart/hr, profile through x2cli -r
 # (the userproc runs in the X2 instance, as root), takes each member that has hr, makes
-# the member's calories stream, and the anchor and state streams of calories, where
-# they are missing, and execs calories with the inputs; the other options, the cluster's
-# -proc among them, pass to calories.  -home defaults to /home.
+# the member's other inputs and its calories stream, and the anchor and state streams of
+# calories, where they are missing, and execs calories with the inputs; the other options,
+# the cluster's -proc among them, pass to calories.  -home defaults to /home.
 set -euo pipefail
 home=/home
 args=()
@@ -29,9 +29,12 @@ in=""
 mk=""
 for dir in $(grep -E '/hr$' <<<"$streams" | sed 's,/hr$,,'); do
     for s in hr profile; do
-        if grep -qxF "$dir/$s" <<<"$streams"; then
-            in="$in${in:+,}$dir/$s"
+        # a missing input stream gets made, so a member whose limits or profile come
+        # later is read with no restart
+        if ! grep -qxF "$dir/$s" <<<"$streams"; then
+            mk="$mk $dir/$s"
         fi
+        in="$in${in:+,}$dir/$s"
     done
     mk="$mk $dir/calories"
 done
