@@ -1,0 +1,49 @@
+#!/bin/bash
+# Start summary over every member: the command of the userproc summary.
+#   summary-run [-home:<dir>] [<summary option>...] -proc:...
+# It lists the streams <home>/<u>/heart/session, zones, calories, recovery through x2cli -r
+# (the userproc runs in the X2 instance, as root), takes each member that has session or
+# zones, makes the member's other inputs and its summary stream, and the anchor and state streams of
+# summary, where they are missing, and execs summary with the inputs; the other options,
+# the cluster's -proc among them, pass to summary.  -home defaults to /home.
+set -euo pipefail
+home=/home
+args=()
+for a in "$@"; do
+    case "$a" in
+        -home:*) home="${a#-home:}" ;;
+        *) args+=("$a") ;;
+    esac
+done
+opt() { # the value of summary option $1 in args, else $2
+    local v="$2" a
+    for a in "${args[@]}"; do
+        case "$a" in -"$1":*) v="${a#-"$1":}" ;; esac
+    done
+    echo "$v"
+}
+x2c() { timeout 60 x2cli -r; }
+streams=$(echo "stream $home/%/heart/% -limit:0" | x2c | awk '{print $NF}' |
+    grep -E "^$home/[^/]+/heart/(session|zones|calories|recovery)\$" | sort)
+in=""
+mk=""
+for dir in $(grep -E '/(session|zones)$' <<<"$streams" | sed -E 's,/(session|zones)$,,' | sort -u); do
+    for s in session zones calories recovery; do
+        # a missing input stream gets made, so a member whose calories or recovery come
+        # later is read with no restart
+        if ! grep -qxF "$dir/$s" <<<"$streams"; then
+            mk="$mk $dir/$s"
+        fi
+        in="$in${in:+,}$dir/$s"
+    done
+    mk="$mk $dir/summary"
+done
+anchor=$(opt anchor /userproc/summary/anchor)
+snap=$(opt snap /userproc/summary/state)
+{
+    echo "path $(printf '%s\n' "${anchor%/*}" "${snap%/*}" | sort -u | tr '\n' ' ')-create -t:dir -p"
+    echo "path $anchor $snap -create -p"
+    if [ -n "$mk" ]; then echo "path$mk -create -p"; fi
+} | x2c >/dev/null
+echo "summary-run: $(grep -c . <<<"${in//,/$'\n'}") inputs" >&2
+exec "$(dirname "$0")/summary" -in:"$in" "${args[@]}"

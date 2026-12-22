@@ -1,0 +1,45 @@
+dev.gitfile  gitfile:bin/summary
+dev.gitfile  gitfile:cpp/gen/summary_gen.cpp
+dev.gitfile  gitfile:cpp/summary/summary.cpp
+dev.gitfile  gitfile:cpp/summary/rule.cpp
+dev.gitfile  gitfile:cpp/summary/rule.h
+dev.gitfile  gitfile:cpp/summary/json.cpp
+dev.gitfile  gitfile:cpp/summary/json.h
+dev.gitfile  gitfile:include/gen/summary_gen.h
+dev.gitfile  gitfile:include/gen/summary_gen.inl.h
+dev.gitfile  gitfile:include/summary.h
+dmmeta.ns  ns:summary  nstype:exe  license:Apache  comment:"x2heart summary userproc: one summary record per workout"
+dev.target  target:summary
+dev.targdep  targdep:summary.algo_lib    comment:""
+dev.targdep  targdep:summary.lib_ams     comment:""
+dev.targdep  targdep:summary.lib_netio   comment:""
+dev.targdep  targdep:summary.lib_prot    comment:""
+dev.targdep  targdep:summary.lib_x2cli   comment:""
+dev.targdep  targdep:summary.lib_x2prot  comment:""
+dev.targsrc  targsrc:summary/cpp/gen/summary_gen.cpp        comment:""
+dev.targsrc  targsrc:summary/cpp/summary/summary.cpp          comment:""
+dev.targsrc  targsrc:summary/cpp/summary/rule.cpp           comment:""
+dev.targsrc  targsrc:summary/cpp/summary/rule.h             comment:""
+dev.targsrc  targsrc:summary/cpp/summary/json.cpp           comment:""
+dev.targsrc  targsrc:summary/cpp/summary/json.h             comment:""
+dev.targsrc  targsrc:summary/include/gen/summary_gen.h      comment:""
+dev.targsrc  targsrc:summary/include/gen/summary_gen.inl.h  comment:""
+dev.targsrc  targsrc:summary/include/summary.h              comment:""
+dmmeta.ctype  ctype:summary.FDb  comment:""
+dmmeta.field  field:summary.FDb._db      arg:summary.FDb      reftype:Global  dflt:""  comment:""
+dmmeta.field  field:summary.FDb.cmdline  arg:command.summary  reftype:Val     dflt:""  comment:""
+dmmeta.field  field:summary.FDb.n_in     arg:u64            reftype:Val     dflt:""  comment:"Input records folded by this incarnation"
+dmmeta.main  ns:summary  ismodule:N
+dmmeta.nscpp  ns:summary  comment:""
+dmmeta.nsx  ns:summary  genthrow:Y  correct_getorcreate:Y  pool:algo_lib.FDb.malloc  sortxref:Y  pack:N  comment:""
+dmmeta.ctype  ctype:command.summary  comment:""
+dmmeta.field  field:command.summary.proc        arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"How this process attaches: <proc_id>, or a key:value list"
+dmmeta.field  field:command.summary.cut         arg:algo.cstring  reftype:Val  dflt:'"/cut/summary"'               comment:"Cut entry this reader stands on"
+dmmeta.field  field:command.summary.snap        arg:algo.cstring  reftype:Val  dflt:'"/userproc/summary/state"'    comment:"Stream the snapshots go to"
+dmmeta.field  field:command.summary.anchor      arg:algo.cstring  reftype:Val  dflt:'"/userproc/summary/anchor"'   comment:"First output, never written: it keeps the outputs' order"
+dmmeta.field  field:command.summary.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/session, zones, calories, recovery"
+dmmeta.field  field:command.summary.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts summary"
+dmmeta.field  field:command.summary.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit the summary of a workout whose end (ms) is at or above this; earlier ones only set the state"
+dmmeta.field  field:command.summary.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
+dmmeta.ccmdline  ctype:command.summary  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
+dmmeta.cfmt  cfmt:command.summary.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""

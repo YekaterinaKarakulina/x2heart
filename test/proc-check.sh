@@ -1,5 +1,6 @@
 #!/bin/bash
-# Check the userproc proc/<name>/ (calories, recovery) in a throwaway X2 on the demo server:
+# Check the userproc proc/<name>/ (calories, recovery, summary) in a throwaway X2 on the demo
+# server:
 #   test/proc-check.sh <name> [--no-build]
 # 1. Run test/<name>/rule_test.cpp, the rules with no X2, on this machine.
 # 2. Build <name> with scripts/build-proc.sh (skipped with --no-build).
@@ -10,9 +11,9 @@
 #    a stop, phase 2 written while it is stopped, a start, and m4 brought in by a floor
 #    mark in phase 3.
 # 5. Check that every member's <name> stream holds the reference's records, in order, each
-#    once; that <name> resumed from a checkpoint and restarted for m4; and that it wrote
-#    nothing to its anchor.
-# X2HOST names the server (root@2.29.187.39).
+#    once; that <name> resumed m1's <resume> stream from a checkpoint and restarted for m4;
+#    and that it wrote nothing to its anchor.
+# X2HOST names the server (root@2.29.187.39); PROC_CHECK_RESUME names the <resume> input (hr).
 set -euo pipefail
 name="${1:?usage: test/proc-check.sh <name> [--no-build]}"
 top="$(cd "$(dirname "$0")/.." && pwd)"
@@ -71,8 +72,9 @@ for u in m1 m2 m3 m4; do
 done
 echo
 sed -n '/^== log$/,$p' "$tmp/out" | grep -v ckpt_resume | sed '1d;s/^/  /'
-resumed=$(grep -E "^$name\.ckpt_resume +stream:/home/m1/heart/hr +seq:[1-9]" "$tmp/out" | head -1 || true)
-[ -n "$resumed" ] && ok "$name resumed from a checkpoint: $resumed" || bad "no resume of m1's hr from a checkpoint"
+resume="${PROC_CHECK_RESUME:-hr}"
+resumed=$(grep -E "^$name\.ckpt_resume +stream:/home/m1/heart/$resume +seq:[1-9]" "$tmp/out" | head -1 || true)
+[ -n "$resumed" ] && ok "$name resumed from a checkpoint: $resumed" || bad "no resume of m1's $resume from a checkpoint"
 grep -q "^$name\.new_member .*user:m4" "$tmp/out" && ok "m4's floor mark restarted $name" || bad "no $name.new_member for m4"
 sed -n "s/^== rss /  $name memory (RSS): /p" "$tmp/out"
 anchor=$(sed -n 's/^== anchor //p' "$tmp/out")
