@@ -27,8 +27,8 @@ Run every command from the top directory.
 ### Where each part lives
 <a href="#where-each-part-lives"></a>
 NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/`, `pwa/`,
-`deploy/` (the demo server alone) and `scripts/`; the other directories come with
-stage 1 (docs/design.md, section 13).
+`proc/zones/`, `test/zones/`, `deploy/` (the demo server alone) and `scripts/`;
+the other directories come with later stages (docs/design.md, section 13).
 
 | part                 | directory          | design.md section |
 | -------------------- | ------------------ | ----------------- |
@@ -97,15 +97,24 @@ stage 1 (docs/design.md, section 13).
   with an emulated Polar H10 that `sensor.ts` loads into the page.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk 0.2.1 (`pwa/X2SDK_VERSION`).
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk 0.2.1 that `lib_x2cli` imports.
-- `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery`,
-  `summary`, `trimp`, `hrv`, `irregular`.
+- `proc/<name>/`: one C++ userproc each: `zones` today, then `calories`,
+  `recovery`, `summary`, `trimp`, `hrv`, `irregular`.  Each is an OpenACR
+  target of the x2sdk tree: `<name>.ssim` holds the acr rows it adds,
+  `<name>.h` its header, the `.cpp` and other `.h` files its sources, which go
+  to `cpp/<name>/` of the tree, and `<name>-run` the command its userproc
+  runs.  `proc/zones/rule.cpp` holds the rules apart from X2, so a test
+  compiles them alone; `zones.cpp` reads and writes the streams through
+  `lib_x2cli`'s checkpoint sequence; `zones-run` lists the members' streams
+  and starts `zones` over them.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
 - `deploy/`: today the demo server: `heart.Caddyfile`, the Caddy site block
   of the PWA, and `x2heart-gym.service`, the unit of the continuous gym;
   `scripts/deploy-demo.sh` puts them on the server.  Docker compose, nginx
   with the PWA static files and TLS come later.
-- `test/`: the replay checks of the userprocs.
+- `test/<name>/`: the checks of a userproc: `rule_test.cpp`, its rules with no
+  X2; `ref.cpp`, the output of a run that never stopped; the input phases;
+  `check.sh`, which runs them and a throwaway X2 on the demo server.
 
 ### Building
 <a href="#building"></a>
@@ -200,7 +209,44 @@ or a `ws://`, `wss://`, `http://` or `https://` URL (`wss://` relays to
 `https://`), or the first http gateway that `bin/x2cfg -p` prints in the x2 checkout (`X2ROOT`,
 default `../../x2` from `pwa/`) for the instance `X2INITDIR` names.
 
-TODO: decide how to build the C++ userprocs against x2sdk.
+A userproc builds and runs in the x2sdk image that `pwa/X2SDK_VERSION` pins,
+the image the demo X2 runs, since lt2 starts no cluster (a sandbox has no
+`/dev/shm`, and rootless podman fails in it):
+
+```
+scripts/build-proc.sh zones      # X2HOST=root@2.29.187.39 by default
+test/zones/check.sh              # --no-build reuses the last build
+```
+
+`scripts/build-proc.sh <name>` copies `proc/<name>/` to the demo server and
+builds it in a throwaway container of the image (`podman run --rm`): `acr
+-merge` takes the rows, `amc` generates the code, and `abt -target:<name>`
+compiles, about 2 minutes.  It leaves the binary and `<name>-run` in
+`/var/lib/x2heart/proc/<name>/` on the server, and never touches the container
+`x2` or its volume `x2temp`.  `test/zones/check.sh` runs `rule_test.cpp` here
+with g++, then, in another throwaway container of the image, starts a one-node
+X2 (`x2sup -temp`), runs zones as a userproc over three members, stops it,
+writes more input, starts it again, brings in a fourth member by a floor mark,
+and checks that each `zones` and `alerts` stream holds the records of a run
+that never stopped (`ref.cpp`), each once, and that zones resumed from its
+checkpoint.
+
+The userproc command, in an instance that holds the binary at `<dir>`:
+
+```
+userproc zones -create -t:native-api -maxrestart:<n> \
+    -cmd:'<dir>/zones-run -floor:/club/sim/floor -since:<ms>'
+```
+
+- `-since:<ms>` makes zones fold the history below that time into its state
+  and write nothing for it: on the demo X2 the members' `hr` holds about 20
+  million records, and a first start with no `-since` writes as many `zones`
+  records.
+- Each new member on the floor costs one restart of the `-maxrestart`
+  budget, which time never returns, so give it room.
+- `-cut` (`/cut/zones`), `-snap` (`/userproc/zones/state`), `-anchor`
+  (`/userproc/zones/anchor`) and `-ckpt_every` (10000 inputs) have
+  defaults; `zones -h` lists the options.
 
 ### Rules
 <a href="#rules"></a>

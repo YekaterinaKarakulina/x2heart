@@ -1,0 +1,5 @@
+/home/m4/heart/hr {"sess":"d1","t":1000,"bpm":80,"rr_ms":[750],"contact":true}
+/home/m4/heart/hr {"sess":"d1","t":2000,"bpm":200,"rr_ms":[300],"contact":true}
+/club/t/floor {"t":3000,"user":"m4","dev":"polar-h10:T4","event":"in"}
+/home/m4/heart/hr {"sess":"d1","t":3000,"bpm":210,"rr_ms":[286],"contact":true}
+/home/m1/heart/hr {"sess":"a1","t":30000,"bpm":100,"rr_ms":[600],"contact":true}

@@ -1,0 +1,46 @@
+#!/bin/bash
+# Start zones over every member: the command of the userproc zones.
+#   zones-run [-home:<dir>] [<zones option>...] -proc:...
+# It lists the streams <home>/<u>/heart/hr, sensor, limits and profile through x2cli -r
+# (the userproc runs in the X2 instance, as root), takes each member that has hr, makes
+# the member's zones and alerts streams, and the anchor and state streams of zones, where
+# they are missing, and execs zones with the inputs; the other options, the cluster's
+# -proc among them, pass to zones.  -home defaults to /home.
+set -euo pipefail
+home=/home
+args=()
+for a in "$@"; do
+    case "$a" in
+        -home:*) home="${a#-home:}" ;;
+        *) args+=("$a") ;;
+    esac
+done
+opt() { # the value of zones option $1 in args, else $2
+    local v="$2" a
+    for a in "${args[@]}"; do
+        case "$a" in -"$1":*) v="${a#-"$1":}" ;; esac
+    done
+    echo "$v"
+}
+x2c() { timeout 60 x2cli -r; }
+streams=$(echo "stream $home/%/heart/% -limit:0" | x2c | awk '{print $NF}' |
+    grep -E "^$home/[^/]+/heart/(hr|sensor|limits|profile)\$" | sort)
+in=""
+mk=""
+for dir in $(grep -E '/hr$' <<<"$streams" | sed 's,/hr$,,'); do
+    for s in hr sensor limits profile; do
+        if grep -qxF "$dir/$s" <<<"$streams"; then
+            in="$in${in:+,}$dir/$s"
+        fi
+    done
+    mk="$mk $dir/zones $dir/alerts"
+done
+anchor=$(opt anchor /userproc/zones/anchor)
+snap=$(opt snap /userproc/zones/state)
+{
+    echo "path $(printf '%s\n' "${anchor%/*}" "${snap%/*}" | sort -u | tr '\n' ' ')-create -t:dir -p"
+    echo "path $anchor $snap -create -p"
+    if [ -n "$mk" ]; then echo "path$mk -create -p"; fi
+} | x2c >/dev/null
+echo "zones-run: $(grep -c . <<<"${in//,/$'\n'}") inputs" >&2
+exec "$(dirname "$0")/zones" -in:"$in" "${args[@]}"

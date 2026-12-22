@@ -1,0 +1,20 @@
+/home/m1/heart/limits {"t":2,"by":"dr_test","hr_max":170,"hr_cap":150,"rules":[],"text":"cap 150"}
+/home/m1/heart/sensor {"sess":"a1","t":9100,"dev":"polar-h10:T","link":"up","contact":true,"battery":39}
+/home/m1/heart/hr {"sess":"a1","t":10000,"bpm":130,"rr_ms":[462],"contact":true}
+/home/m2/heart/hr {"sess":"b1","t":10000,"bpm":150,"rr_ms":[400],"contact":true}
+/home/m3/heart/hr {"sess":"c1","t":10000,"bpm":100,"rr_ms":[600],"contact":true}
+/home/m1/heart/hr {"sess":"a1","t":11000,"bpm":145,"rr_ms":[414],"contact":true}
+/home/m2/heart/hr {"sess":"b1","t":11000,"bpm":175,"rr_ms":[343],"contact":true}
+/home/m3/heart/hr {"sess":"c1","t":11000,"bpm":120,"rr_ms":[500],"contact":true}
+/home/m1/heart/sensor {"sess":"a1","t":11200,"dev":"polar-h10:T","link":"down","contact":null,"battery":null}
+/home/m1/heart/hr {"sess":"a1","t":12000,"bpm":155,"rr_ms":[387],"contact":true}
+/home/m2/heart/hr {"sess":"b1","t":12000,"bpm":130,"rr_ms":[462],"contact":true}
+/home/m3/heart/hr {"sess":"c1","t":12000,"bpm":0,"rr_ms":[],"contact":false}
+/home/m1/heart/sensor {"sess":"a1","t":12200,"dev":"polar-h10:T","link":"up","contact":true,"battery":12}
+/home/m1/heart/hr {"sess":"a1","t":13000,"bpm":160,"rr_ms":[375],"contact":true}
+/home/m2/heart/hr {"sess":"b1","t":13000,"bpm":120,"rr_ms":[500],"contact":true}
+/home/m3/heart/hr {"sess":"c1","t":13000,"bpm":110,"rr_ms":[545],"contact":true}
+/home/m2/heart/sensor {"sess":"b2","t":20000,"dev":"polar-h10:T","link":"up","contact":true,"battery":13}
+/home/m2/heart/hr {"sess":"b2","t":20500,"bpm":90,"rr_ms":[667],"contact":true}
+/home/m2/heart/hr {"sess":"b2","t":20900,"bpm":91,"rr_ms":[659],"contact":true}
+/home/m2/heart/hr {"sess":"b2","t":21000,"bpm":92,"rr_ms":[652],"contact":true}

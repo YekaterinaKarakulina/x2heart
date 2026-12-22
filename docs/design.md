@@ -189,7 +189,8 @@ yet.  When it can, `hr` and `ecg` move to a binary type.
 // floor
 {"t":1765476000000,"user":"anna","dev":"polar-h10:A1B2C3","event":"in"}
 // zones
-{"sess":"…","t":1765476001000,"bpm":128,"pct":76,"zone":3,"hr_max_src":"limits","src":"zones-v1"}
+{"sess":"…","t":1765476001000,"bpm":128,"pct":76,"zone":3,"hr_max":168,"hr_max_src":"limits",
+ "src":"zones-v1"}
 // alerts
 {"sess":"…","t":1765476300000,"kind":"over_cap","bpm":143,"cap":140,"src":"zones-v1"}
 // calories
@@ -214,6 +215,8 @@ yet.  When it can, `hr` and `ecg` move to a binary type.
   `no_contact`, `link_lost`, `battery_low`.
 - `zones.hr_max_src`: `limits` when a doctor or a test set the max, and `estimate` when no
   max exists and zones takes the estimate 220 - age.  The trainer tile marks the estimate.
+  With neither, `pct`, `zone`, `hr_max` and `hr_max_src` are null; `pct` and `zone` are
+  also null while the heart rate is 0.  `zone` is 0 below the first bound.
 - `src` names the algorithm version.  A recompute of history by a new version writes records
   with the new `src` into a separate stream, and the interface compares the versions.
 
@@ -259,8 +262,29 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   `alerts`.
 - Every record of a userproc carries `src`.
 - Every userproc keeps a checkpoint and resumes from its position after a restart.
-- One userproc serves all members: a userproc with `-cut`, one child process per stream
-  (`/home/%/heart/hr`).  TODO: check that the cut path pattern accepts `%` in the middle.
+- zones writes a `zones` record for the first `hr` record of each second, and an `alerts`
+  record when an alert starts: `over_cap` or `over_max` on an `hr` record, `no_contact` when
+  the strap reports no skin contact or a heart rate of 0, `link_lost`, and `battery_low` at
+  or below `profile.battery_low` (15 % by default).  A new `sess` starts every alert anew.
+- One zones process serves every member.  A userproc template with `-cut` runs one child
+  per stream of a cut, and a cut over `/home/%/heart/hr@eof` takes `%` in the middle of the
+  path, but a child reads exactly one input, and zones needs four per member; 80 children
+  would also take more memory than the demo server has.  So zones is one checkpointing
+  reader of every member's `hr`, `sensor`, `limits` and `profile`, with `zones` and
+  `alerts` as outputs, and its snapshot holds one record per member.
+- A checkpointing reader declares its streams before it connects.  The userproc runs
+  `zones-run`, which lists `/home/%/heart/%`, makes the missing `zones` and `alerts`
+  streams, and starts zones over each member that has `hr`.  zones also reads
+  `/club/<c>/floor`: an `in` mark of a member it does not read, sequenced after it
+  started, ends it with status 1, and the supervisor's restart lists the members again.
+  The resume reads a new member's streams from their beginning and the others' from the
+  cut.
+- Every input of a checkpointing reader rides one partition, whose appender orders their
+  records, so a resume reads them in the order the first run read.  On the demo X2 every
+  member's stream and the floor sit on one partition.
+- The first output is known by its place in the declaration order, so zones declares an
+  anchor stream it never writes before the members' outputs, and members may come in
+  between restarts.
 
 ## 8. Access
 
@@ -487,7 +511,6 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   recordings with the members' consent.
 - How many subscriptions one WebSocket connection of the trainer screen holds: 50 members
   with 3-4 streams each.
-- A cut pattern with `%` in the middle of the path (section 7).
 - A read-only token for one path (section 8).
 - Token revocation and token issue over REST (section 9).
 - The Origin check on the gateway's WebSocket: not found in the X2 docs.

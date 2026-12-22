@@ -28,4 +28,8 @@ no medical device.
   the trainer screen, and the unit x2heart-gym plays the gym simulator into the demo X2 with
   no end; [scripts/demo-member.sh](scripts/demo-member.sh) makes the member `iphone01` whose
   phone runs `#/sensor` against the strap emulator.
+- [proc/zones/](proc/zones/): the zones userproc in C++: each member's zone and alerts from
+  `hr`, `sensor`, `limits` and `profile`, with a checkpoint; [scripts/build-proc.sh](scripts/build-proc.sh)
+  builds it in the pinned x2sdk image on the demo server, and [test/zones/](test/zones/)
+  checks it there in a throwaway X2 with a stop and a restart.
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.
