@@ -8,11 +8,12 @@ export const TOKEN_KEY = 'x2heart.token'
 export const USER_KEY = 'x2heart.user'
 
 // Store the user and token the location hash carries, and drop them from the
-// hash, keeping its other options.  Run it before the X2 Client starts, which
+// hash, keeping its other options; the link is one of the sensor page, since
+// #/member?user=<u> names the member to show.  Run it before the X2 Client starts, which
 // reads the token once.
 export function TakeLinkLogin(): void {
   const [page, query] = location.hash.split('?')
-  if (!query) {
+  if (!query || page !== '#/sensor') {
     return
   }
   const q = new URLSearchParams(query)

@@ -83,12 +83,12 @@ main {
   font-size: 0.85rem;
 }
 
-.tile.zone0 { background: #3a3a3a; }
-.tile.zone1 { background: #4a5560; }
-.tile.zone2 { background: #1f5f9f; }
-.tile.zone3 { background: #2e7d32; }
-.tile.zone4 { background: #b26a00; }
-.tile.zone5 { background: #b71c1c; }
+.tile.zone0, .zbar .zone0, .zlegend .zone0 { background: #3a3a3a; }
+.tile.zone1, .zbar .zone1, .zlegend .zone1 { background: #4a5560; }
+.tile.zone2, .zbar .zone2, .zlegend .zone2 { background: #1f5f9f; }
+.tile.zone3, .zbar .zone3, .zlegend .zone3 { background: #2e7d32; }
+.tile.zone4, .zbar .zone4, .zlegend .zone4 { background: #b26a00; }
+.tile.zone5, .zbar .zone5, .zlegend .zone5 { background: #b71c1c; }
 
 .tile.alert {
   border-color: #fff;
@@ -193,4 +193,94 @@ main {
   justify-content: space-between;
   font-size: 0.7rem;
   color: #888;
+}
+
+.member .form {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.member .note {
+  color: #aaa;
+  margin: 0.6rem 0;
+}
+
+.member .cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  align-items: flex-start;
+}
+
+.workouts {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.workouts th,
+.workouts td {
+  padding: 0.3rem 0.7rem;
+  text-align: right;
+}
+
+.workouts th:nth-child(-n + 2),
+.workouts td:nth-child(-n + 2) {
+  text-align: left;
+}
+
+.workouts tbody tr {
+  cursor: pointer;
+}
+
+.workouts tbody tr.cur {
+  background: #2a3a4a;
+}
+
+.detail {
+  flex: 1;
+  min-width: 18rem;
+  max-width: 36rem;
+}
+
+.detail h2 {
+  font-size: 1.1rem;
+  margin-top: 0;
+}
+
+.detail h3 {
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+}
+
+.detail .k {
+  color: #aaa;
+  margin-right: 0.4rem;
+}
+
+.detail .facts div {
+  margin: 0.25rem 0;
+}
+
+.zbar {
+  display: flex;
+  height: 1.4rem;
+  border-radius: 0.3rem;
+  overflow: hidden;
+}
+
+.zlegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+}
+
+.zlegend i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  vertical-align: middle;
 }

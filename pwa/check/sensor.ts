@@ -16,7 +16,8 @@
 // 6. Tap Drop link, then take the strap out of reach for 4 s; check that the
 //    link goes down and comes back up each time.
 // 7. After --sec seconds (30) of the workout, tap End workout; check that the
-//    page reports every record in X2 and that the member's tile goes.
+//    page reports every record in X2, that the member's tile goes, and that
+//    the page links to the member's workouts.
 // 8. Read back the hr, sensor and session streams from the eof the page
 //    opened them at; check that each holds every record the page queued
 //    once, in order, that the sensor stream holds a link down record for each
@@ -192,6 +193,8 @@ try {
   await page.click('button.end')
   const ended = await Until(page, 'End workout ends with every record in X2', 15000, (s) => s.phase === 'ended' && s.queued !== '' && s.queued === s.synced)
   await UntilTile(trainer, `${user}'s tile goes when the workout ends`, 15000, null)
+  const sumLink = await page.$eval('.summary-link a', (a) => (a as HTMLAnchorElement).getAttribute('href')).catch(() => null)
+  Check(sumLink === `#/member?user=${user}`, `the ended workout links to the member's workouts: ${sumLink}`)
 
   const pushed = await page.evaluate(() => (window as unknown as { pushed: Record<string, string[]> }).pushed)
   const link = MakeLink(target)

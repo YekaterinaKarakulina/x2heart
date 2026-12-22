@@ -41,6 +41,7 @@ the other directories come with later stages (docs/design.md, section 13).
 | gym simulator        | `pwa/sim/`         | 14                |
 | trainer screen       | `pwa/src/trainer/` | 7, 10             |
 | sensor page          | `pwa/src/sensor/`  | 2, 6, 10          |
+| member's workouts    | `pwa/src/member/`  | 10                |
 | PWA checks           | `pwa/check/`       | 14                |
 | userproc             | `proc/<name>/`     | 7                 |
 | account service      | `accounts/`        | 3, 9              |
@@ -50,8 +51,8 @@ the other directories come with later stages (docs/design.md, section 13).
 
 - `pwa/`: TypeScript, React, Vite and pnpm; its layout follows
   `/home/ykarakul/x2/ts/samp_synth`.  `src/app.tsx` picks the page from the
-  location hash: `#/trainer` (`src/pages/trainer.tsx`) or `#/sensor`
-  (`src/pages/sensor.tsx`); `src/x2.ts` runs the one X2 `Client` of the app,
+  location hash: `#/trainer` (`src/pages/trainer.tsx`), `#/sensor`
+  (`src/pages/sensor.tsx`) or `#/member` (`src/pages/member.tsx`); `src/x2.ts` runs the one X2 `Client` of the app,
   which dials the gateway at `/.well-known/x2` of the page's origin.
 - `pwa/src/strap/`: the strap interface in the terms of Web Bluetooth
   (`strap.ts`), the parser of Heart Rate Measurement and Battery Level into
@@ -91,9 +92,12 @@ the other directories come with later stages (docs/design.md, section 13).
   login link `#/sensor?user=<u>&token=<t>`.  `src/pages/sensor.tsx` draws
   the page and its charts.  iOS Safari has no Web Bluetooth, so an iPhone
   opens the page in the Bluefy browser, over HTTPS.
+- `pwa/src/member/`: the member's workout summary: `summary.ts` follows
+  `/home/<u>/heart/summary` and parses its records; `src/pages/member.tsx`
+  draws `#/member?user=<u>`, the list of workouts and the chosen one.
 - `pwa/check/`: checks that drive the PWA in headless Chrome through
   playwright-core; `trainer.ts` is `pnpm check:trainer`, `sensor.ts` is
-  `pnpm check:sensor`, and `fakebt.ts` is the fake `navigator.bluetooth`
+  `pnpm check:sensor`, `member.ts` is `pnpm check:member`, and `fakebt.ts` is the fake `navigator.bluetooth`
   with an emulated Polar H10 that `sensor.ts` loads into the page.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk 0.2.1 (`pwa/X2SDK_VERSION`).
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk 0.2.1 that `lib_x2cli` imports.
@@ -180,7 +184,16 @@ page and from the strap, ends the workout, and checks that `hr`, `sensor` and
 screen showed the member's tile while the workout ran.  `--user` names the
 member (`phone01`).
 
-The demo X2 runs both checks with no local cluster: the x2sdk 0.2.1 instance
+`pnpm check:member --fake` in `pwa/` (or `--initdir`, or `--gw` with no token,
+an anonymous login) writes three hand-made `summary` records of `--user`
+(`member01`) into the fake gateway, starts the dev server on port 5193, opens
+`#/member?user=<u>` in headless Chrome, checks that the list and the detail of
+each workout show its values and the reason of each null value, appends a
+workout and checks that it shows with no reload.  With `--gw` it writes
+nothing: it reads the member's last 50 `summary` records and checks that the
+page shows each.
+
+The demo X2 runs these checks with no local cluster: the x2sdk 0.2.1 instance
 of x2-tix on the human's Hetzner server, environment `dev1`, whose root token
 the shell keeps in `/tmp/x2heart-hetzner.token`, out of git:
 
@@ -191,6 +204,7 @@ pnpm sim:check $DEMO --n 5 --sec 30
 pnpm check:trainer $DEMO --club chk --home /home/chk
 pnpm check:sensor --gw wss://2-29-187-39.sslip.io/.well-known/x2 --env dev1 \
     --user iphone01 --token $(cat /tmp/x2heart-iphone.token)
+pnpm check:member --gw wss://2-29-187-39.sslip.io/.well-known/x2 --env dev1 --user gym12
 ```
 
 `check:sensor` logs in as the member `iphone01`, whose token
@@ -299,7 +313,8 @@ pool of 80 train at any time, each leaving at the end of a workout of 16-80
 minutes and getting a successor 1-5 minutes later; `Restart=always` starts the
 gym again after a crash.  A stop ends every workout on the floor within the
 30 s that `podman stop` gives it.  The trainer screen is
-https://heart.2-29-187-39.sslip.io/#/trainer?club=sim; the page logs in with
+https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
+`#/member?user=gym<NN>` shows a gym member's workouts; the pages log in with
 no token, since the demo X2 lets an anonymous login read `/club/sim` and the
 members' homes.
 

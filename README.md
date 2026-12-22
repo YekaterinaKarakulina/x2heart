@@ -8,7 +8,8 @@ test set, and never decides which loads the member may do.  ECG is an addition. 
 no medical device.
 
 - [docs/design.md](docs/design.md): the design: streams, messages, userprocs, access, stages.
-- [pwa/](pwa/): the PWA on React and Vite: the trainer screen and the sensor page, the X2
+- [pwa/](pwa/): the PWA on React and Vite: the trainer screen, the sensor page and the
+  member's workout summary (`#/member`, pwa/src/member/, `pnpm check:member`), the X2
   client (pwa/lib_x2cli/ and pwa/gen/, copies from x2sdk 0.2.1, pwa/X2SDK_VERSION), the strap
   emulator (pwa/src/strap/) and the lossless stream writer (pwa/src/x2log.ts,
   pwa/src/feed.ts).
@@ -25,7 +26,8 @@ no medical device.
   `--gw wss://2-29-187-39.sslip.io/.well-known/x2`, see AGENTS.md.
 - [deploy/](deploy/) and [scripts/deploy-demo.sh](scripts/deploy-demo.sh): the demo on the
   Hetzner server next to x2-tix: https://heart.2-29-187-39.sslip.io/#/trainer?club=sim shows
-  the trainer screen, and the unit x2heart-gym plays the gym simulator into the demo X2 with
+  the trainer screen, https://heart.2-29-187-39.sslip.io/#/member?user=gym12 the workouts of
+  one gym member, and the unit x2heart-gym plays the gym simulator into the demo X2 with
   no end; [scripts/demo-member.sh](scripts/demo-member.sh) makes the member `iphone01` whose
   phone runs `#/sensor` against the strap emulator.
 - [proc/zones/](proc/zones/): the zones userproc in C++: each member's zone and alerts from

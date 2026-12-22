@@ -422,12 +422,27 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
    connects again after each drop.  It shows the heart rate, link, skin contact and
    battery, the records queued and the records X2 holds, and charts heart rate and RR over
    the last 5 minutes.  Drop link cuts the link to exercise the reconnect; End workout
-   ends the session, marks the member out and waits until X2 holds every record.
+   ends the session, marks the member out and waits until X2 holds every record, and the
+   page then links to the member's workout summary, which comes about 2 minutes later.
    - Login: the token sits under `x2heart.token` and the member's name under
      `x2heart.user`; the link `#/sensor?user=<u>&token=<id.secret>` stores both and leaves
      the address bar.  The token is the member's own, never root's.
 3. Member, now: heart rate, zone, calories, workout time, strap state.
-4. Member, workout summary: time in zones, calories, TRIMP, recovery.
+4. Member, workout summary (`#/member?user=<u>`): the workouts of the member's `summary`
+   stream, newest first (date, start, duration, TRIMP, kcal), and the chosen one, the newest
+   by default: duration, minutes in zones 1-5 as a bar in the zone colors of the trainer
+   screen, average and max heart rate, kcal, TRIMP, and the heart-rate drop 60 s after the
+   last load.
+   - The page reads the last 50 records of `summary`, then follows it, so a workout shows
+     about 2 minutes after it ends with no reload; a record with the `sess` of a workout
+     shown replaces it.  A missing stream is read again every 3 s.
+   - The member comes from `?user=`, else from `x2heart.user` of the sensor page's login;
+     the page stores no login, since `#/member?user=<u>` also shows another member to a
+     reader the member's ACL lets in (the demo's anonymous login).
+   - A null value says why: no `zone_s` and `trimp` "no max heart rate set", no `kcal` "no
+     weight or age in the profile", no `drop_60s` "no recovery measured".  A workout that
+     `ended` by `timeout` says the strap stopped sending and the workout ends at its last
+     record.  The page states measurements and judges no value.
 5. Member, progress: weekly TRIMP, morning HRV and resting heart rate, recovery over 30 and
    90 days.
 6. Member: PAR-Q+, morning measurement, access: who has it, to what, a "close" button.
@@ -554,11 +569,24 @@ recordings (MIT-BIH), a native iOS app, other sensors.
      rate, and that the trainer screen shows a live tile for the member.
   4. Tap Drop link, then take the strap out of reach for 4 s; check that the link goes down
      and up each time.
-  5. Tap End workout; check that the page reports every record in X2 and that the tile goes.
+  5. Tap End workout; check that the page reports every record in X2, that the tile goes,
+     and that the page links to `#/member?user=<u>`.
   6. Read `hr`, `sensor` and `session` back; check that each holds each record the page
      queued once, in order, that `sensor` holds the link going up and down at each connect,
      drop and the end, that `session` ends with an end time, and that the member's last
      floor marks are `in`, then `out`.
+- `pnpm check:member` in `pwa/` (`pwa/check/member.ts`) checks the workout summary page:
+  1. With `--fake`, write three `summary` records by hand into the member's stream: a full
+     one, one with every nullable value null, one that ended by timeout; with `--gw` or
+     `--initdir`, write nothing and read the last 50 records of the member's `summary`.
+  2. Start the dev server on port 5193 and open `#/member?user=<u>` in headless Chrome, with
+     no token.
+  3. Check that the page lists each workout once, newest first, with its duration, TRIMP and
+     kcal, and that the detail shows the newest.
+  4. Click each workout; check that the detail shows its minutes in zones, heart rate, kcal,
+     TRIMP and drop, the reason of each null value, and the timeout note.
+  5. With `--fake`, append a workout; check that it shows first with no reload.
+  6. Check that no text on the page names a diagnosis or judges a value.
 - No recorded workouts exist: physionet.org holds no open set of continuous chest-strap RR
   during workouts.  MMASH (ODbL): strap RR over a day with no workouts;
   wearable-device-dataset (ODC-BY): IBI from an E4 wristband during exercise with gaps over

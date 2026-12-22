@@ -211,6 +211,11 @@ export function SensorPage({ client, link }: PageProps) {
         )}
       </div>
       {error && <div className="warn">{error}</div>}
+      {phase === 'ended' && (
+        <div className="note summary-link">
+          The workout summary comes about 2 minutes after the end: <a href={`#/member?user=${encodeURIComponent(user.trim())}`}>Workouts</a>
+        </div>
+      )}
       {phase !== 'idle' && (
         <>
           <div className="now">
