@@ -199,7 +199,8 @@ yet.  When it can, `hr` and `ecg` move to a binary type.
 {"sess":"…","t":1765479600000,"peak_bpm":162,"bpm_60s":131,"drop_60s":31,"src":"recovery-v1"}
 // summary
 {"sess":"…","beg":1765476000000,"end":1765479600000,"zone_s":[300,900,1500,800,100],
- "bpm_avg":128,"bpm_max":162,"kcal":612,"trimp":131,"drop_60s":31,"src":"summary-v1"}
+ "bpm_avg":128,"bpm_max":162,"kcal":612,"trimp":131,"drop_60s":31,"ended":"session",
+ "src":"summary-v1"}
 // load
 {"day":"2026-12-11","trimp":131,"trimp_7d":540,"src":"trimp-edwards-v1"}
 // hrv
@@ -217,6 +218,8 @@ yet.  When it can, `hr` and `ecg` move to a binary type.
   max exists and zones takes the estimate 220 - age.  The trainer tile marks the estimate.
   With neither, `pct`, `zone`, `hr_max` and `hr_max_src` are null; `pct` and `zone` are
   also null while the heart rate is 0.  `zone` is 0 below the first bound.
+- `summary.zone_s` holds the seconds in zones 1-5; `summary.ended` is `session` when the
+  session's end closed the workout and `timeout` when its records stopped (section 7).
 - `src` names the algorithm version.  A recompute of history by a new version writes records
   with the new `src` into a separate stream, and the interface compares the versions.
 
@@ -319,8 +322,28 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 - The first output is known by its place in the declaration order, so zones declares an
   anchor stream it never writes before the members' outputs, and members may come in
   between restarts.
-- calories and recovery run the same way, each as one process for every member with its
-  own `-run` script, cut, snapshot and anchor.  Their `-run` scripts also make a member's
+- summary writes one record per workout, a `sess` of `session.kind` `workout`, or a `sess`
+  of `zones` with no session record.  Example: a member ends the workout at 18:40, and
+  zones writes the last seconds' records a moment later; a strap that stopped never ends its
+  session.  Insight: summary needs a clock to wait by, and a wall clock would close a
+  workout at another input in a replay.  Solution: the clock is the latest time any input
+  names (`t`, `beg`, `end`, of every member and the floor), and a workout closes when the
+  clock passes its session's `end` by 2 minutes (`ended`: `session`), else its latest record
+  by 30 minutes (`timeout`, `end` the last `zones` record).  Records of a closed workout
+  that come later change nothing.  With no input at all the summary waits for the next one.
+- summary counts the time of `zones` records as calories counts `hr` records: a record with
+  a zone counts the time since the record before it, when that one had a zone too and lies
+  5 s or less back, in its own zone.  `trimp` is Edwards': the minutes in zone k times k,
+  summed over zones 1-5.  `bpm_avg` and `bpm_max` take the `zones` records with a heart
+  rate.  With no zone in any record (no max and no age), `zone_s` and `trimp` are null.
+- summary's `kcal` is the last `calories` record's `kcal` plus its `kcal_min` times the time
+  from its minute mark to the last `zones` record with a heart rate: calories writes no
+  record for the last part-minute.  With no `calories` record, `kcal` is null.  `drop_60s`
+  is the session's last `recovery` record's, else null.  A workout with no heart rate gets
+  no record.
+- calories, recovery and summary run the same way, each as one process for every member
+  with its own `-run` script, cut, snapshot and anchor.  summary reads the members with a
+  `session` or a `zones` stream.  Their `-run` scripts also make a member's
   missing `limits` and `profile`, since a checkpointing reader reads only the streams it
   declared at its start, and the gym writes a member's profile after the member's `hr`.
 
@@ -408,10 +431,11 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   of the demo (`scripts/demo-member.sh`, user `iphone01`) gets the role `club-sim-member` of
   section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
   `/home/<u>/heart` for the screen.
-- The demo X2 runs the userprocs zones, calories and recovery from
+- The demo X2 runs the userprocs zones, calories, recovery and summary from
   `/x2sdk/temp/x2heart/<name>`, on the volume `x2temp` of the container x2, so the binary
   outlives the container that x2-tix makes again.  Each reads every member under `/home`
-  with an `hr` stream and the floor `/club/sim/floor`; its `-since` is the moment of its
+  with an `hr` stream (summary: a `session` or `zones` stream) and the floor
+  `/club/sim/floor`; its `-since` is the moment of its
   creation, so the history before it writes no record.
 - Cloud: x2aws.
 - Archive: x2s3 uploads `ecg` older than 30 days.
@@ -542,7 +566,7 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   2. Check that `hr` has no gaps and no repeats against a run with no drops.
 - The userprocs get checked on recorded workouts: zones, calories, recovery and summary match
   a hand computation; a restart of a userproc leaves its output unchanged.
-- `test/<name>/check.sh` checks a userproc (zones, calories, recovery):
+- `test/<name>/check.sh` checks a userproc (zones, calories, recovery, summary):
   1. Run `rule_test.cpp`, the rules on records written by hand, with no X2.
   2. Fold the three phase files through `ref.cpp` into the output of a run that never
      stopped.

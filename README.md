@@ -39,4 +39,9 @@ no medical device.
   built and run as zones is; they share the JSON code of [proc/lib/](proc/lib/), and
   [test/proc-check.sh](test/proc-check.sh) checks each (`test/calories/check.sh`,
   `test/recovery/check.sh`).
+- [proc/summary/](proc/summary/): the summary userproc: one record per workout, 2 minutes
+  after its session ends or 30 minutes after a stopped strap's last record, with the
+  seconds in each zone, average and max heart rate, kcal, Edwards TRIMP and the last
+  recovery drop, from `session`, `zones`, `calories` and `recovery`; checked by
+  `test/summary/check.sh`.
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.

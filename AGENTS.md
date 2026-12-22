@@ -27,7 +27,7 @@ Run every command from the top directory.
 ### Where each part lives
 <a href="#where-each-part-lives"></a>
 NOTE: today the repository holds `README.md`, `AGENTS.md`, `docs/`, `pwa/`,
-`proc/` (zones, calories, recovery), `test/`, `deploy/` (the demo server alone) and `scripts/`;
+`proc/` (zones, calories, recovery, summary), `test/`, `deploy/` (the demo server alone) and `scripts/`;
 the other directories come with later stages (docs/design.md, section 13).
 
 | part                 | directory          | design.md section |
@@ -97,15 +97,15 @@ the other directories come with later stages (docs/design.md, section 13).
   with an emulated Polar H10 that `sensor.ts` loads into the page.
 - `pwa/lib_x2cli/`: a copy of `ts/lib_x2cli` from x2sdk 0.2.1 (`pwa/X2SDK_VERSION`).
 - `pwa/gen/`: a copy of the `ts/gen` codecs of x2sdk 0.2.1 that `lib_x2cli` imports.
-- `proc/<name>/`: one C++ userproc each: `zones`, `calories` and `recovery`
-  today, then `summary`, `trimp`, `hrv`, `irregular`.  Each is an OpenACR
+- `proc/<name>/`: one C++ userproc each: `zones`, `calories`, `recovery` and
+  `summary` today, then `trimp`, `hrv`, `irregular`.  Each is an OpenACR
   target of the x2sdk tree: `<name>.ssim` holds the acr rows it adds,
   `<name>.h` its header, the `.cpp` and other `.h` files its sources, which go
   to `cpp/<name>/` of the tree, and `<name>-run` the command its userproc
   runs.  `proc/zones/rule.cpp` holds the rules apart from X2, so a test
   compiles them alone; `zones.cpp` reads and writes the streams through
   `lib_x2cli`'s checkpoint sequence; `zones-run` lists the members' streams
-  and starts `zones` over them.  `calories` and `recovery` follow the same
+  and starts `zones` over them.  `calories`, `recovery` and `summary` follow the same
   layout and share the JSON code of `proc/lib/`, which `build-proc.sh` copies
   next to their sources.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
@@ -117,7 +117,7 @@ the other directories come with later stages (docs/design.md, section 13).
 - `test/<name>/`: the checks of a userproc: `rule_test.cpp`, its rules with no
   X2; `ref.cpp`, the output of a run that never stopped; the input phases;
   `check.sh`, which runs them and a throwaway X2 on the demo server.  The
-  checks of calories and recovery run through `test/proc-check.sh <name>`.
+  checks of calories, recovery and summary run through `test/proc-check.sh <name>`.
 
 ### Building
 <a href="#building"></a>
@@ -225,6 +225,7 @@ scripts/build-proc.sh zones      # X2HOST=root@2.29.187.39 by default
 test/zones/check.sh              # --no-build reuses the last build
 test/calories/check.sh           # test/proc-check.sh calories
 test/recovery/check.sh           # test/proc-check.sh recovery
+test/summary/check.sh            # test/proc-check.sh summary
 ```
 
 `scripts/build-proc.sh <name>` copies `proc/<name>/` to the demo server and
@@ -238,12 +239,14 @@ X2 (`x2sup -temp`), runs zones as a userproc over three members, stops it,
 writes more input, starts it again, brings in a fourth member by a floor mark,
 and checks that each `zones` and `alerts` stream holds the records of a run
 that never stopped (`ref.cpp`), each once, and that zones resumed from its
-checkpoint.  `test/proc-check.sh <name>` runs the same sequence for calories
-and recovery, whose phase files create the streams they name; each takes
-about 2 minutes with the build.
+checkpoint.  `test/proc-check.sh <name>` runs the same sequence for calories,
+recovery and summary, whose phase files create the streams they name; each
+takes about 2 minutes with the build.  summary's phase files hold `session`,
+`zones`, `calories` and `recovery` records written by hand, and its check
+finds the resume on m1's `zones` (`PROC_CHECK_RESUME=zones`).
 
 The userproc command, in an instance that holds the binary at `<dir>`
-(calories and recovery alike):
+(calories, recovery and summary alike):
 
 ```
 userproc zones -create -t:native-api -maxrestart:<n> \
@@ -261,7 +264,11 @@ userproc zones -create -t:native-api -maxrestart:<n> \
   defaults; `zones -h` lists the options.
 - `calories-run` and `recovery-run` also make a member's missing `limits`
   and `profile`, so a member whose profile comes later is read with no
-  restart.
+  restart.  `summary-run` takes the members with a `session` or `zones`
+  stream and makes their missing `calories`, `recovery` and `summary`.
+- summary writes a workout's record 2 minutes after its session ends, by the
+  latest time any input names, or 30 minutes after its last record when the
+  session never ends (docs/design.md, section 7).
 
 ### Rules
 <a href="#rules"></a>
@@ -273,7 +280,7 @@ userproc zones -create -t:native-api -maxrestart:<n> \
 - The PWA writes `hr`, `sensor`, `session` and `ecg` in append mode, with no
   record lost or duplicated (docs/design.md, section 6).
 - Every record a userproc writes carries `src`, which names the algorithm
-  version (`zones-v1`, `calories-keytel-v1`, `recovery-v1`).
+  version (`zones-v1`, `calories-keytel-v1`, `recovery-v1`, `summary-v1`).
 - Every userproc keeps a checkpoint and resumes from it after a restart.
 - A threshold is a member setting with a safe default.
 - No text of the app promises a diagnosis.
@@ -311,7 +318,7 @@ changed.  It copies every file as root:root with modes 644 and 755 by content
 runs `systemctl daemon-reload` when the unit changed or systemd reports
 NeedDaemonReload.  A second run reloads and restarts nothing.
 
-The script also runs the userprocs zones, calories and recovery in the demo
+The script also runs the userprocs zones, calories, recovery and summary in the demo
 X2, each the same way.  It builds `<name>` with `scripts/build-proc.sh` only
 when a hash of `proc/<name>/` (with `proc/lib/` when the target lists it) and
 `pwa/X2SDK_VERSION` differs from `/var/lib/x2heart/proc/<name>/src.sha` on the
@@ -327,7 +334,7 @@ x2() { ssh root@2.29.187.39 'podman exec -i x2 bash -c "cd /x2sdk && x2cli -r"';
 echo 'userproc zones' | x2            # state, pid, n_restart of 1000
 echo 'userproc zones -stop' | x2      # stop it; the screen computes the zones itself
 echo 'userproc zones -start' | x2     # start it again, from its checkpoint
-echo 'userproc calories' | x2         # and recovery, alike
+echo 'userproc calories' | x2         # and recovery and summary, alike
 ```
 
 - The restart budget (of each userproc): a member whose streams `zones-run`
