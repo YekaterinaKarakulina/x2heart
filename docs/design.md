@@ -298,7 +298,7 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   from `hr.sess`, so it reads no `session`.  A member with neither a max nor an age gets no
   `recovery` record.
 - The drop counts from the peak, so it holds the fall to the zone-4 bound and the minute
-  after it.  The generator's heart rate follows the load with a 30 s lag and drops 60-70
+  after it.  The generator's heart rate follows the load with a 30 s lag and drops 30-70
   bpm; assumption: a real heart drops less, about 15-40 bpm.
 - One zones process serves every member.  A userproc template with `-cut` runs one child
   per stream of a cut, and a cut over `/home/%/heart/hr@eof` takes `%` in the middle of the
