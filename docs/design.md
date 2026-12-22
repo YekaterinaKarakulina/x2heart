@@ -336,11 +336,15 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   for the next one.
 - The first start of summary on the demo got each stream's history in order, but the
   streams interleaved in another order than the partition's: a `recovery` record came
-  before the `session` and `zones` of its workout.  So summary takes the records of
-  different streams in any order: any of them opens a workout, the latest `calories` and
-  `recovery` record by `t` count, and the close waits for the member's `zones`.  A workout
-  that began before `-since` writes no record, since the history before the start may
-  hold it in pieces.
+  before the `session` and `zones` of its workout, and a clock moved by other streams
+  closed workouts whose records had not come yet.  So summary takes the records of
+  different streams in any order: any of them opens a workout, the `calories` and
+  `recovery` records of the latest `t` count, and the close waits for the member's
+  `zones`.  It closes nothing while it catches up: until 30 s pass with no input
+  sequenced more than 60 s ago.  A workout that began before `-since` writes no record.
+  The catch-up decides by the wall clock, so a replay may close a workout at another
+  input than the first run did; the record holds the same values when every record of
+  the workout came by then.
 - summary counts the time of `zones` records as calories counts `hr` records: a record with
   a zone counts the time since the record before it, when that one had a zone too and lies
   5 s or less back, in its own zone.  `trimp` is Edwards': the minutes in zone k times k,
