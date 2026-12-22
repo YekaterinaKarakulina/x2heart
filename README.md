@@ -31,5 +31,6 @@ no medical device.
 - [proc/zones/](proc/zones/): the zones userproc in C++: each member's zone and alerts from
   `hr`, `sensor`, `limits` and `profile`, with a checkpoint; [scripts/build-proc.sh](scripts/build-proc.sh)
   builds it in the pinned x2sdk image on the demo server, and [test/zones/](test/zones/)
-  checks it there in a throwaway X2 with a stop and a restart.
+  checks it there in a throwaway X2 with a stop and a restart.  The demo X2 runs it, and the
+  trainer screen shows the zones and alerts it writes.
 - [AGENTS.md](AGENTS.md): rules for AI agents: where each part lives, building, rules.

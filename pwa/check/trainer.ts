@@ -124,11 +124,16 @@ try {
   vite = await DevServer(gw, own.port)
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } })
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`))
-  await page.addInitScript((t) => {
-    if (t) {
-      localStorage.setItem('x2heart.token', t)
-    }
-  }, token)
+  // the page reads the members' homes where the gym writes them (--home)
+  await page.addInitScript(
+    ([t, home]) => {
+      if (t) {
+        localStorage.setItem('x2heart.token', t)
+      }
+      localStorage.setItem('x2heart.trainer', JSON.stringify({ home }))
+    },
+    [token, gym.home],
+  )
   await page.goto(`http://127.0.0.1:${own.port}/#/trainer?club=${gym.club}`)
 
   const t0 = Date.now()

@@ -256,16 +256,21 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 - irregular flags a window of 60 beats where the RR irregularity is above a threshold, only
   with skin contact.  The flag text is "show a doctor", with no disease name.
 - Thresholds are member settings in `profile`, with safe defaults.
-- Until the zones userproc exists, the trainer screen computes the percent of max, the zone
-  and leaving the limit itself by the same rules (`pwa/src/trainer/tile.ts`) from the last
-  `hr`, `limits` and `profile` records.  When zones runs, the screen reads `zones` and
-  `alerts`.
+- The trainer screen shows the percent of max, the zone, the max and its source from the
+  last `zones` record of the session the member's `hr` carries, when it trails the last
+  `hr` record by 5 s at most, and an `over_cap` or `over_max` alert of that session while
+  the heart rate of `zones` stays above the limit the alert names.  Otherwise (zones is down
+  or behind, or the fake gateway, which runs no userproc), the screen computes them by the
+  same rules (`pwa/src/trainer/tile.ts`) from the last `hr`, `limits` and `profile` records.
 - Every record of a userproc carries `src`.
 - Every userproc keeps a checkpoint and resumes from its position after a restart.
 - zones writes a `zones` record for the first `hr` record of each second, and an `alerts`
   record when an alert starts: `over_cap` or `over_max` on an `hr` record, `no_contact` when
   the strap reports no skin contact or a heart rate of 0, `link_lost`, and `battery_low` at
   or below `profile.battery_low` (15 % by default).  A new `sess` starts every alert anew.
+  The skin contact comes from the `hr` or `sensor` record of the latest `t`: the phone
+  sends the two streams apart, so the partition may hold a `sensor` record before an `hr`
+  record of an earlier time, whose older contact would end `no_contact` and start it again.
 - One zones process serves every member.  A userproc template with `-cut` runs one child
   per stream of a cut, and a cut over `/home/%/heart/hr@eof` takes `%` in the middle of the
   path, but a child reads exactly one input, and zones needs four per member; 80 children
@@ -327,8 +332,8 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 1. Trainer, floor (`#/trainer?club=<c>`): tiles of 20-50 members: name, heart rate, percent
    of max, zone color, the doctor's limit, alert, skin contact, low battery, link.
    - The screen reads `/club/<c>/floor` from the last 2000 marks on, then live.  An "in" mark
-     adds a tile and opens the member's `session`, `hr`, `sensor`, `limits` and `profile` from
-     the last record; an "out" mark, or a `session` record with an end after the entry,
+     adds a tile and opens the member's `session`, `hr`, `sensor`, `limits`, `profile` and
+     `zones` from the last record, and `alerts` from the last 20; an "out" mark, or a `session` record with an end after the entry,
      removes it.  An "in" mark older than 4 hours adds no tile.
    - Strap state: "no data" when no `hr` record came for 10 s; "strap out of range" on
      `link: "down"`; "no skin contact"; else "strap connected".  A battery at 15 % or lower
@@ -370,6 +375,11 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   of the demo (`scripts/demo-member.sh`, user `iphone01`) gets the role `club-sim-member` of
   section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
   `/home/<u>/heart` for the screen.
+- The demo X2 runs the zones userproc from `/x2sdk/temp/x2heart/zones`, on the volume
+  `x2temp` of the container x2, so the binary outlives the container that x2-tix makes
+  again.  It reads every member under `/home` with an `hr` stream and the floor
+  `/club/sim/floor`; its `-since` is the moment of its creation, so the history before it
+  writes no `zones` record.
 - Cloud: x2aws.
 - Archive: x2s3 uploads `ecg` older than 30 days.
 - WARNING: the X2 docs describe no encryption of data at rest.  The OS encrypts the data

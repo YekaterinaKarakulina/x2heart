@@ -2,7 +2,9 @@
 // section 10): name, heart rate, percent of the max heart rate, the zone as
 // a color, the limit and an alert above it, and the sensor state.  The limits
 // come from a doctor or a test; the screen only shows where a member stands
-// against them.  Each tile carries its values in data- attributes for
+// against them.  The zone and the alerts come from the zones userproc, and
+// data-src names their source: its src, or "page" when the page computed
+// them.  Each tile carries its values in data- attributes for
 // pnpm check:trainer.
 import { useEffect, useState } from 'react'
 import { Floor } from '../trainer/floor.ts'
@@ -32,6 +34,7 @@ function TileView({ t }: { t: Tile }) {
       data-zone={t.zone ?? ''}
       data-alert={t.alert ?? ''}
       data-state={t.state}
+      data-src={t.src}
       data-battery-low={t.batteryLow ? 'Y' : 'N'}
     >
       <div className="name">{t.user}</div>

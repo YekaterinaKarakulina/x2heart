@@ -185,7 +185,7 @@ the shell keeps in `/tmp/x2heart-hetzner.token`, out of git:
 cd pwa
 DEMO="--gw wss://2-29-187-39.sslip.io/.well-known/x2 --token $(cat /tmp/x2heart-hetzner.token) --env dev1"
 pnpm sim:check $DEMO --n 5 --sec 30
-pnpm check:trainer $DEMO
+pnpm check:trainer $DEMO --club chk --home /home/chk
 pnpm check:sensor --gw wss://2-29-187-39.sslip.io/.well-known/x2 --env dev1 \
     --user iphone01 --token $(cat /tmp/x2heart-iphone.token)
 ```
@@ -196,7 +196,11 @@ Deploying the demo).
 
 WARNING: the checks write `/club/sim/floor` and the members' homes under
 `/home` into the instance the live x2-tix uses, and the streams stay there
-across runs and restarts.  pnpm echoes the command line, token included, so
+across runs and restarts.  The continuous gym writes `gym01`-`gym80` of
+`/club/sim` there all day, so `check:trainer` takes `--club chk --home
+/home/chk` (`path /home/chk -create -t:dir -p` once), where its `gym01`-`gym40`
+write no stream the live gym writes, and zones, which reads `/home/<u>/heart`
+alone, leaves them to the page's own computation.  pnpm echoes the command line, token included, so
 keep that output out of logs and commits.
 
 TODO: check whether a local cluster of the x2 checkout (4c412a8f80, an X2
@@ -295,6 +299,39 @@ changed.  It copies every file as root:root with modes 644 and 755 by content
 (`rsync --checksum`), so a file of unchanged content keeps its time, and it
 runs `systemctl daemon-reload` when the unit changed or systemd reports
 NeedDaemonReload.  A second run reloads and restarts nothing.
+
+The script also runs the zones userproc in the demo X2.  It builds zones with
+`scripts/build-proc.sh` only when a hash of `proc/zones/` and
+`pwa/X2SDK_VERSION` differs from `/var/lib/x2heart/proc/zones/src.sha` on the
+server, since each build gives new bytes.  It copies `zones` and `zones-run` into
+the volume `x2temp`, which the container x2 mounts at `/x2sdk/temp`, as
+`/x2sdk/temp/x2heart/zones/`, so they outlive the container that x2-tix makes
+again.  The first run creates the userproc with `-maxrestart:1000` and
+`-since:` that moment (kept in `/var/lib/x2heart/proc/zones/since`); a later
+run restarts it only when a file or the command changed, and starts it when no
+zones process runs.
+
+```
+x2() { ssh root@2.29.187.39 'podman exec -i x2 bash -c "cd /x2sdk && x2cli -r"'; }
+echo 'userproc zones' | x2            # state, pid, n_restart of 1000
+echo 'userproc zones -stop' | x2      # stop it; the screen computes the zones itself
+echo 'userproc zones -start' | x2     # start it again, from its checkpoint
+```
+
+- The restart budget: a member whose streams `zones-run` did not list ends
+  zones at the member's first floor mark, and the restart lists the member, so
+  each brand-new member costs one of the 1000 restarts, and so does each crash.
+  The 80 members of the gym's pool and iphone01 cost none.  A spent budget
+  leaves zones down: `userproc zones` shows `n_restart` 1,000 and no pid, X2
+  raises `proc_offline`, the members' `zones` streams stop growing, and every
+  tile falls back to the page's own computation (`data-src="page"`).
+  `-start`, or the next run of `scripts/deploy-demo.sh`, restores the budget.
+- The first start folded the 19 million `hr` records of the demo's history into
+  the state in about 10 minutes and wrote nothing for them; the screen computed
+  the tiles itself meanwhile.  A restart resumes from the last checkpoint (one
+  per 10000 inputs, about 4 minutes of the live gym, about 490 records of the
+  state stream `/userproc/zones/state`) and catches up within seconds.
+- zones holds about 15-20 MB of memory (RSS).
 
 The script also publishes the strap emulator at
 https://heart.2-29-187-39.sslip.io/emu/x2heart-emu.tgz.  A Mac with Node 20 or

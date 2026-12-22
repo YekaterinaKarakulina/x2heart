@@ -286,6 +286,7 @@ static void NewSess(Member &m, const std::string &sess) {
     m.sec = -1;
     m.link = -1;
     m.contact = -1;
+    m.contact_t = -1;
     m.battery = -1;
     m.bpm = -1;
     m.hr_alert.clear();
@@ -306,6 +307,17 @@ static double HrMax(const Member &m, const char **src) {
     }
     *src = nullptr;
     return -1;
+}
+
+// Take the skin contact CONTACT (-1: none) of a record of time T.  hr and sensor
+// are two streams, and the partition may hold a sensor record before an hr
+// record of an earlier time, so a contact older than the one held is passed
+// over: an older "contact":true would end no_contact and start it again.
+static void TakeContact(Member &m, int contact, double t) {
+    if (contact >= 0 && (t < 0 || t >= m.contact_t)) {
+        m.contact = contact;
+        m.contact_t = t < 0 ? m.contact_t : t;
+    }
 }
 
 static std::string AlertHead(const Member &m, double t, const char *kind) {
@@ -349,10 +361,7 @@ void OnHr(Member &m, const std::string &text, double since, std::vector<Emit> &o
         NewSess(m, sess);
     }
     m.bpm = bpm;
-    int contact = BoolOf(rec, "contact");
-    if (contact >= 0) {
-        m.contact = contact;
-    }
+    TakeContact(m, BoolOf(rec, "contact"), t);
     bool emit = t >= 0 && t >= since;
     const char *src = nullptr;
     double hr_max = HrMax(m, &src);
@@ -407,10 +416,7 @@ void OnSensor(Member &m, const std::string &text, double since, std::vector<Emit
     if (link == "up" || link == "down") {
         m.link = link == "up" ? 1 : 0;
     }
-    int contact = BoolOf(rec, "contact");
-    if (contact >= 0) {
-        m.contact = contact;
-    }
+    TakeContact(m, BoolOf(rec, "contact"), t);
     double battery = NumOf(rec, "battery");
     if (battery >= 0) {
         m.battery = battery;
@@ -457,7 +463,7 @@ std::string SnapOf(const std::string &dir, const Member &m) {
     return "{\"dir\":" + Quote(dir) + ",\"hr_max\":" + Fmt(m.hr_max) + ",\"cap\":" + Fmt(m.cap) +
            ",\"age\":" + Fmt(m.age) + ",\"zone_pct\":" + zp + ",\"battery_low\":" + Fmt(m.battery_low) +
            ",\"sess\":" + Quote(m.sess) + ",\"sec\":" + Fmt(m.sec) + ",\"link\":" + Fmt(m.link) +
-           ",\"contact\":" + Fmt(m.contact) + ",\"battery\":" + Fmt(m.battery) + ",\"bpm\":" + Fmt(m.bpm) +
+           ",\"contact\":" + Fmt(m.contact) + ",\"contact_t\":" + Fmt(m.contact_t) + ",\"battery\":" + Fmt(m.battery) + ",\"bpm\":" + Fmt(m.bpm) +
            ",\"hr_alert\":" + Quote(m.hr_alert) + ",\"no_contact\":" + (m.no_contact ? "true" : "false") +
            ",\"link_lost\":" + (m.link_lost ? "true" : "false") + ",\"bat_low\":" + (m.bat_low ? "true" : "false") + "}";
 }
@@ -486,6 +492,7 @@ bool FromSnap(const std::string &text, std::string &dir, Member &m) {
     m.sec = num("sec");
     m.link = int(num("link"));
     m.contact = int(num("contact"));
+    m.contact_t = num("contact_t");
     m.battery = num("battery");
     m.bpm = num("bpm");
     m.hr_alert = StrOf(rec, "hr_alert");

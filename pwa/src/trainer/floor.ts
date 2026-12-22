@@ -1,14 +1,15 @@
 // The floor: who is in the gym now and the last records of each, read live
 // from X2 (docs/design.md, section 8).  It follows /club/<c>/floor: an "in"
-// mark adds the member and opens the member's session, hr, sensor, limits and
-// profile streams from their last record; an "out" mark, or a session record
+// mark adds the member and opens the member's session, hr, sensor, limits,
+// profile and zones streams from their last record, and alerts from its last
+// ALERTS_BACK records; an "out" mark, or a session record
 // that ends after the "in" mark, removes the member and closes the streams.
 // The floor is written in lane mode, so a mark may be lost or repeated: a
 // repeated mark changes nothing.
 import { RawText, type Client } from '../../lib_x2cli/client'
 import { Reader } from '../../lib_x2cli/reader'
 import type { TrainerSettings } from './settings.ts'
-import { NewView, type MemberView } from './tile.ts'
+import { NewView, type MemberView, type ZonesRec } from './tile.ts'
 
 // The end of a range that follows the tail.
 const TAIL = (1n << 64n) - 1n
@@ -18,8 +19,12 @@ const FLOOR_BACK = 2000n
 // club's floor stream does not exist yet.
 const RETRY_MS = 3000
 
+// The alerts records read back when a member comes in, to find the last
+// over_cap or over_max alert among the sensor alerts after it.
+const ALERTS_BACK = 20n
+
 // The member streams the floor reads.
-const STREAMS = ['session', 'hr', 'sensor', 'limits', 'profile'] as const
+const STREAMS = ['session', 'hr', 'sensor', 'limits', 'profile', 'zones', 'alerts'] as const
 type Stream = (typeof STREAMS)[number]
 
 export type FloorStatus = { state: 'reading' | 'live' | 'failed'; why: string }
@@ -137,6 +142,7 @@ export class Floor {
         const now = Date.now()
         v.bpm = Num(r.bpm)
         v.hrT = t
+        v.sess = typeof r.sess === 'string' ? r.sess : null
         // an old record from before the screen opened counts from its own time
         v.seenAt = t < now - this.s.silentSec * 1000 ? t : now
         if (typeof r.contact === 'boolean') {
@@ -156,6 +162,15 @@ export class Floor {
         v.age = Num(r.age)
         v.zonePct = Array.isArray(r.zone_pct) && r.zone_pct.length === 5 && r.zone_pct.every((z) => typeof z === 'number') ? (r.zone_pct as number[]) : null
       },
+      zones: (r) => {
+        v.zones = ZonesOf(r) ?? v.zones
+      },
+      alerts: (r) => {
+        const limit = r.kind === 'over_cap' ? Num(r.cap) : r.kind === 'over_max' ? Num(r.hr_max) : null
+        if ((r.kind === 'over_cap' || r.kind === 'over_max') && limit !== null) {
+          v.hrAlert = { sess: typeof r.sess === 'string' ? r.sess : null, kind: r.kind, limit }
+        }
+      },
     }
     this.readers.set(
       user,
@@ -163,7 +178,7 @@ export class Floor {
         Follow(
           this.client,
           `${dir}/${s}`,
-          1n,
+          s === 'alerts' ? ALERTS_BACK : 1n,
           (r) => {
             if (this.members.get(user) === v) {
               take[s](r)
@@ -184,6 +199,25 @@ export class Floor {
     if (this.members.delete(user)) {
       this.change()
     }
+  }
+}
+
+// The zones record R, or null when it is no zones record.
+function ZonesOf(r: Record<string, unknown>): ZonesRec | null {
+  const t = Num(r.t)
+  const bpm = Num(r.bpm)
+  if (t === null || bpm === null) {
+    return null
+  }
+  return {
+    sess: typeof r.sess === 'string' ? r.sess : null,
+    t,
+    bpm,
+    pct: Num(r.pct),
+    zone: Num(r.zone),
+    hrMax: Num(r.hr_max),
+    hrMaxSrc: r.hr_max_src === 'limits' || r.hr_max_src === 'estimate' ? r.hr_max_src : null,
+    src: typeof r.src === 'string' ? r.src : '',
   }
 }
 

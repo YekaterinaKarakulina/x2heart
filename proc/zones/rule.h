@@ -50,6 +50,7 @@ struct Member {
     double sec = -1; // the second of the last zones record
     int link = -1;   // 1 up, 0 down
     int contact = -1;
+    double contact_t = -1; // the t of the record contact came from
     double battery = -1;
     double bpm = -1;
     // the alerts in force: a new one is emitted when it starts

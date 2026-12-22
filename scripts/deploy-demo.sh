@@ -88,3 +88,58 @@ else
     echo "deploy: the gym is unchanged"
 fi
 ssh "$host" 'sleep 5; systemctl is-active x2heart-gym; journalctl -u x2heart-gym -o cat -n 50 | grep -E "sim\.(setup|status|error)" | tail -1'
+
+# The zones userproc (docs/design.md, section 7).  Build it only when its sources or the pinned
+# image changed, since a build gives new bytes each time; copy the binary and zones-run into
+# the volume x2temp, which the container x2 mounts at /x2sdk/temp; create the userproc once,
+# with -since at that moment, so zones folds the members' history into its state and writes
+# nothing for it; restart it only when a file or the command changed.
+src_sha=$( (cd proc/zones && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - .; cat ../../pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
+if [ "$(ssh "$host" cat /var/lib/x2heart/proc/zones/src.sha 2>/dev/null || true)" != "$src_sha" ]; then
+    X2HOST="$host" scripts/build-proc.sh zones
+    ssh "$host" "echo $src_sha > /var/lib/x2heart/proc/zones/src.sha"
+    echo "deploy: built zones"
+fi
+ssh "$host" bash -s <<'EOF2'
+set -euo pipefail
+src=/var/lib/x2heart/proc/zones
+vol=$(podman volume inspect x2temp --format '{{.Mountpoint}}')
+dst="$vol/x2heart/zones"
+dir=/x2sdk/temp/x2heart/zones # $dst inside the container x2
+maxrestart=1000
+x2() { podman exec -i x2 bash -c 'cd /x2sdk && x2cli -r'; }
+install -d -m 755 "$vol/x2heart" "$dst"
+changed=0
+for f in zones zones-run; do
+    if ! cmp -s "$src/$f" "$dst/$f"; then
+        # a rename leaves a running zones its old file
+        install -m 755 "$src/$f" "$dst/.$f.new" && mv -f "$dst/.$f.new" "$dst/$f"
+        changed=1
+    fi
+done
+row=$(echo 'userproc zones' | x2 | awk '$2 == "zones"')
+if [ -z "$row" ]; then
+    date +%s%3N > "$src/since"
+    cmd="$dir/zones-run -floor:/club/sim/floor -since:$(cat "$src/since")"
+    echo "$cmd" > "$src/cmd"
+    echo "userproc zones -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
+    echo "deploy: created the userproc zones"
+    exit 0
+fi
+cmd="$dir/zones-run -floor:/club/sim/floor -since:$(cat "$src/since")"
+if [ "$cmd" != "$(cat "$src/cmd" 2>/dev/null)" ]; then
+    echo "userproc zones -update -cmd:'$cmd'" | x2 >/dev/null
+    echo "$cmd" > "$src/cmd"
+    echo "deploy: zones runs a new command"
+elif [ "$changed" = 1 ]; then
+    echo 'userproc zones -stop' | x2 >/dev/null
+    echo 'userproc zones -start' | x2 >/dev/null
+    echo "deploy: zones changed and restarted"
+elif ! podman exec x2 pgrep -x zones >/dev/null; then
+    # a spent restart budget leaves it down; -start restores the budget
+    echo 'userproc zones -start' | x2 >/dev/null
+    echo "deploy: zones was down and started"
+else
+    echo "deploy: zones is unchanged"
+fi
+EOF2

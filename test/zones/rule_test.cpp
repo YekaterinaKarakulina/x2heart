@@ -112,6 +112,22 @@ int main() {
         OnSensor(m, "{\"sess\":\"s3\",\"t\":9500,\"link\":\"up\",\"contact\":true,\"battery\":12}", 0, out);
         Eq(On(out, Emit::Alerts), "", "the member's battery threshold");
     }
+    // the partition holds a sensor record before an hr record of an earlier time:
+    // the older contact of hr leaves no_contact in force, and it starts once
+    {
+        Member m;
+        std::vector<Emit> out;
+        OnSensor(m, "{\"sess\":\"s1\",\"t\":1000,\"link\":\"up\",\"contact\":true,\"battery\":98}", 0, out);
+        OnHr(m, Hr("s1", 2000, 147), 0, out);
+        OnSensor(m, "{\"sess\":\"s1\",\"t\":4000,\"link\":\"up\",\"contact\":false,\"battery\":98}", 0, out);
+        OnHr(m, Hr("s1", 3000, 147), 0, out);
+        OnHr(m, Hr("s1", 4000, 0, "false"), 0, out);
+        OnHr(m, Hr("s1", 5000, 140), 0, out);
+        Eq(On(out, Emit::Alerts), "{\"sess\":\"s1\",\"t\":4000,\"kind\":\"no_contact\",\"src\":\"zones-v1\"}\n", "an older hr contact ends no no_contact");
+        out.clear();
+        OnHr(m, Hr("s1", 6000, 0, "false"), 0, out);
+        Eq(On(out, Emit::Alerts), "{\"sess\":\"s1\",\"t\":6000,\"kind\":\"no_contact\",\"src\":\"zones-v1\"}\n", "a newer contact ends no_contact");
+    }
     // records before -since change the state and emit nothing
     {
         Member m;
