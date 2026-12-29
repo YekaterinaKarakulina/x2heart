@@ -33,8 +33,10 @@ no medical device.
 - [proc/zones/](proc/zones/): the zones userproc in C++: each member's zone and alerts from
   `hr`, `sensor`, `limits` and `profile`, with a checkpoint; [scripts/build-proc.sh](scripts/build-proc.sh)
   builds it in the pinned x2sdk image on the demo server, and [test/zones/](test/zones/)
-  checks it there in a throwaway X2 with a stop and a restart.  The demo X2 runs it, and the
-  trainer screen shows the zones and alerts it writes.
+  checks it there in a throwaway X2 with a stop, a restart and a split into shards.  The
+  demo X2 runs it as 4 processes, each over a shard of the members
+  ([proc/lib/shard.h](proc/lib/shard.h)), and the trainer screen shows the zones and alerts
+  it writes.
 - [proc/calories/](proc/calories/) and [proc/recovery/](proc/recovery/): the calories
   userproc (Keytel's energy from heart rate, weight, age and sex, once a minute) and the
   recovery userproc (the heart-rate drop in the minute after each stretch in zone 4 or 5),

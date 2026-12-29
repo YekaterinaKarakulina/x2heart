@@ -306,19 +306,37 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 - The drop counts from the peak, so it holds the fall to the zone-4 bound and the minute
   after it.  The generator's heart rate follows the load with a 30 s lag and drops 30-70
   bpm; assumption: a real heart drops less, about 15-40 bpm.
-- One zones process serves every member.  A userproc template with `-cut` runs one child
-  per stream of a cut, and a cut over `/home/%/heart/hr@eof` takes `%` in the middle of the
-  path, but a child reads exactly one input, and zones needs four per member; 80 children
-  would also take more memory than the demo server has.  So zones is one checkpointing
-  reader of every member's `hr`, `sensor`, `limits` and `profile`, with `zones` and
-  `alerts` as outputs, and its snapshot holds one record per member.
-- A checkpointing reader declares its streams before it connects.  The userproc runs
-  `zones-run`, which lists `/home/%/heart/%`, makes the missing `zones` and `alerts`
-  streams, and starts zones over each member that has `hr`.  zones also reads
-  `/club/<c>/floor`: an `in` mark of a member it does not read, sequenced after it
-  started, ends it with status 1, and the supervisor's restart lists the members again.
-  The resume reads a new member's streams from their beginning and the others' from the
-  cut.
+- zones runs as a few processes, each over a shard of the members.  A userproc template
+  with `-cut` runs one child per stream of a cut, and a cut over `/home/%/heart/hr@eof`
+  takes `%` in the middle of the path, but a child reads exactly one input, and zones
+  needs four per member; a child per member would also take more memory than the demo
+  server has.  So each zones process is one checkpointing reader of the `hr`, `sensor`,
+  `limits` and `profile` of its members, with their `zones` and `alerts` as outputs, and
+  its snapshot holds one record per member.
+- A checkpoint lists every input of the process with its position, about 24 bytes each,
+  in one message on the process's shared-memory ring, and the 0.2.1 gateway carries at
+  most 65,600 bytes there; a larger checkpoint is dropped (`shm_drop`), the cut is
+  rejected, and the process restarts until its budget is spent.  So one process reads at
+  most about 2,700 inputs: about 680 members of zones.  `-shmkb` sizes the ring and leaves
+  the message bound alone.  Three arrangements keep each checkpoint under the bound:
+  - Shards: process i of n reads the members whose user hashes to i mod n (FNV-1a,
+    `proc/lib/shard.h`, and `proc/lib/shard.sh` for the start scripts).  Each process has
+    its own cut, state stream and anchor, so a checkpoint grows with the members of its
+    shard, and n sets the bound: 4 shards of zones hold about 2,700 members.  It needs no
+    new message and no X2 change.
+  - Only the members who wrote lately: the checkpoint then grows with the members who
+    train, not with every member ever made, and each member who comes back costs a
+    restart of the budget.  The club's whole pool trains every week, so it fits no more
+    members than one process does today.
+  - A larger message: no setting of the 0.2.1 gateway raises it.
+  Shards it is.  Shard 0 keeps the userproc's name, cut and state, and shard i is the
+  userproc `zones_<i>` (`-shard:<i>/<n>`, `-cut:/cut/zones_<i>`, `-snap` and `-anchor`
+  under `/userproc/zones_<i>/`).  A floor mark restarts only the shard that owns the
+  member.  A change of n moves members between shards.  A moved member's new shard reads
+  its streams from the beginning under the same `-since`: zones keeps no state across
+  members, so the replay emits the same records at the same positions, and the gateway
+  drops those below the output's end; the new shard then writes on from there.  The
+  replay of a member's history costs about a minute per million `hr` records.
 - Every input of a checkpointing reader rides one partition, whose appender orders their
   records, so a resume reads them in the order the first run read.  On the demo X2 every
   member's stream and the floor sit on one partition.

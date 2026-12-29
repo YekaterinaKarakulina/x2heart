@@ -114,10 +114,11 @@ the other directories come with later stages (docs/design.md, section 13).
   to `cpp/<name>/` of the tree, and `<name>-run` the command its userproc
   runs.  `proc/zones/rule.cpp` holds the rules apart from X2, so a test
   compiles them alone; `zones.cpp` reads and writes the streams through
-  `lib_x2cli`'s checkpoint sequence; `zones-run` lists the members' streams
-  and starts `zones` over them.  `calories`, `recovery`, `summary` and `trimp` follow the same
+  `lib_x2cli`'s checkpoint sequence; `zones-run` lists the streams of the
+  members of its shard and starts `zones` over them.  `calories`, `recovery`, `summary` and `trimp` follow the same
   layout and share the JSON code of `proc/lib/`, which `build-proc.sh` copies
-  next to their sources.
+  next to their sources.  `proc/lib/shard.h` and `proc/lib/shard.sh` give
+  each member its shard, in C++ and in bash.
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
 - `deploy/`: today the demo server: `heart.Caddyfile`, the Caddy site block
@@ -283,15 +284,17 @@ test/trimp/check.sh              # test/proc-check.sh trimp
 `scripts/build-proc.sh <name>` copies `proc/<name>/` to the demo server and
 builds it in a throwaway container of the image (`podman run --rm`): `acr
 -merge` takes the rows, `amc` generates the code, and `abt -target:<name>`
-compiles, about 2 minutes.  It leaves the binary and `<name>-run` in
+compiles, about 2 minutes.  It leaves the binary, `<name>-run` and `shard.sh` in
 `/var/lib/x2heart/proc/<name>/` on the server, and never touches the container
 `x2` or its volume `x2temp`.  `test/zones/check.sh` runs `rule_test.cpp` here
 with g++, then, in another throwaway container of the image, starts a one-node
 X2 (`x2sup -temp`), runs zones as a userproc over three members, stops it,
 writes more input, starts it again, brings in a fourth member by a floor mark,
-and checks that each `zones` and `alerts` stream holds the records of a run
-that never stopped (`ref.cpp`), each once, and that zones resumed from its
-checkpoint.  `test/proc-check.sh <name>` runs the same sequence for calories,
+then adds 750 members and splits zones into 4 shards, which moves m1-m3 to
+other shards, and checks that each `zones` and `alerts` stream holds the
+records of a run that never stopped (`ref.cpp`), each once, that zones resumed
+from its checkpoint, and that no checkpoint was dropped; it also checks that
+`shard.sh` and `shard.h` put 1,836 names in the same shards.  `test/proc-check.sh <name>` runs the same sequence for calories,
 recovery, summary and trimp, whose phase files create the streams they name; each
 takes about 2 minutes with the build.  summary's phase files hold `session`,
 `zones`, `calories` and `recovery` records written by hand, and its check
@@ -307,12 +310,17 @@ userproc zones -create -t:native-api -maxrestart:<n> \
     -cmd:'<dir>/zones-run -floor:/club/sim/floor -since:<ms>'
 ```
 
+zones runs as 4 shards: the command above with `-shard:0/4`, and the userprocs
+`zones_1` to `zones_3`, each with `-shard:<i>/4 -cut:/cut/zones_<i>
+-snap:/userproc/zones_<i>/state -anchor:/userproc/zones_<i>/anchor` and the
+same `-since`; `-shard` defaults to `0/1`, every member.
+
 - `-since:<ms>` makes zones fold the history below that time into its state
   and write nothing for it: on the demo X2 the members' `hr` holds about 20
   million records, and a first start with no `-since` writes as many `zones`
   records.
 - Each new member on the floor costs one restart of the `-maxrestart`
-  budget, which time never returns, so give it room.
+  budget of its shard, which time never returns, so give it room.
 - `-cut` (`/cut/zones`), `-snap` (`/userproc/zones/state`), `-anchor`
   (`/userproc/zones/anchor`) and `-ckpt_every` (10000 inputs) have
   defaults; `zones -h` lists the options.
@@ -385,18 +393,25 @@ NeedDaemonReload.  A second run reloads and restarts nothing.
 
 The script also runs the userprocs zones, calories, recovery, summary and trimp in the demo
 X2, each the same way.  It builds `<name>` with `scripts/build-proc.sh` only
-when a hash of `proc/<name>/` (with `proc/lib/` when the target lists it) and
+when a hash of `proc/<name>/` (with the files of `proc/lib/` the target lists,
+and `shard.sh` with `shard.h`) and
 `pwa/X2SDK_VERSION` differs from `/var/lib/x2heart/proc/<name>/src.sha` on the
-server.  It copies `<name>` and `<name>-run` into the volume `x2temp`, which
+server.  It copies `<name>`, `<name>-run` and `shard.sh` into the volume `x2temp`, which
 the container x2 mounts at `/x2sdk/temp`, as `/x2sdk/temp/x2heart/<name>/`, so
 they outlive the container that x2-tix makes again.  The first run creates the
 userproc with `-maxrestart:1000` and `-since:` that moment (kept in
 `/var/lib/x2heart/proc/<name>/since`); a later run restarts it only when a
 file or the command changed, and starts it when no process of it runs.
+`shards` in the script sets the processes of each userproc (zones 4, the
+others 1): shard i is the userproc `<name>_<i>`, created with the `-since` of
+`<name>`.  A member that a change of `shards` moves replays its history in its
+new shard; the 4 zones shards each replayed about a quarter of the demo's
+history in about 10 minutes on 2026-12-29 and wrote no record twice.
 
 ```
 x2() { ssh root@2.29.187.39 'podman exec -i x2 bash -c "cd /x2sdk && x2cli -r"'; }
 echo 'userproc zones' | x2            # state, pid, n_restart of 1000
+echo 'userproc zones%' | x2           # with zones_1, zones_2 and zones_3
 echo 'userproc zones -stop' | x2      # stop it; the screen computes the zones itself
 echo 'userproc zones -start' | x2     # start it again, from its checkpoint
 echo 'userproc calories' | x2         # and recovery, summary and trimp, alike
@@ -408,22 +423,32 @@ echo 'userproc calories' | x2         # and recovery, summary and trimp, alike
   The club creates the streams of its whole pool at its start, and
   `scripts/deploy-demo.sh` restarts each userproc when `/home` holds members
   its last start did not list, so the club's members and iphone01 cost none.
-  WARNING: a userproc's checkpoint names every stream it reads and writes,
-  about 16 bytes each, in one shared-memory message of at most 65,600 bytes, so
-  a userproc takes about 4,000 streams.  zones reads 4 streams of each member
-  under `/home` and writes 2, so about 680 members is the most; with more,
-  lib_x2cli logs `shm_drop ... message larger than the ring`, the checkpoint is
-  rejected ("Future seqno"), and zones and summary exit at their first
-  checkpoint and restart until the budget is spent; each restart writes
+  WARNING: a userproc process's checkpoint names every input it reads, about
+  24 bytes each, in one shared-memory message of at most 65,600 bytes, so a
+  process reads about 2,700 inputs at most (`-shmkb` leaves that bound alone).
+  With more, lib_x2cli logs `shm_drop ... message larger than the ring`, the
+  checkpoint is rejected ("Future seqno"), and the process exits at its first
+  checkpoint and restarts until the budget is spent; each restart writes
   `/sys/cmd` and `/sys/req`, and 212 restarts grew `/sys/txn/part-0` 1.6 GB in
-  45 minutes on 2026-12-29.  `/home` holds 640 members
-  (`gym01`-`gym80`, `iphone01`, the club's 559), about 61.5 KB for zones, so
-  raise the club's `--n` or add members only after making that room.  The
+  45 minutes on 2026-12-29.  Inputs per member and members per process:
+
+  | userproc | inputs per member                     | members per process |
+  | -------- | ------------------------------------- | ------------------- |
+  | zones    | 4: hr, sensor, limits, profile        | about 680           |
+  | calories | 2: hr, profile                        | about 1,360         |
+  | recovery | 3: hr, limits, profile                | about 910           |
+  | summary  | 4: session, zones, calories, recovery | about 680           |
+  | trimp    | 1: summary                            | about 2,700         |
+
+  zones runs 4 shards, about 2,700 members; the others run one process each.
+  `/home` holds 640 members (`gym01`-`gym80`, `iphone01`, the club's 559), so
+  summary sets the room: raise the club's `--n` or add members only after
+  summary, and recovery past about 910, run in shards too.  The
   userprocs' output goes to `/x2sdk/temp/x2sup-0/dev1.x2sup-0-0.log` in the
   container x2.  A spent budget
-  leaves zones down: `userproc zones` shows `n_restart` 1,000 and no pid, X2
-  raises `proc_offline`, the members' `zones` streams stop growing, and every
-  tile falls back to the page's own computation (`data-src="page"`).
+  leaves a zones shard down: `userproc zones` shows `n_restart` 1,000 and no pid, X2
+  raises `proc_offline`, the `zones` streams of the shard's members stop growing, and
+  their tiles fall back to the page's own computation (`data-src="page"`).
   `-start`, or the next run of `scripts/deploy-demo.sh`, restores the budget.
 - The first start folded the 19 million `hr` records of the demo's history into
   the state in about 10 minutes and wrote nothing for them; the screen computed
