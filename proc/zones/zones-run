@@ -1,12 +1,14 @@
 #!/bin/bash
-# Start zones over every member: the command of the userproc zones.
-#   zones-run [-home:<dir>] [<zones option>...] -proc:...
+# Start zones over every member of its shard: the command of the userproc zones.
+#   zones-run [-home:<dir>] [-shard:<i>/<n>] [<zones option>...] -proc:...
 # It lists the streams <home>/<u>/heart/hr, sensor, limits and profile through x2cli -r
-# (the userproc runs in the X2 instance, as root), takes each member that has hr, makes
-# the member's zones and alerts streams, and the anchor and state streams of zones, where
-# they are missing, and execs zones with the inputs; the other options, the cluster's
-# -proc among them, pass to zones.  -home defaults to /home.
+# (the userproc runs in the X2 instance, as root), takes each member that has hr and whose
+# user falls in shard i of n (proc/lib/shard.sh; -shard defaults to 0/1, every member),
+# makes the member's zones and alerts streams, and the anchor and state streams of zones,
+# where they are missing, and execs zones with the inputs; the other options, the cluster's
+# -proc and -shard among them, pass to zones.  -home defaults to /home.
 set -euo pipefail
+source "$(dirname "$0")/shard.sh"
 home=/home
 args=()
 for a in "$@"; do
@@ -22,25 +24,34 @@ opt() { # the value of zones option $1 in args, else $2
     done
     echo "$v"
 }
+read -r shard nshard < <(shard_parse "$(opt shard 0/1)")
 x2c() { timeout 60 x2cli -r; }
 streams=$(echo "stream $home/%/heart/% -limit:0" | x2c | awk '{print $NF}' |
     grep -E "^$home/[^/]+/heart/(hr|sensor|limits|profile)\$" | sort)
+declare -A have=()
+for s in $streams; do have[$s]=1; done
 in=""
-mk=""
+mk=()
 for dir in $(grep -E '/hr$' <<<"$streams" | sed 's,/hr$,,'); do
+    user="${dir%/heart}"
+    user="${user##*/}"
+    if [ "$nshard" -gt 1 ] && [ "$(shard_of "$user" "$nshard")" != "$shard" ]; then
+        continue
+    fi
     for s in hr sensor limits profile; do
-        if grep -qxF "$dir/$s" <<<"$streams"; then
+        if [ -n "${have[$dir/$s]:-}" ]; then
             in="$in${in:+,}$dir/$s"
         fi
     done
-    mk="$mk $dir/zones $dir/alerts"
+    mk+=("path $dir/zones $dir/alerts -create -p")
 done
 anchor=$(opt anchor /userproc/zones/anchor)
 snap=$(opt snap /userproc/zones/state)
 {
     echo "path $(printf '%s\n' "${anchor%/*}" "${snap%/*}" | sort -u | tr '\n' ' ')-create -t:dir -p"
     echo "path $anchor $snap -create -p"
-    if [ -n "$mk" ]; then echo "path$mk -create -p"; fi
+    # one line per member, since x2cli reads a line of bounded length
+    if [ "${#mk[@]}" -gt 0 ]; then printf '%s\n' "${mk[@]}"; fi
 } | x2c >/dev/null
-echo "zones-run: $(grep -c . <<<"${in//,/$'\n'}") inputs" >&2
+echo "zones-run: shard $shard/$nshard, $(grep -c . <<<"${in//,/$'\n'}") inputs" >&2
 exec "$(dirname "$0")/zones" -in:"$in" "${args[@]}"

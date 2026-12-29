@@ -2,20 +2,22 @@
 // Exceptions: yes
 // Source: cpp/zones/zones.cpp (proc/zones/zones.cpp of x2heart)
 //
-// zones runs as one native-api userproc for every member.  It folds each member's
+// zones runs as a native-api userproc of n processes, each over the members of its shard
+// (-shard:i/n, proc/lib/shard.h).  It folds each member's
 // <dir>/hr, sensor, limits and profile (dir is /home/<u>/heart) and writes <dir>/zones and
 // <dir>/alerts by the rules of rule.cpp.  lib_x2cli's checkpoint sequence resumes it
 // from its cut: a snapshot holds one record per member.  zones-run lists the members'
 // streams and starts zones with them, since a checkpointing reader declares its streams
-// before it connects.  A floor "in" mark of a member zones does not follow, sequenced
-// after zones started, ends zones with status 1, and the supervisor's restart lists the
-// members again (docs/design.md, section 7).
+// before it connects.  A floor "in" mark of a member of its shard that zones does not
+// follow, sequenced after zones started, ends zones with status 1, and the supervisor's
+// restart lists the members again (docs/design.md, section 7).
 
 #include "include/algo.h"
 #include "include/zones.h"
 #include "include/lib_ams.h"
 #include "include/lib_x2cli.h"
 #include "rule.h"
+#include "shard.h"
 
 #include <map>
 #include <set>
@@ -45,6 +47,8 @@ std::map<std::string, Input> input_of_name;
 std::set<std::string> users; // the users whose homes zones follows
 algo::UnTime start_time;
 u64 n_in = 0;
+uint32_t shard = 0;  // this process reads the members of shard `shard` of `nshard`
+uint32_t nshard = 1;
 
 std::string Str(algo::strptr s) {
     return std::string(s.elems, size_t(s.n_elems));
@@ -93,9 +97,10 @@ std::string UserOf(const std::string &dir) {
     return beg == std::string::npos ? std::string() : dir.substr(beg + 1, end - beg - 1);
 }
 
-// A floor mark: end zones when it brings in a member whose streams it does not read,
-// so the restart lists them.  A mark sequenced before this incarnation started names
-// a member whose streams the listing did not find, and zones passes over it.
+// A floor mark: end zones when it brings in a member of its shard whose streams it does
+// not read, so the restart lists them; a member of another shard is that shard's.  A
+// mark sequenced before this incarnation started names a member whose streams the
+// listing did not find, and zones passes over it.
 void OnFloor(const std::string &text) {
     std::map<std::string, zones_rule::Val> rec;
     if (!zones_rule::ParseObject(text, rec)) {
@@ -104,7 +109,8 @@ void OnFloor(const std::string &text) {
     std::string user = rec["user"].type == zones_rule::Val::Str ? rec["user"].str : std::string();
     bool in = rec["event"].type == zones_rule::Val::Str && rec["event"].str == "in";
     algo::UnTime seq_time = lib_x2cli::_db.c_ckpt->seq_time;
-    if (in && !user.empty() && !users.count(user) && seq_time.value > start_time.value) {
+    bool mine = hshard::ShardOf(user, nshard) == shard;
+    if (in && !user.empty() && mine && !users.count(user) && seq_time.value > start_time.value) {
         prlog("zones.new_member"
               <<Keyval("user", algo::strptr(user.data(), int(user.size())))
               <<Keyval("comment", "a restart lists the member's streams"));
@@ -213,6 +219,11 @@ void zones::Main() {
     lib_x2cli::Init();
     lib_x2cli::_db.cmdline.procname = "zones";
     lib_x2cli::_db.cmdline.quiet = true;
+    if (!hshard::Parse(Str(_db.cmdline.shard), shard, nshard)) {
+        prerr("zones.bad_shard"<<Keyval("shard", _db.cmdline.shard)<<Keyval("comment", "-shard takes i/n with i < n"));
+        algo_lib::_db.exit_code = 1;
+        return;
+    }
     lib_x2cli::CkptInit(_db.cmdline.cut, _db.cmdline.snap);
     // The first output is known by its place alone (lib_x2cli::CkptAddOutput), so it is
     // a stream zones never writes, and members may come and go behind it.
@@ -230,7 +241,8 @@ void zones::Main() {
         home.zones = &lib_x2cli::CkptAddOutput(algo::strptr(zones.data(), int(zones.size())));
         home.alerts = &lib_x2cli::CkptAddOutput(algo::strptr(alerts.data(), int(alerts.size())));
     }
-    prlog("zones.start"<<Keyval("n_member", u64(homes.size()))<<Keyval("n_input", u64(input_of_name.size())));
+    prlog("zones.start"<<Keyval("shard", _db.cmdline.shard)<<Keyval("n_member", u64(homes.size()))
+          <<Keyval("n_input", u64(input_of_name.size())));
     lib_x2cli::h_ckpt_state_Set2(_db, StateCb);
     lib_x2cli::h_ckpt_input_Set2(_db, InputCb);
     lib_x2cli::h_ckpt_snap_Set2(_db, SnapCb);

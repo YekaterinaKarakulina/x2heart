@@ -4,11 +4,11 @@
 #   scripts/build-proc.sh <name>
 # proc/<name>/ holds <name>.ssim, the acr rows of the target; <name>.h, its header; the
 # sources, which go to cpp/<name>/ with the shared sources of proc/lib/; and <name>-run, a
-# start script, when there is one.  A throwaway container (podman run --rm) of the image
-# merges the rows into the image's tree, runs amc and abt -target:<name>, and leaves the
-# binary and the start script in /var/lib/x2heart/proc/<name>/ on the server, which the
-# deploy copies from.  It never touches the container x2 or its volume x2temp.  X2HOST names
-# the server.
+# start script, when there is one, which goes out with proc/lib/shard.sh.  A throwaway
+# container (podman run --rm) of the image merges the rows into the image's tree, runs amc
+# and abt -target:<name>, and leaves the binary, the start script and shard.sh in
+# /var/lib/x2heart/proc/<name>/ on the server, which the deploy copies from.  It never
+# touches the container x2 or its volume x2temp.  X2HOST names the server.
 set -euo pipefail
 name="${1:?usage: scripts/build-proc.sh <name>}"
 host="${X2HOST:-root@2.29.187.39}"
@@ -41,7 +41,11 @@ amc >/tmp/amc.log || { tail -20 /tmp/amc.log; exit 1; }
 abt -target:"$name" -maxjobs:2 2>&1 | tail -15
 test -x "build/release/$name"
 install -m 755 "build/release/$name" "/out/$name"
-if [ -f "$src/$name-run" ]; then install -m 755 "$src/$name-run" "/out/$name-run"; fi
+if [ -f "$src/$name-run" ]; then
+    install -m 755 "$src/$name-run" "/out/$name-run"
+    # the run scripts take the shard of each member from shard.sh, beside them
+    install -m 644 /stage/lib/shard.sh /out/shard.sh
+fi
 ' build-proc "$name"
 ls -l "$out"
 REMOTE

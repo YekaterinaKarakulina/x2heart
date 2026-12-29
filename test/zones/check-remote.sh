@@ -1,10 +1,12 @@
 #!/bin/bash
 # The part of test/zones/check.sh that runs in a throwaway container of the x2sdk image:
-# /t holds the phase files, /opt/zones the zones binary and zones-run.  It starts a
-# one-node X2, runs zones as a userproc over three members, stops it, writes more,
-# starts it again, brings in a fourth member by a floor mark, and prints each output
-# stream's records as "<path> <record>" lines between "== output" and "== end", and
-# the userproc's row after "== userproc".
+# /t holds the phase files, /opt/zones the zones binary, zones-run and shard.sh.  It starts
+# a one-node X2, runs zones as a userproc over three members, stops it, writes more,
+# starts it again, brings in a fourth member by a floor mark, then adds the 750 members
+# g001-g750, more than one process's checkpoint holds, and splits zones into 4 shards,
+# the userprocs zones and zones_1 to zones_3.  It prints each output stream's records as
+# "<path> <record>" lines between "== output" and "== end", and the userprocs' rows after
+# "== userproc".
 set -euo pipefail
 cd /x2sdk
 export PATH=/x2sdk/bin:$PATH
@@ -72,9 +74,26 @@ put /t/phase3.txt
 log "phase 3 written: m4 comes in"
 waitfor /home/m4/heart/zones "$7" /home/m1/heart/zones "$8"
 
+# phase 4: 750 members more, 3000 inputs, beyond the 65,600 bytes of one checkpoint;
+# zones splits into 4 shards, each with its own cut, state and anchor
+for i in $(seq -f '%03g' 1 750); do
+    echo "path /home/g$i/heart -create -t:dir -p"
+    echo "path /home/g$i/heart/hr /home/g$i/heart/sensor /home/g$i/heart/limits /home/g$i/heart/profile -create -p"
+done | x2c >/dev/null
+log "750 members created"
+cmd="/opt/zones/zones-run -floor:/club/t/floor -ckpt_every:10"
+echo "userproc zones -update -cmd:'$cmd -shard:0/4'" | x2c >/dev/null
+for i in 1 2 3; do
+    echo "userproc zones_$i -create -t:native-api -maxrestart:5 -cmd:'$cmd -shard:$i/4 -cut:/cut/zones_$i -snap:/userproc/zones_$i/state -anchor:/userproc/zones_$i/anchor'" | x2c >/dev/null
+done
+put /t/phase4.txt
+log "phase 4 written: 4 shards"
+# shellcheck disable=SC2046
+waitfor $(cat /t/wait4.txt)
+
 echo "== rss $(ps -C zones -o rss= | head -1) KB"
 echo "== output"
-for u in m1 m2 m3 m4; do
+for u in m1 m2 m3 m4 $(seq -f 'g%03g' 50 50 750); do
     for s in zones alerts; do
         p=/home/$u/heart/$s
         n=$(nmsg "$p")
@@ -85,7 +104,8 @@ for u in m1 m2 m3 m4; do
 done
 echo "== end"
 echo "== userproc"
-up
-echo "== anchor $(nmsg /userproc/zones/anchor)"
+echo "userproc zones% -ssim" | x2c | grep -o -E 'name:[^ ]+ .* n_restart:[0-9]+' | sed -E 's/ mode:.* n_restart:/ n_restart:/'
+echo "== anchor $(for a in zones zones_1 zones_2 zones_3; do nmsg /userproc/$a/anchor; done | awk '{s += $1} END {print s + 0}')"
+echo "== shm_drop $(grep -h -c shm_drop temp/x2sup-0/*.log 2>/dev/null | awk '{s += $1} END {print s + 0}')"
 echo "== log"
-grep -h -o -E 'zones\.(start|new_member|ckpt_resume) .*' temp/x2sup-0/*.log 2>/dev/null | cut -c1-200 || true
+grep -h -o -E 'zones\.(start|new_member|ckpt_resume|bad_shard) .*' temp/x2sup-0/*.log 2>/dev/null | cut -c1-200 || true

@@ -108,17 +108,30 @@ ssh "$host" 'sleep 5; systemctl is-active x2heart-gym; journalctl -u x2heart-gym
 
 # The userprocs zones, calories, recovery, summary and trimp (docs/design.md, section 7).  Build each
 # only when its sources or the pinned image changed, since a build gives new bytes each time; copy the
-# binary and <name>-run into the volume x2temp, which the container x2 mounts at /x2sdk/temp;
-# create the userproc once, with -since at that moment, so it folds the members' history into
-# its state and writes nothing for it; restart it only when a file or the command changed, or when
-# /home holds members it did not list at its last start, since each such member costs a restart of
-# its budget at the member's first floor mark (the gym's club creates its whole pool at once).
-# The hash reads the modes as 644 and 755, so the umask of a checkout leaves it alone.
+# binary, <name>-run and shard.sh into the volume x2temp, which the container x2 mounts at
+# /x2sdk/temp.  A userproc runs as shards[name] processes, each over the members whose user
+# hashes to its shard (proc/lib/shard.h), since one process's checkpoint holds every stream it
+# reads in one message of at most 65,600 bytes: shard 0 is the userproc <name>, shard i the
+# userproc <name>_<i>, with its own cut, state and anchor.  Create each userproc once, with the
+# -since that the first shard's creation recorded, so it folds the members' history into its
+# state and writes nothing for it; a member that moves to a new shard replays its history there
+# with the same -since, and the gateway drops the records its outputs already hold.  Restart a
+# userproc only when a file or the command changed, or when /home holds members it did not list
+# at its last start, since each such member costs a restart of its budget at the member's first
+# floor mark (the gym's club creates its whole pool at once).
+# The hash reads the modes as 644 and 755, so the umask of a checkout leaves it alone; it takes
+# the files of proc/lib/ that the target lists, and shard.sh beside its shard.h.
+declare -A shards=([zones]=4)
 tarc() { tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a=rX,u+w -cf - "$@"; }
 for name in zones calories recovery summary trimp; do
-    # a userproc that lists proc/lib/json.cpp hashes proc/lib too
-    if grep -q json.cpp "proc/$name/$name.ssim"; then
-        src_sha=$( (tarc -C proc "$name" lib; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
+    lib=()
+    for f in $(cd proc/lib && ls); do
+        base="$f"
+        [ "$f" = shard.sh ] && base=shard.h
+        if grep -q "cpp/$name/$base" "proc/$name/$name.ssim"; then lib+=("lib/$f"); fi
+    done
+    if [ "${#lib[@]}" -gt 0 ]; then
+        src_sha=$( (tarc -C proc "$name" --no-recursion lib --recursion "${lib[@]}"; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
     else
         src_sha=$( (tarc -C "proc/$name" .; cat pwa/X2SDK_VERSION) | sha256sum | cut -c1-16)
     fi
@@ -127,9 +140,10 @@ for name in zones calories recovery summary trimp; do
         ssh "$host" "echo $src_sha > /var/lib/x2heart/proc/$name/src.sha"
         echo "deploy: built $name"
     fi
-    ssh "$host" bash -s -- "$name" <<'EOF2'
+    ssh "$host" bash -s -- "$name" "${shards[$name]:-1}" <<'EOF2'
 set -euo pipefail
 name="$1"
+nshard="$2"
 src="/var/lib/x2heart/proc/$name"
 vol=$(podman volume inspect x2temp --format '{{.Mountpoint}}')
 dst="$vol/x2heart/$name"
@@ -140,39 +154,47 @@ x2() { podman exec -i x2 bash -c 'cd /x2sdk && x2cli -r'; }
 members=$(echo "stream /home/%/heart/% -limit:0" | x2 | awk '{print $NF}' | grep -cE '^/home/[^/]+/heart/(hr|session)$' || true)
 install -d -m 755 "$vol/x2heart" "$dst"
 changed=0
-for f in "$name" "$name-run"; do
+for f in "$name" "$name-run" shard.sh; do
+    [ -f "$src/$f" ] || continue
     if ! cmp -s "$src/$f" "$dst/$f"; then
         # a rename leaves a running process its old file
-        install -m 755 "$src/$f" "$dst/.$f.new" && mv -f "$dst/.$f.new" "$dst/$f"
+        install -m "$([ "$f" = shard.sh ] && echo 644 || echo 755)" "$src/$f" "$dst/.$f.new" && mv -f "$dst/.$f.new" "$dst/$f"
         changed=1
     fi
 done
-row=$(echo "userproc $name" | x2 | awk -v n="$name" '$2 == n')
-if [ -z "$row" ]; then
+if [ ! -f "$src/since" ]; then
     date +%s%3N > "$src/since"
+fi
+for i in $(seq 0 $((nshard - 1))); do
+    if [ "$i" = 0 ]; then
+        uname="$name" sfx=""
+    else
+        uname="${name}_$i" sfx="_$i"
+    fi
     cmd="$dir/$name-run -floor:/club/sim/floor -since:$(cat "$src/since")"
-    echo "$cmd" > "$src/cmd"
-    echo "userproc $name -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
-    echo "$members" > "$src/members"
-    echo "deploy: created the userproc $name"
-    exit 0
-fi
-cmd="$dir/$name-run -floor:/club/sim/floor -since:$(cat "$src/since")"
-if [ "$cmd" != "$(cat "$src/cmd" 2>/dev/null)" ]; then
-    echo "userproc $name -update -cmd:'$cmd'" | x2 >/dev/null
-    echo "$cmd" > "$src/cmd"
-    echo "deploy: $name runs a new command"
-elif [ "$changed" = 1 ] || [ "$members" -gt "$(cat "$src/members" 2>/dev/null || echo 0)" ]; then
-    echo "userproc $name -stop" | x2 >/dev/null
-    echo "userproc $name -start" | x2 >/dev/null
-    echo "deploy: $name changed or /home holds new members ($members stream rows), and it restarted"
-elif ! podman exec x2 pgrep -x "$name" >/dev/null; then
-    # a spent restart budget leaves it down; -start restores the budget
-    echo "userproc $name -start" | x2 >/dev/null
-    echo "deploy: $name was down and started"
-else
-    echo "deploy: $name is unchanged"
-fi
-echo "$members" > "$src/members"
+    if [ "$nshard" -gt 1 ]; then cmd="$cmd -shard:$i/$nshard"; fi
+    if [ "$i" != 0 ]; then cmd="$cmd -cut:/cut/$uname -snap:/userproc/$uname/state -anchor:/userproc/$uname/anchor"; fi
+    row=$(echo "userproc $uname -ssim" | x2 | grep -F "name:$uname " || true)
+    if [ -z "$row" ]; then
+        echo "userproc $uname -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
+        echo "$cmd" > "$src/cmd$sfx"
+        echo "deploy: created the userproc $uname"
+    elif [ "$cmd" != "$(cat "$src/cmd$sfx" 2>/dev/null)" ]; then
+        echo "userproc $uname -update -cmd:'$cmd'" | x2 >/dev/null
+        echo "$cmd" > "$src/cmd$sfx"
+        echo "deploy: $uname runs a new command"
+    elif [ "$changed" = 1 ] || [ "$members" -gt "$(cat "$src/members$sfx" 2>/dev/null || echo 0)" ]; then
+        echo "userproc $uname -stop" | x2 >/dev/null
+        echo "userproc $uname -start" | x2 >/dev/null
+        echo "deploy: $uname changed or /home holds new members ($members stream rows), and it restarted"
+    elif ! grep -q ' state:run ' <<<"$row"; then
+        # a spent restart budget leaves it down; -start restores the budget
+        echo "userproc $uname -start" | x2 >/dev/null
+        echo "deploy: $uname was down and started"
+    else
+        echo "deploy: $uname is unchanged"
+    fi
+    echo "$members" > "$src/members$sfx"
+done
 EOF2
 done

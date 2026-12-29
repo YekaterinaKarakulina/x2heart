@@ -3,6 +3,7 @@ dev.gitfile  gitfile:cpp/gen/zones_gen.cpp
 dev.gitfile  gitfile:cpp/zones/zones.cpp
 dev.gitfile  gitfile:cpp/zones/rule.cpp
 dev.gitfile  gitfile:cpp/zones/rule.h
+dev.gitfile  gitfile:cpp/zones/shard.h
 dev.gitfile  gitfile:include/gen/zones_gen.h
 dev.gitfile  gitfile:include/gen/zones_gen.inl.h
 dev.gitfile  gitfile:include/zones.h
@@ -18,6 +19,7 @@ dev.targsrc  targsrc:zones/cpp/gen/zones_gen.cpp        comment:""
 dev.targsrc  targsrc:zones/cpp/zones/zones.cpp          comment:""
 dev.targsrc  targsrc:zones/cpp/zones/rule.cpp           comment:""
 dev.targsrc  targsrc:zones/cpp/zones/rule.h             comment:""
+dev.targsrc  targsrc:zones/cpp/zones/shard.h            comment:""
 dev.targsrc  targsrc:zones/include/gen/zones_gen.h      comment:""
 dev.targsrc  targsrc:zones/include/gen/zones_gen.inl.h  comment:""
 dev.targsrc  targsrc:zones/include/zones.h              comment:""
@@ -36,6 +38,7 @@ dmmeta.field  field:command.zones.anchor      arg:algo.cstring  reftype:Val  dfl
 dmmeta.field  field:command.zones.in          arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Inputs, comma-separated: <dir>/hr, sensor, limits, profile"
 dmmeta.field  field:command.zones.floor       arg:algo.cstring  reftype:Val  dflt:'""'                         comment:"Floor streams, comma-separated: a new member's in mark restarts zones"
 dmmeta.field  field:command.zones.since       arg:i64           reftype:Val  dflt:0                            comment:"Emit for records with t (ms) at or above this; earlier ones only set the state"
+dmmeta.field  field:command.zones.shard       arg:algo.cstring  reftype:Val  dflt:'"0/1"'                      comment:"Members read, i/n: those whose user hashes to i mod n"
 dmmeta.field  field:command.zones.ckpt_every  arg:u32           reftype:Val  dflt:10000                        comment:"Take a checkpoint every N inputs; 0 = never"
 dmmeta.ccmdline  ctype:command.zones  read:Y  basecmdline:algo_lib.FDb.cmdline  comment:""
 dmmeta.cfmt  cfmt:command.zones.Argv  printfmt:Tuple  read:Y  print:Y  sep:""  genop:Y  comment:""
