@@ -7,14 +7,19 @@
 // 2. Start the dev server, relaying /.well-known/x2 to that gateway
 //    (X2HEART_GW), and run the gym for --sec seconds (80) with 40 members:
 //    gym03 climbs past its limit, gym05 loses skin contact at 30 s, gym07's
-//    strap stops at 30 s, and gym09 leaves the floor at 40 s.
+//    strap stops at 30 s, gym09 leaves the floor at 40 s, and the last three
+//    members join at 25 s, when the floor is full.  Each member's zones and
+//    alerts exist, empty, as the userprocs' runs create them.
 // 3. Open the trainer screen in headless Chrome (/usr/bin/google-chrome)
 //    through playwright-core.
 // 4. Check that the screen shows one tile per member.
-// 5. Check that gym09's tile goes when gym09 leaves, with no reload.
+// 5. Check that each member who joined at 25 s shows a heart rate within
+//    10 s, and that gym09's tile goes when gym09 leaves, with no reload.
 // 6. Check that gym05 shows no skin contact, that gym07 turns silent, and
 //    that gym03 shows an alert above its limit.
-// 7. Take every live tile at that moment; after the run, check that its
+// 7. Check that every tile but gym05's and gym07's shows a heart rate: the
+//    page holds 40 members' reads under the gateway's bound of 256 fetches a
+//    session, which the fake gateway keeps too.  Take every live tile then; after the run, check that its
 //    heart rate is one gym's member sent, that its zone is the one that heart
 //    rate and the member's limits give under the default zone bounds, and
 //    that it shows an alert exactly when the heart rate passes the limit.
@@ -28,7 +33,7 @@ import { chromium, type Page } from 'playwright-core'
 import { ParseOpts, USAGE } from '../sim/args.ts'
 import { MakeLink, StartCluster, InstanceTarget, type Cluster, type Target } from '../sim/cluster.ts'
 import { ServeFake } from '../sim/fakews.ts'
-import { RunGym, type MemberRun } from '../sim/gym.ts'
+import { RunGym, UserOf, type MemberRun } from '../sim/gym.ts'
 import { TRAINER_DEFAULTS } from '../src/trainer/settings.ts'
 import { PctOf, ZoneOf } from '../src/trainer/tile.ts'
 import { DevServer } from './devserver.ts'
@@ -55,6 +60,12 @@ if (values.help) {
 gym.nocontact = gym.nocontact.length ? gym.nocontact : [[NOCONTACT, 30]]
 gym.stop = gym.stop.length ? gym.stop : [[STOP, 30]]
 gym.leave = gym.leave.length ? gym.leave : [[LEAVE, 40]]
+// the gym creates zones and alerts as the userprocs' runs do, so the page
+// reads every stream of a live member
+gym.empty = ['zones', 'alerts']
+const JOIN_SEC = 25
+const JOIN_WAIT_SEC = 10
+gym.join = gym.join.length ? gym.join : [1, 2, 3].map((k): [string, number] => [UserOf(gym.n - k), JOIN_SEC])
 
 let failures = 0
 function Check(ok: boolean, what: string, why = ''): void {
@@ -93,7 +104,8 @@ async function Until(page: Page, what: string, end: number, pred: (s: Shown[]) =
     s = await Read(page)
   }
   const ok = pred(s)
-  Check(ok, what, `the page shows ${s.length} tiles: ${s.slice(0, 12).map((t) => `${t.user}:${t.bpm}:${t.state}:${t.alert}`).join(' ')}`)
+  const shown = s.filter((t) => t.state !== 'live').concat(s.filter((t) => t.state === 'live'))
+  Check(ok, what, `the page shows ${s.length} tiles: ${shown.slice(0, 12).map((t) => `${t.user}:${t.bpm}:${t.state}:${t.alert}`).join(' ')}`)
   return s
 }
 
@@ -146,10 +158,17 @@ try {
     return s.length === gym.n && new Set(s.map((t) => t.user)).size === gym.n
   })
   Check(fewest < gym.n, `members who joined added tiles with no reload: from ${fewest} tiles`)
+  for (const [user, sec] of gym.join) {
+    await Until(page, `${user}, who joined at ${sec} s, shows a heart rate within ${JOIN_WAIT_SEC} s`, t0 + (sec + JOIN_WAIT_SEC) * 1000, (s) => tile(s, user)?.state === 'live' && Boolean(tile(s, user)?.bpm))
+  }
   await Until(page, `${LEAVE}'s tile goes when ${LEAVE} leaves the floor`, end, (s) => !tile(s, LEAVE) && s.length === gym.n - 1)
   await Until(page, `${NOCONTACT} shows no skin contact`, end, (s) => tile(s, NOCONTACT)?.state === 'no-contact' && /no skin contact/.test(tile(s, NOCONTACT)!.text))
   await Until(page, `${STOP} turns silent`, end, (s) => tile(s, STOP)?.state === 'silent' && /no data/.test(tile(s, STOP)!.text))
-  const snap = await Until(page, `${OVER} shows an alert above its limit`, end, (s) => tile(s, OVER)?.alert === 'over_cap' && /above cap/.test(tile(s, OVER)!.text))
+  await Until(page, `${OVER} shows an alert above its limit`, end, (s) => tile(s, OVER)?.alert === 'over_cap' && /above cap/.test(tile(s, OVER)!.text))
+  const quiet = new Set([NOCONTACT, STOP])
+  const snap = await Until(page, `every tile but ${NOCONTACT}'s and ${STOP}'s shows a heart rate`, end, (s) =>
+    s.every((t) => quiet.has(t.user) || (t.state === 'live' && Boolean(t.bpm))),
+  )
   if (own.shot) {
     await page.screenshot({ path: own.shot })
   }

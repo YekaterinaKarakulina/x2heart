@@ -62,6 +62,8 @@ export type GymOpts = {
   nocontact: [string, number][] // a member and the second of the run its skin contact goes
   stop: [string, number][] // a member and the second of the run its strap stops for good
   leave: [string, number][] // a member and the second of the run it ends its workout and leaves the floor
+  join: [string, number][] // a member and the second of the run it starts its workout, past the spread
+  empty: string[] // member streams the gym creates and writes nothing to, as the userprocs' runs create zones and alerts
   expect: boolean // keep the text of each record queued in MemberRun.expected, for a check
   link: (user: string) => Link // makes the X2 link of a member
   log: (line: string) => void
@@ -86,6 +88,8 @@ export const GYM_DEFAULTS: Omit<GymOpts, 'link' | 'log'> = {
   nocontact: [],
   stop: [],
   leave: [],
+  join: [],
+  empty: [],
   expect: false,
 }
 
@@ -322,7 +326,7 @@ class Member {
         for (const d of [`${o.home}/${run.user}`, run.dir, '/club', `/club/${o.club}`]) {
           await admin.createDir(d)
         }
-        for (const s of [...FEED_STREAMS, 'limits', 'profile']) {
+        for (const s of [...FEED_STREAMS, 'limits', 'profile', ...o.empty]) {
           await admin.createStream(`${run.dir}/${s}`)
         }
         await admin.createStream(`/club/${o.club}/floor`)
@@ -629,7 +633,12 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
     o.log(`sim.setup  members:${o.n}  club:${o.club}  home:${o.home}`)
     await Promise.all(members.map((m, i) => m.setup(o.seed * 1000 + i)))
     const r = new Rand(o.seed)
-    starts = members.map((m) => realClock.after(r.range(0, o.spreadSec * 1000), () => m.start(t0)))
+    const joins = new Map(o.join)
+    starts = members.map((m) => {
+      const at = r.range(0, o.spreadSec * 1000)
+      const join = joins.get(m.run.user)
+      return realClock.after(join === undefined ? at : t0 + join * 1000 - Date.now(), () => m.start(t0))
+    })
   }
 
   let last = 0

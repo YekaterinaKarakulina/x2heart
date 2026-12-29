@@ -418,9 +418,16 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
 1. Trainer, floor (`#/trainer?club=<c>`): tiles of 20-50 members: name, heart rate, percent
    of max, zone color, the doctor's limit, alert, skin contact, low battery, link.
    - The screen reads `/club/<c>/floor` from the last 2000 marks on, then live.  An "in" mark
-     adds a tile and opens the member's `session`, `hr`, `sensor`, `limits`, `profile` and
-     `zones` from the last record, and `alerts` from the last 20; an "out" mark, or a `session` record with an end after the entry,
+     adds a tile, follows the member's `hr`, `sensor` and `zones` from the last record and
+     `alerts` from the last 20, and reads the last record of `session`, `limits` and `profile`
+     at once and every 30 s; an "out" mark, or a `session` record with an end after the entry,
      removes it.  An "in" mark older than 4 hours adds no tile.
+   - The gateway refuses a session more open fetches than a bound: 256 for an anonymous login
+     on the demo's 0.2.1.  Seven followed streams a member gave 38 members 267 fetches, and
+     the refused reads left tiles with no data.  So the screen follows four streams a member
+     (50 members take 200 fetches), runs at most 240 reads at once and queues the rest, and
+     starts a follow that failed or ended again after 3 s, doubling the pause up to 30 s, so a
+     stream created later (`zones` of a new member) shows once it exists.
    - Strap state: "no data" when no `hr` record came for 10 s; "strap out of range" on
      `link: "down"`; "no skin contact"; else "strap connected".  A battery at 15 % or lower
      shows apart: "low battery".

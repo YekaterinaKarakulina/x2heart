@@ -33,6 +33,7 @@ export const USAGE = `options:
   --nocontact <user@s>  the member's skin contact goes at second s of the run; repeatable
   --stop <user@s>       the member's strap stops at second s of the run; repeatable
   --leave <user@s>      the member ends the workout and leaves the floor at second s; repeatable
+  --join <user@s>       the member starts the workout at second s, past the spread; repeatable
   --serve <port>        with --fake, serve the fake gateway to WebSocket clients on 127.0.0.1:<port>,
                         where the dev server's relay reaches it (X2HEART_GW=127.0.0.1:<port>)`
 
@@ -63,6 +64,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       nocontact: { type: 'string', multiple: true },
       stop: { type: 'string', multiple: true },
       leave: { type: 'string', multiple: true },
+      join: { type: 'string', multiple: true },
       serve: { type: 'string' },
       keep: { type: 'boolean' },
       term: { type: 'string' },
@@ -93,6 +95,8 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
     nocontact: at(values.nocontact),
     stop: at(values.stop),
     leave: at(values.leave),
+    join: at(values.join),
+    empty: d.empty,
     expect: d.expect,
   }
   let target: Target | null = null

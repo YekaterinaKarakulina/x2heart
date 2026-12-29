@@ -82,7 +82,8 @@ the other directories come with later stages (docs/design.md, section 13).
   on a WebSocket port the browser's client dials.  It runs under tsx,
   since `lib_x2cli` imports without `.ts` extensions.
 - `pwa/src/trainer/`: the trainer screen's model: `floor.ts` follows
-  `/club/<c>/floor` and the streams of each member on the floor, `tile.ts`
+  `/club/<c>/floor` and the streams of each member on the floor, under the
+  gateway's bound of 256 fetches a session (docs/design.md, section 10), `tile.ts`
   computes the percent of the max heart rate, the zone, the alert and the
   sensor state of a tile, and `settings.ts` holds the screen's settings and
   their defaults.  `src/pages/trainer.tsx` draws the tiles.
@@ -172,8 +173,13 @@ cluster.
 `pnpm check:trainer` in `pwa/` starts a local cluster (or takes `--initdir`,
 `--gw` or `--fake`), the dev server on port 5191 and the gym, opens
 `#/trainer` in `/usr/bin/google-chrome` headless, and checks the tiles: one
-per member, a member who leaves, no skin contact, a silent strap, an alert
-above a limit, and each zone.
+per member, members who join a full floor at 25 s (`--join user@s`) showing a
+heart rate within 10 s, a member who leaves, no skin contact, a silent strap,
+an alert above a limit, a heart rate on every other tile, and each zone.  The
+gym creates each member's `zones` and `alerts` empty, as the userprocs' runs
+do, and the fake gateway refuses a connection more than 256 fetches that
+follow a tail, as the 0.2.1 gateway does, so the check fails when the page
+holds too many reads.
 
 `pnpm check:sensor --fake` in `pwa/` (or `--initdir`, or `--gw` with a member's
 `--token`, never root's, since the page holds it) starts the dev server on port

@@ -9,7 +9,8 @@
 //   one past it gets a Future_seqno ack;
 // - a sync answers the writer's eof, and a fetch answers the records of a range;
 //   a fetch whose range ends past the eof follows the tail: each record that
-//   lands later goes out to it, until the client aborts it;
+//   lands later goes out to it, until the client aborts it; a connection
+//   holds at most fetchCap such fetches, as a session of the 0.2.1 gateway;
 // - a heartbeat gets a heartbeat back.
 // Each connection takes the frames the client sends after a latency, and
 // drop() loses the frames still in flight with the connection, as a network
@@ -49,6 +50,10 @@ export class FakeGw {
   readonly streams = new Map<string, FakeStream>()
   readonly dirs = new Set<string>(['/'])
   latencyMs: number
+  // The fetches that follow a tail one connection may hold, as the 0.2.1
+  // gateway bounds the fetches of a session (x2gw.FSession.zd_fetch, 256 for
+  // an anonymous login); a fetch past it is refused.
+  fetchCap = 256
   private byNum: FakeStream[] = []
   private nlane = 2 // lane 1 is the append writer's
 
@@ -107,6 +112,15 @@ export class FakeGw {
     for (const f of s.follows) {
       f.conn.record(s, i)
     }
+  }
+
+  // The fetches that follow a stream on CONN.
+  following(conn: FakeConn): number {
+    let n = 0
+    for (const s of this.byNum) {
+      n += s.follows.filter((f) => f.conn === conn).length
+    }
+    return n
   }
 
   // Stop the fetches that follow a stream on CONN, those of request RID
@@ -251,6 +265,12 @@ class FakeConn implements Conn {
         const s = gw.stream(m.stream_id.stream)
         const recs = s?.records ?? []
         const want = BigInt.asUintN(64, m.end_seq)
+        if (s && want > BigInt(recs.length) && gw.following(this) >= gw.fetchCap) {
+          const text = `user sim holds at most ${gw.fetchCap} rows of x2gw.FSession.zd_fetch per session`
+          this.Out(Enc(x2.GUErrorMsg_Encode, new x2.GUErrorMsg(m.request_id, new x2.Reason(x2.ReasonEnum.Bound_reached), text)))
+          this.End(m.request_id, 1, text)
+          break
+        }
         const end = Math.min(recs.length, Number(want > BigInt(recs.length) ? BigInt(recs.length) : want))
         for (let i = Number(m.beg_seq); i < end; i++) {
           this.record(s!, i)
