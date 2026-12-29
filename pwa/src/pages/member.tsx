@@ -1,4 +1,6 @@
-// The member's workout summary (docs/design.md, section 10, item 4): the
+// The member page, #/member?user=<u>, with two views: the workout summary
+// (docs/design.md, section 10, item 4), and with &view=progress the member's
+// progress (progress.tsx, item 5).  The workout summary shows the
 // workouts of the member's summary stream, newest first, and the chosen one:
 // duration, minutes in zones 1-5, average and max heart rate, kcal, TRIMP and
 // the heart-rate drop 60 s after the last load.  The member comes from
@@ -8,7 +10,9 @@
 import { useEffect, useState } from 'react'
 import { DurationText, MemberSummary, Minutes, NULL_TEXT, type WorkoutSum } from '../member/summary.ts'
 import { USER_KEY } from '../sensor/login.ts'
+import type { Client } from '../../lib_x2cli/client'
 import type { PageProps } from '../x2'
+import { ProgressView } from './progress'
 
 const USER_RE = /^[a-z0-9][a-z0-9_.-]*$/i
 
@@ -99,45 +103,24 @@ function Detail({ w }: { w: WorkoutSum }) {
   )
 }
 
-export function MemberPage({ client }: PageProps) {
-  const query = HashQuery()
-  const user = query.get('user') || localStorage.getItem(USER_KEY) || ''
-  const home = query.get('home') || '/home'
-  const [typed, setTyped] = useState(user)
+// The workouts of USER's summary stream, the list and the chosen one.
+function WorkoutsView({ client, home, user }: { client: Client; home: string; user: string }) {
   const [sum, setSum] = useState<MemberSummary | null>(null)
   const [pick, setPick] = useState<string | null>(null)
   const [, setDraw] = useState(0)
-  const ok = USER_RE.test(user)
   useEffect(() => {
-    setTyped(user)
     setPick(null)
-    if (!client || !ok) {
-      setSum(null)
-      return
-    }
     const s = new MemberSummary(client, home, user, () => setDraw((n) => n + 1))
     setSum(s)
     return () => s.stop()
-  }, [client, user, home, ok])
+  }, [client, user, home])
 
-  const show = () => {
-    const q = HashQuery()
-    q.set('user', typed.trim())
-    location.hash = `#/member?${q}`
-  }
   const list = sum?.workouts ?? []
   const cur = list.find((w) => w.sess === pick) ?? list[0] ?? null
   return (
-    <div className="member" data-user={user} data-state={sum?.status.state ?? ''} data-n={list.length}>
-      <div className="form">
-        <label>
-          Member <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && show()} />
-        </label>
-        <button onClick={show}>Show</button>
-      </div>
-      {!ok && <div className="note">Enter the member name.</div>}
+    <div className="workouts-view" data-state={sum?.status.state ?? ''} data-n={list.length}>
       {sum?.status.state === 'failed' && <div className="note">No workouts of {user} yet: {sum.status.why}</div>}
-      {ok && sum?.status.state === 'live' && list.length === 0 && <div className="note">No workouts of {user} yet. A workout shows about 2 minutes after it ends.</div>}
+      {sum?.status.state === 'live' && list.length === 0 && <div className="note">No workouts of {user} yet. A workout shows about 2 minutes after it ends.</div>}
       {list.length > 0 && (
         <div className="cols">
           <table className="workouts">
@@ -159,6 +142,45 @@ export function MemberPage({ client }: PageProps) {
           {cur && <Detail w={cur} />}
         </div>
       )}
+    </div>
+  )
+}
+
+export function MemberPage({ client }: PageProps) {
+  const query = HashQuery()
+  const user = query.get('user') || localStorage.getItem(USER_KEY) || ''
+  const home = query.get('home') || '/home'
+  const view = query.get('view') === 'progress' ? 'progress' : 'workouts'
+  const [typed, setTyped] = useState(user)
+  const ok = USER_RE.test(user)
+  useEffect(() => setTyped(user), [user])
+
+  const go = (change: (q: URLSearchParams) => void) => {
+    const q = HashQuery()
+    change(q)
+    location.hash = `#/member?${q}`
+  }
+  const show = () => go((q) => q.set('user', typed.trim()))
+  const tab = (v: string, title: string) => (
+    <a className={`tab ${v}${v === view ? ' cur' : ''}`} href="#" onClick={(e) => (e.preventDefault(), go((q) => (v === 'progress' ? q.set('view', v) : q.delete('view'))))}>
+      {title}
+    </a>
+  )
+  return (
+    <div className="member" data-user={user} data-view={view}>
+      <div className="form">
+        <label>
+          Member <input value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && show()} />
+        </label>
+        <button onClick={show}>Show</button>
+        <span className="tabs">
+          {tab('workouts', 'Workouts')}
+          {tab('progress', 'Progress')}
+        </span>
+      </div>
+      {!ok && <div className="note">Enter the member name.</div>}
+      {ok && client && view === 'workouts' && <WorkoutsView key={`${home}/${user}`} client={client} home={home} user={user} />}
+      {ok && client && view === 'progress' && <ProgressView key={`${home}/${user}`} client={client} home={home} user={user} />}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 // The app shell: a bar with the pages and the state of the X2 link, and the
 // page the location hash names: #/trainer, the trainer screen, #/sensor, the
-// sensor page, or #/member, the member's workout summary, each with options
+// sensor page, or #/member, the member's workouts and progress, each with options
 // after a ? (#/trainer?club=sever).  An unknown hash shows the trainer screen.
 import { useEffect, useState } from 'react'
 import { MemberPage } from './pages/member'
@@ -11,7 +11,7 @@ import { useX2, type LinkState } from './x2'
 const PAGES = [
   { hash: '#/trainer', title: 'Trainer', page: TrainerPage },
   { hash: '#/sensor', title: 'Sensor', page: SensorPage },
-  { hash: '#/member', title: 'Workouts', page: MemberPage },
+  { hash: '#/member', title: 'Member', page: MemberPage },
 ]
 
 const LINK_TEXT: Record<LinkState, string> = {

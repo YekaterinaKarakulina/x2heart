@@ -94,9 +94,13 @@ the other directories come with later stages (docs/design.md, section 13).
   login link `#/sensor?user=<u>&token=<t>`.  `src/pages/sensor.tsx` draws
   the page and its charts.  iOS Safari has no Web Bluetooth, so an iPhone
   opens the page in the Bluefy browser, over HTTPS.
-- `pwa/src/member/`: the member's workout summary: `summary.ts` follows
-  `/home/<u>/heart/summary` and parses its records; `src/pages/member.tsx`
-  draws `#/member?user=<u>`, the list of workouts and the chosen one.
+- `pwa/src/member/`: the member page's model: `follow.ts` reads a stream of
+  the member's home from its last records on, then live; `summary.ts` parses
+  the records of `/home/<u>/heart/summary`; `progress.ts` parses `load` and
+  computes the weekly load, the workouts per week and the recovery medians.
+  `src/pages/member.tsx` draws `#/member?user=<u>`, the list of workouts and
+  the chosen one, and `src/pages/progress.tsx` its view `&view=progress`: the
+  weekly load and the heart-rate recovery of the last 90 days.
 - `pwa/check/`: checks that drive the PWA in headless Chrome through
   playwright-core; `trainer.ts` is `pnpm check:trainer`, `sensor.ts` is
   `pnpm check:sensor`, `member.ts` is `pnpm check:member`, and `fakebt.ts` is the fake `navigator.bluetooth`
@@ -206,13 +210,18 @@ screen showed the member's tile while the workout ran.  `--user` names the
 member (`phone01`).
 
 `pnpm check:member --fake` in `pwa/` (or `--initdir`, or `--gw` with no token,
-an anonymous login) writes three hand-made `summary` records of `--user`
-(`member01`) into the fake gateway, starts the dev server on port 5193, opens
-`#/member?user=<u>` in headless Chrome, checks that the list and the detail of
-each workout show its values and the reason of each null value, appends a
-workout and checks that it shows with no reload.  With `--gw` it writes
-nothing: it reads the member's last 50 `summary` records and checks that the
-page shows each.
+an anonymous login) writes hand-made `summary` records of `--user`
+(`member01`) over 14 weeks, each with its `load` record, into the fake
+gateway, starts the dev server on port 5193, opens `#/member?user=<u>` in
+headless Chrome, checks that the list and the detail of each workout show its
+values and the reason of each null value, appends a workout and checks that
+it shows with no reload.  It then opens the Progress view and checks the
+weekly load of each of the last 90 days, the workouts of each 7 days, and the
+drops with their medians and counts of 30 and 90 days, and that a workout
+appended there shows with no reload.  With `--gw` it writes nothing: it reads
+the member's last 50 `summary` records and its last 1000 `summary` and `load`
+records, checks that both views show them, and prints the member's weekly
+load.
 
 The demo X2 runs these checks with no local cluster: the x2sdk 0.2.1 instance
 of x2-tix on the human's Hetzner server, environment `dev1`, whose root token
@@ -345,7 +354,8 @@ peak, about 10 at midday, none at night; `Restart=always` starts the gym again a
 and the new gym joins the visits in progress.  A stop ends every workout on the floor within the
 30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
-`#/member?user=m<NNN>` shows a club member's workouts (`gym<NN>` those of
+`#/member?user=m<NNN>` shows a club member's workouts, and
+`&view=progress` the member's weekly load and recovery (`gym<NN>` those of
 the earlier gym, which trained about 16 times a day); the pages log in with
 no token, since the demo X2 lets an anonymous login read `/club/sim` and the
 members' homes.

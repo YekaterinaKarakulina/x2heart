@@ -9,7 +9,7 @@ no medical device.
 
 - [docs/design.md](docs/design.md): the design: streams, messages, userprocs, access, stages.
 - [pwa/](pwa/): the PWA on React and Vite: the trainer screen, the sensor page and the
-  member's workout summary (`#/member`, pwa/src/member/, `pnpm check:member`), the X2
+  member's workout summary and progress (`#/member`, pwa/src/member/, `pnpm check:member`), the X2
   client (pwa/lib_x2cli/ and pwa/gen/, copies from x2sdk 0.2.1, pwa/X2SDK_VERSION), the strap
   emulator (pwa/src/strap/) and the lossless stream writer (pwa/src/x2log.ts,
   pwa/src/feed.ts).

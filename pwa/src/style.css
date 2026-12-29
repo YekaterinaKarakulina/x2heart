@@ -284,3 +284,88 @@ main {
   height: 0.8rem;
   vertical-align: middle;
 }
+
+.member .tabs {
+  display: flex;
+  gap: 1rem;
+  margin-left: 1rem;
+}
+
+.member .tabs a {
+  color: #aaa;
+  text-decoration: none;
+}
+
+.member .tabs a.cur {
+  color: #fff;
+  border-bottom: 2px solid #6af;
+}
+
+.progress-view {
+  max-width: 48rem;
+}
+
+.progress-view .chart {
+  margin-top: 1.2rem;
+}
+
+.progress-view .chart rect {
+  fill: #6af;
+}
+
+.progress-view .chart.load rect {
+  fill: #e98a3a;
+}
+
+.progress-view .chart line {
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.progress-view .chart line.m30 {
+  stroke: #f55;
+}
+
+.progress-view .chart line.m90 {
+  stroke: #888;
+  stroke-dasharray: 4 3;
+}
+
+.progress-view .xaxis,
+.progress-view .tops {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #888;
+}
+
+.progress-view .tops span {
+  flex: 1;
+  text-align: center;
+}
+
+.progress-view .spans {
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  margin-top: 0.6rem;
+}
+
+.progress-view .spans th,
+.progress-view .spans td {
+  padding: 0.3rem 0.7rem;
+  text-align: right;
+}
+
+.progress-view .spans td:first-child,
+.progress-view .spans th:first-child {
+  text-align: left;
+}
+
+.progress-view .note {
+  color: #aaa;
+  margin: 0.6rem 0;
+}
+
+.progress-view .chart .axis {
+  bottom: 1rem;
+}

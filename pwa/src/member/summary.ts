@@ -1,17 +1,12 @@
 // The member's workouts: the records of /home/<u>/heart/summary, which the
 // userproc summary writes about 2 minutes after a workout ends
 // (docs/design.md, sections 5 and 7), read from the last BACK records on,
-// then live.  A stream that is missing, as with a member who never finished a
-// workout, is read again every RETRY_MS.
-import { RawText, type Client } from '../../lib_x2cli/client'
-import { Reader } from '../../lib_x2cli/reader'
+// then live (follow.ts).
+import type { Client } from '../../lib_x2cli/client'
+import { Follow, type FollowStatus } from './follow.ts'
 
-// The end of a range that follows the tail.
-const TAIL = (1n << 64n) - 1n
 // The records read back at the start.
 export const BACK = 50n
-// The wait before a failed read starts again.
-const RETRY_MS = 3000
 
 // One workout of the summary stream.  A null value is one summary could not
 // compute: zoneS and trimp with no max heart rate and no age, kcal with no
@@ -71,74 +66,37 @@ export function DurationText(ms: number): string {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`
 }
 
-export type SummaryStatus = { state: 'reading' | 'live' | 'failed'; why: string }
+export type SummaryStatus = FollowStatus
 
-// The workouts of USER's summary stream on CLIENT, newest first by start;
-// CHANGE hears each change.  A record with the sess of a workout already
-// held replaces it.
+// The workouts of USER's summary stream on CLIENT from the last BACK records
+// on, newest first by start; CHANGE hears each change.  A record with the
+// sess of a workout already held replaces it.
 export class MemberSummary {
   workouts: WorkoutSum[] = []
-  status: SummaryStatus = { state: 'reading', why: '' }
-  private client: Client
-  private path: string
-  private reader: Reader | null = null
-  private retry: ReturnType<typeof setTimeout> | null = null
-  private stopped = false
-  private change: () => void
+  private follow: Follow
 
-  constructor(client: Client, home: string, user: string, change: () => void) {
-    this.client = client
-    this.path = `${home}/${user}/heart/summary`
-    this.change = change
-    this.Open()
+  constructor(client: Client, home: string, user: string, change: () => void, back = BACK) {
+    this.follow = new Follow(
+      client,
+      `${home}/${user}/heart/summary`,
+      back,
+      (r) => {
+        const w = WorkoutOf(r)
+        if (w) {
+          this.workouts = [...this.workouts.filter((x) => x.sess !== w.sess), w].sort((a, b) => b.beg - a.beg)
+          change()
+        }
+      },
+      change,
+    )
+  }
+
+  get status(): SummaryStatus {
+    return this.follow.status
   }
 
   stop(): void {
-    this.stopped = true
-    this.reader?.stop()
-    if (this.retry) {
-      clearTimeout(this.retry)
-    }
-  }
-
-  private Open(): void {
-    const reader = new Reader(this.client, this.path, (ev) => {
-      if (this.status.state !== 'live') {
-        this.status = { state: 'live', why: '' }
-        this.change()
-      }
-      return [ev.eof > BACK ? ev.eof - BACK : 0n, TAIL]
-    })
-    this.reader = reader
-    void (async () => {
-      try {
-        for (let m = await reader.next(); m; m = await reader.next()) {
-          this.Take(RawText(m.payload))
-        }
-      } catch (e) {
-        if (this.stopped) {
-          return
-        }
-        this.status = { state: 'failed', why: e instanceof Error ? e.message : String(e) }
-        this.change()
-        this.retry = setTimeout(() => this.Open(), RETRY_MS)
-      }
-    })()
-  }
-
-  private Take(text: string | null): void {
-    let w: WorkoutSum | null = null
-    try {
-      w = text ? WorkoutOf(JSON.parse(text)) : null
-    } catch {
-      // a record that is no JSON object is no workout
-    }
-    if (!w || this.stopped) {
-      return
-    }
-    const rest = this.workouts.filter((x) => x.sess !== w.sess)
-    this.workouts = [...rest, w].sort((a, b) => b.beg - a.beg)
-    this.change()
+    this.follow.stop()
   }
 }
 

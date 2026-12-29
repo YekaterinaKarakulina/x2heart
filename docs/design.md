@@ -466,8 +466,21 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
      weight or age in the profile", no `drop_60s` "no recovery measured".  A workout that
      `ended` by `timeout` says the strap stopped sending and the workout ends at its last
      record.  The page states measurements and judges no value.
-5. Member, progress: weekly TRIMP, morning HRV and resting heart rate, recovery over 30 and
-   90 days.
+5. Member, progress (`#/member?user=<u>&view=progress`, the second view of the member page):
+   the weekly load, the workouts per week and the heart-rate recovery of the last 90 days.
+   - The view reads the last 1000 records of the member's `summary` and `load`, then follows
+     both, so a new workout and its load show with no reload.  1000 records hold 90 days of
+     11 workouts a day.
+   - Weekly load: a point per UTC day of the last 90: the `trimp_7d` of the day's last `load`
+     record; a day with no `load` record takes the sum of the daily `trimp` of its 7 days.
+   - Workouts per week: the `summary` records of each of the 13 spans of 7 days that end
+     today, each span the window of its last day's `trimp_7d`.
+   - Recovery: the `drop_60s` of each workout of the last 90 days, with the median and the
+     count of the last 30 and of the last 90 days; a workout with no `drop_60s` counts apart,
+     as "no recovery measured".
+   - Morning HRV and resting heart rate: a line says that no morning measurement exists yet;
+     the `hrv` stage fills it.
+   - The view states measurements and judges no value, like the workout summary.
 6. Member: PAR-Q+, morning measurement, access: who has it, to what, a "close" button.
 7. Doctor: the list of members, the limits form, a report: summaries, load, HRV, "show a
    doctor" flags.
@@ -626,10 +639,11 @@ recordings (MIT-BIH), a native iOS app, other sensors.
      queued once, in order, that `sensor` holds the link going up and down at each connect,
      drop and the end, that `session` ends with an end time, and that the member's last
      floor marks are `in`, then `out`.
-- `pnpm check:member` in `pwa/` (`pwa/check/member.ts`) checks the workout summary page:
-  1. With `--fake`, write three `summary` records by hand into the member's stream: a full
-     one, one with every nullable value null, one that ended by timeout; with `--gw` or
-     `--initdir`, write nothing and read the last 50 records of the member's `summary`.
+- `pnpm check:member` in `pwa/` (`pwa/check/member.ts`) checks the member page, both views:
+  1. With `--fake`, write `summary` records by hand into the member's stream, each with its
+     `load` record: a full one, one with every nullable value null, one that ended by
+     timeout, and a history over 14 weeks; with `--gw` or `--initdir`, write nothing and read
+     the last 50 records of the member's `summary`.
   2. Start the dev server on port 5193 and open `#/member?user=<u>` in headless Chrome, with
      no token.
   3. Check that the page lists each workout once, newest first, with its duration, TRIMP and
@@ -637,7 +651,12 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   4. Click each workout; check that the detail shows its minutes in zones, heart rate, kcal,
      TRIMP and drop, the reason of each null value, and the timeout note.
   5. With `--fake`, append a workout; check that it shows first with no reload.
-  6. Check that no text on the page names a diagnosis or judges a value.
+  6. Open the progress view; check that the weekly load shows the `trimp_7d` of each day of
+     the last 90, the workouts of each week, and each workout's drop with the medians and
+     counts of 30 and 90 days, against the last 1000 records of `summary` and `load`.
+  7. With `--fake`, append a workout and its `load`; check that the progress view shows them
+     with no reload.
+  8. Check that no text on either view names a diagnosis or judges a value.
 - No recorded workouts exist: physionet.org holds no open set of continuous chest-strap RR
   during workouts.  MMASH (ODbL): strap RR over a day with no workouts;
   wearable-device-dataset (ODC-BY): IBI from an E4 wristband during exercise with gaps over
