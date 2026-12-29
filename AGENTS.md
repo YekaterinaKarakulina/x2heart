@@ -397,7 +397,9 @@ echo 'userproc calories' | x2         # and recovery, summary and trimp, alike
   under `/home` and writes 2, so about 680 members is the most; with more,
   lib_x2cli logs `shm_drop ... message larger than the ring`, the checkpoint is
   rejected ("Future seqno"), and zones and summary exit at their first
-  checkpoint and restart until the budget is spent.  `/home` holds 640 members
+  checkpoint and restart until the budget is spent; each restart writes
+  `/sys/cmd` and `/sys/req`, and 212 restarts grew `/sys/txn/part-0` 1.6 GB in
+  45 minutes on 2026-12-29.  `/home` holds 640 members
   (`gym01`-`gym80`, `iphone01`, the club's 559), about 61.5 KB for zones, so
   raise the club's `--n` or add members only after making that room.  The
   userprocs' output goes to `/x2sdk/temp/x2sup-0/dev1.x2sup-0-0.log` in the
@@ -453,12 +455,15 @@ opens it in Bluefy, since iOS Safari has no Web Bluetooth.
   x2-tix's `/public/tix` beside the gym's, so a retention there would age out
   x2-tix too.  A record costs about 600 bytes of disk whatever its payload,
   and each member on the floor writes about one `hr` and one `zones` record a
-  second, about 5 MB an hour.  Measured 2026-12-29: with 40 members on the
+  second, 3-5 MB an hour.  Measured 2026-12-29: with 40 members on the
   floor and the 5 userprocs, `/sys/txn/part-1` grew 4.7 GB a day and
   `/sys/txn/part-0` (the `/sys` streams) 0.26 GB a day; the volume `x2temp`
-  held 46 GB, and the disk 98 GB free.  With 20 members the disk grew about
-  2.2 GB a day (part-1 2.0, part-0 0.3), so the 98 GB last about 44 days, to
-  mid-February 2027.  Outside `x2temp`
+  held 46 GB, and the disk 98 GB free.  The club (`--hours 6-23 --n 30`) makes
+  about 265 member-hours a day, 11 members on the floor on average over 24
+  hours.  Measured 2026-12-29 11:01-12:02 UTC, with 12 members on the floor on
+  average and the 5 userprocs: `/sys/txn/part-1` grew 32 MB, about 2.8 MB a
+  member-hour, `/sys/txn/part-0` 10 MB, and the disk 43 MB, so about 1 GB a
+  day; the 96 GB free last about 3 months, to about April 2027.  Outside `x2temp`
   nothing grows: journald stays under its default cap.  Lower the members with
   `--n` in the unit, or stop the gym.
   Measure with:

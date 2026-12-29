@@ -9,7 +9,7 @@
 # init, which passes the SIGTERM of a stop to node; the gym then ends every workout on the floor
 # and flushes for at most 20 s, within the 30 s podman stop gives it.  ExecStop ignores a
 # container that has already exited.  The club makes about 265 member-hours a day, and each
-# member on the floor writes about 5 MB an hour into an X2 partition that keeps every record
+# member on the floor writes 3-5 MB an hour into an X2 partition that keeps every record
 # (AGENTS.md).
 [Unit]
 Description=x2heart gym simulator
