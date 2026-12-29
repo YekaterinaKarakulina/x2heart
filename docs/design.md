@@ -484,9 +484,10 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
   `/home/<u>/heart` for the screen.
 - The demo X2 keeps every record: one partition, with no retention, holds every user stream,
-  x2-tix's and the gym's alike, so a retention would age out x2-tix too.  The gym keeps 20
-  members on the floor, each writing about 5 MB of disk an hour, which bounds how long the
-  demo's disk lasts (AGENTS.md).
+  x2-tix's and the gym's alike, so a retention would age out x2-tix too.  The gym plays a club
+  open 06:00-23:00 Berlin time, about 360 member-hours a day, with peaks of about 40 members
+  before and after work; each member on the floor writes about 5 MB of disk an hour, which
+  bounds how long the demo's disk lasts (AGENTS.md).
 - The demo X2 runs the userprocs zones, calories, recovery, summary and trimp from
   `/x2sdk/temp/x2heart/<name>`, on the volume `x2temp` of the container x2, so the binary
   outlives the container that x2-tix makes again.  Each reads every member under `/home`
@@ -550,14 +551,31 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   random rates, drive a member above the cap (`--over`), remove the contact (`--nocontact`)
   and turn a strap off (`--stop`).  `--continuous` keeps N members on the floor from a pool
   of 2 × N: a member whose workout ends leaves, and 1-5 minutes later another member of the
-  pool arrives with a new workout, so the floor holds members at every stage of a workout,
-  as a club does; the demo server runs it.  SIGTERM ends every workout on the floor and marks
-  each member out, and the continuous gym starts by marking out the members of its pool
-  whose last floor mark is `in`, as a crashed gym leaves them.
+  pool arrives with a new workout, so the floor holds members at every stage of a workout.
+  SIGTERM ends every workout on the floor and marks each member out, and a continuous gym or
+  a club starts by marking out the members of its pool whose last floor mark is `in`, as a
+  crashed gym leaves them.
+- `--hours <open>-<close>` plays a club, which the demo server runs (`pwa/sim/club.ts`).
+  Example: a pool that trains around the clock gives each member about 16 workouts a day and
+  a weekly TRIMP near 10,000, where a hard real week stays under about 1,000.  A club opens
+  at set hours, and each member comes a few days a week.  So the planner makes each member's
+  week a pure function of the seed, the member and the calendar of the club's time zone
+  (`--tz`): 2-5 visits a week (`--week`) on days spread apart, at a habitual hour or now and
+  then another, of 30-80 minutes (`--minutes`) that end by the close.  A visit the day after
+  a visit is easy, at 70 % of the loads, so a hard workout always follows a rest day.  The
+  arrivals of an hour follow a fixed weighting: a crowd before work, a smaller one at lunch,
+  the largest after work.  The hourly target of the floor is the expected number of members
+  on it, over the plans of a large sample of members; the pool, members `m001` and on, is as
+  large as a target peak of N takes, about 19 × N.  A gym that restarts plays the same plan,
+  joining the visits in progress.  `--scale` makes the club's clock run 1/scale times as fast,
+  from `--clock`, for a check.  At its start the club creates every member's home and
+  streams, so a userproc that starts after it lists every member.
 - `pnpm sim:check` in `pwa/` checks that each record reaches the streams once:
   1. Start a local cluster (`bin/x2sup -temp -daemon` of `X2ROOT`), or take the one that
      `--initdir`, `--gw` or `--fake` names.
-  2. Play 40 members for 180 s, with strap and X2 drops at 30 an hour per member.
+  2. Play 40 members for 180 s, with strap and X2 drops at 30 an hour per member; the first
+     member to start drops its strap 5 s into its workout and its X2 connection 2 s later,
+     so a short run sees both kinds of drop.
   3. Check that drops happened and that the outboxes sent the records again from the eof
      after a reopen.
   4. Read each member's `hr`, `sensor` and `session`; check that each stream holds each
@@ -569,6 +587,12 @@ recordings (MIT-BIH), a native iOS app, other sensors.
      that each member who left got a successor, that the floor
      held 80 % of N on average, and that two visits of one member played different workouts;
      `--term <s>` ends the run by SIGTERM.
+  7. With `--hours`, check that the floor stays empty while the club is closed, that the
+     floor's mean of each hour of the first day comes within 20 % of what the plan puts on
+     the floor then, that the plan of 28 days comes within 15 % of the hourly target, that
+     the gym played every planned visit of the run and no other, and that the plan gives
+     each member 2-5 visits in each of 8 weeks, a visit the day after a visit easy and every
+     other hard.
 - `--fake` writes to a gateway in the process (`pwa/sim/fakegw.ts`): it holds streams in
   memory and loses frames in flight on a drop (500 ms delay).  So the check runs where no
   cluster starts.  A read whose range ends past the eof follows the stream's tail.

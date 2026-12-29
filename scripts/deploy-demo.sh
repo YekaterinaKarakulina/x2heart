@@ -81,8 +81,25 @@ if grep -q "^<f" <<<"$unit" || [ "$(ssh "$host" systemctl show -p NeedDaemonRelo
 fi
 ssh "$host" 'systemctl is-enabled -q x2heart-gym || systemctl enable -q x2heart-gym'
 if grep -q "^<f" <<<"$unit"$'\n'"$gym"; then
+    since=$(ssh "$host" date +%s)
     ssh "$host" systemctl restart x2heart-gym
     echo "deploy: the gym changed and restarted"
+    # the club creates every member's streams before its first visit; the userprocs below list
+    # the members, so wait for them
+    if grep -q -- "--hours" deploy/x2heart-gym.service; then
+        ssh "$host" bash -s -- "$since" <<'EOF2'
+set -euo pipefail
+for i in $(seq 60); do
+    if journalctl -u x2heart-gym --since "@$1" -o cat | grep -q "sim\.club  ready"; then
+        journalctl -u x2heart-gym --since "@$1" -o cat | grep "sim\.club  ready"
+        exit 0
+    fi
+    sleep 5
+done
+echo "deploy: the gym did not get its members ready within 5 minutes" >&2
+exit 1
+EOF2
+    fi
 else
     ssh "$host" systemctl start x2heart-gym
     echo "deploy: the gym is unchanged"
@@ -93,7 +110,9 @@ ssh "$host" 'sleep 5; systemctl is-active x2heart-gym; journalctl -u x2heart-gym
 # only when its sources or the pinned image changed, since a build gives new bytes each time; copy the
 # binary and <name>-run into the volume x2temp, which the container x2 mounts at /x2sdk/temp;
 # create the userproc once, with -since at that moment, so it folds the members' history into
-# its state and writes nothing for it; restart it only when a file or the command changed.
+# its state and writes nothing for it; restart it only when a file or the command changed, or when
+# /home holds members it did not list at its last start, since each such member costs a restart of
+# its budget at the member's first floor mark (the gym's club creates its whole pool at once).
 # The hash reads the modes as 644 and 755, so the umask of a checkout leaves it alone.
 tarc() { tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=a=rX,u+w -cf - "$@"; }
 for name in zones calories recovery summary trimp; do
@@ -117,6 +136,8 @@ dst="$vol/x2heart/$name"
 dir="/x2sdk/temp/x2heart/$name" # $dst inside the container x2
 maxrestart=1000
 x2() { podman exec -i x2 bash -c 'cd /x2sdk && x2cli -r'; }
+# the members under /home, as the userprocs' runs list them
+members=$(echo "stream /home/%/heart/% -limit:0" | x2 | awk '{print $NF}' | grep -cE '^/home/[^/]+/heart/(hr|session)$' || true)
 install -d -m 755 "$vol/x2heart" "$dst"
 changed=0
 for f in "$name" "$name-run"; do
@@ -132,6 +153,7 @@ if [ -z "$row" ]; then
     cmd="$dir/$name-run -floor:/club/sim/floor -since:$(cat "$src/since")"
     echo "$cmd" > "$src/cmd"
     echo "userproc $name -create -t:native-api -maxrestart:$maxrestart -cmd:'$cmd'" | x2 >/dev/null
+    echo "$members" > "$src/members"
     echo "deploy: created the userproc $name"
     exit 0
 fi
@@ -140,10 +162,10 @@ if [ "$cmd" != "$(cat "$src/cmd" 2>/dev/null)" ]; then
     echo "userproc $name -update -cmd:'$cmd'" | x2 >/dev/null
     echo "$cmd" > "$src/cmd"
     echo "deploy: $name runs a new command"
-elif [ "$changed" = 1 ]; then
+elif [ "$changed" = 1 ] || [ "$members" -gt "$(cat "$src/members" 2>/dev/null || echo 0)" ]; then
     echo "userproc $name -stop" | x2 >/dev/null
     echo "userproc $name -start" | x2 >/dev/null
-    echo "deploy: $name changed and restarted"
+    echo "deploy: $name changed or /home holds new members ($members stream rows), and it restarted"
 elif ! podman exec x2 pgrep -x "$name" >/dev/null; then
     # a spent restart budget leaves it down; -start restores the budget
     echo "userproc $name -start" | x2 >/dev/null
@@ -151,5 +173,6 @@ elif ! podman exec x2 pgrep -x "$name" >/dev/null; then
 else
     echo "deploy: $name is unchanged"
 fi
+echo "$members" > "$src/members"
 EOF2
 done

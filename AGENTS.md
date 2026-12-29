@@ -77,6 +77,7 @@ the other directories come with later stages (docs/design.md, section 13).
   the `hr`, `sensor` and `session` records.
 - `pwa/sim/`: the gym simulator (`gym.ts`), one X2 client and one emulated
   strap per member, with the drops of the strap link and of the X2 connection;
+  `club.ts` plans the week of a club: who trains on which day and when;
   `check.ts` is `pnpm sim:check`; `fakegw.ts` is a gateway in the process that
   holds streams in memory, for a run with no cluster, and `fakews.ts` serves it
   on a WebSocket port the browser's client dials.  It runs under tsx,
@@ -116,7 +117,7 @@ the other directories come with later stages (docs/design.md, section 13).
 - `accounts/`: a small HTTP service that creates the X2 users and the club
   roles and issues tokens.
 - `deploy/`: today the demo server: `heart.Caddyfile`, the Caddy site block
-  of the PWA, and `x2heart-gym.service`, the unit of the continuous gym;
+  of the PWA, and `x2heart-gym.service`, the unit of the gym's club;
   `scripts/deploy-demo.sh` puts them on the server.  Docker compose, nginx
   with the PWA static files and TLS come later.
 - `test/<name>/`: the checks of a userproc: `rule_test.cpp`, its rules with no
@@ -157,13 +158,27 @@ later another member of a pool of `--pool` (2 × `--n`) arrives with a new
 workout; `--scale 0.02` shortens each workout and pause to about a minute.  A
 stop signal ends every workout on the floor and marks each member out, and a
 continuous gym starts by marking out the members a crashed gym left in, so the
-trainer screen keeps no member of a stopped gym.  `pnpm sim:check --fake
+trainer screen keeps no member of a stopped gym.  `--hours 6-23` plays a club
+instead, which the demo runs: open those hours of `--tz` (Europe/Berlin), a
+pool of members `m001`... (about 19 × `--n`) who each train 2-5 days a week
+(`--week`) for 30-80 minutes (`--minutes`), a visit the day after a visit
+easy, and a floor that follows an hourly target up to about `--n` at the
+evening peak and stays empty at night; `--scale` runs the club's clock 1/scale
+times as fast from `--clock`.  The plan is a function of the seed and the
+calendar, so a restarted club plays the same visits, and the club creates every
+member's streams before its first visit.  `pnpm sim:check --fake --hours 6-23
+--n 10 --scale 0.002 --clock 2027-01-04T05:30:00+01:00 --sec 150` (about 3
+minutes) checks that the floor stays empty while the club is closed, follows
+the day's plan within 20 % and the plan of 28 days follows the hourly target
+within 15 %, that the gym plays every planned visit, and that the plan gives
+each member 2-5 visits a week.  `pnpm sim:check --fake
 --continuous --n 5 --pool 10 --sec 300 --scale 0.02` also checks that each
 member who leaves gets a successor, that the floor holds about 5 members, and
 that two visits of one member play different workouts; `--term <s>` ends that
 run by SIGTERM at second s.  `pnpm sim:check` starts a local cluster with
 `bin/x2sup -temp -daemon` of `X2ROOT` (default `../../x2` from `pwa/`), plays
-40 members for 3 minutes with strap and X2 drops, and checks that every stream
+40 members for 3 minutes with strap and X2 drops (the first member to start
+drops each kind once within 7 s, so `--sec 30` sees both), and checks that every stream
 holds each record once, in order; `--fake` runs it on the gateway in the
 process, where no cluster starts.  Recordings for `--rr` go in `pwa/sim/rr/`,
 which git ignores.  `pnpm sim --fake --serve <port>` serves the fake gateway
@@ -219,8 +234,8 @@ Deploying the demo).
 
 WARNING: the checks write `/club/sim/floor` and the members' homes under
 `/home` into the instance the live x2-tix uses, and the streams stay there
-across runs and restarts.  The continuous gym writes `gym01`-`gym80` of
-`/club/sim` there all day, so `check:trainer` takes `--club chk --home
+across runs and restarts.  The gym's club writes `m001`-`m746` of
+`/club/sim` there all day, and `gym01`-`gym80` hold the history of an earlier gym, so `check:trainer` takes `--club chk --home
 /home/chk` (`path /home/chk -create -t:dir -p` once), where its `gym01`-`gym40`
 write no stream the live gym writes, and zones, which reads `/home/<u>/heart`
 alone, leaves them to the page's own computation.  pnpm echoes the command line, token included, so
@@ -323,13 +338,15 @@ manner: Caddy serves `pwa/dist` from `/srv/x2heart` at
 https://heart.2-29-187-39.sslip.io and relays `/.well-known/x2*` to the X2
 console relay on `127.0.0.1:3000`; the systemd unit `x2heart-gym` runs
 `pnpm build:gym` (`pwa/dist-gym/gym.mjs`, an esbuild bundle of `pwa/sim/main.ts`)
-in podman on `node:24-slim` with `--continuous --n 20 --pool 80`: about 20
-members of a pool of 80 train at any time, each leaving at the end of a
-workout of 16-80 minutes and getting a successor 1-5 minutes later; `Restart=always` starts the
-gym again after a crash.  A stop ends every workout on the floor within the
+in podman on `node:24-slim` with `--hours 6-23 --tz Europe/Berlin --n 40`: a
+club open 06:00-23:00 Berlin time, whose 746 members `m001`-`m746` train 2-5
+days a week, about 40 on the floor at the peaks before and after work, about 13
+at midday, none at night; `Restart=always` starts the gym again after a crash,
+and the new gym joins the visits in progress.  A stop ends every workout on the floor within the
 30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
-`#/member?user=gym<NN>` shows a gym member's workouts; the pages log in with
+`#/member?user=m<NNN>` shows a club member's workouts (`gym<NN>` those of
+the earlier gym, which trained about 16 times a day); the pages log in with
 no token, since the demo X2 lets an anonymous login read `/club/sim` and the
 members' homes.
 
@@ -371,7 +388,12 @@ echo 'userproc calories' | x2         # and recovery, summary and trimp, alike
 - The restart budget (of each userproc): a member whose streams `zones-run`
   did not list ends zones at the member's first floor mark, and the restart lists the member, so
   each brand-new member costs one of the 1000 restarts, and so does each crash.
-  The 80 members of the gym's pool and iphone01 cost none.  A spent budget
+  The club creates the streams of its whole pool at its start, and
+  `scripts/deploy-demo.sh` restarts each userproc when `/home` holds members
+  its last start did not list, so the club's members and iphone01 cost none.
+  NOTE: each `-run` passes the members' streams to its userproc as one
+  argument of about 100 bytes a member, and Linux caps one argument at 128 KB,
+  so about 1,200 members under `/home` is the most a userproc takes.  A spent budget
   leaves zones down: `userproc zones` shows `n_restart` 1,000 and no pid, X2
   raises `proc_offline`, the members' `zones` streams stop growing, and every
   tile falls back to the page's own computation (`data-src="page"`).
