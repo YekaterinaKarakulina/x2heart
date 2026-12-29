@@ -170,12 +170,19 @@ easy, and a floor that follows an hourly target up to about `--n` at the
 evening peak and stays empty at night; `--scale` runs the club's clock 1/scale
 times as fast from `--clock`.  The plan is a function of the seed and the
 calendar, so a restarted club plays the same visits, and the club creates every
-member's streams before its first visit.  `pnpm sim:check --fake --hours 6-23
+member's streams before its first visit.  A visit's session takes its name from
+the planned arrival; a stop marks each member out and leaves the sessions open,
+and a restarted club goes on with each visit in progress under its open session,
+so a restart gives a visit one session and one summary (a club that stays down
+leaves summary to close them by its 30-minute timeout).  `pnpm sim:check --fake --hours 6-23
 --n 10 --scale 0.002 --clock 2027-01-04T05:30:00+01:00 --sec 150` (about 3
 minutes) checks that the floor stays empty while the club is closed, follows
 the day's plan within 20 % and the plan of 28 days follows the hourly target
 within 15 %, that the gym plays every planned visit, and that the plan gives
-each member 2-5 visits a week.  `pnpm sim:check --fake
+each member 2-5 visits a week; `--restart 90` stops that gym at second 90 and
+starts a second from the club's clock there, and also checks that no member
+stays on the floor between them, that the second goes on with the visits in
+progress, and that each visit gets one session.  `pnpm sim:check --fake
 --continuous --n 5 --pool 10 --sec 300 --scale 0.02` also checks that each
 member who leaves gets a successor, that the floor holds about 5 members, and
 that two visits of one member play different workouts; `--term <s>` ends that
@@ -351,8 +358,8 @@ in podman on `node:24-slim` with `--hours 6-23 --tz Europe/Berlin --n 30`: a
 club open 06:00-23:00 Berlin time, whose 559 members `m001`-`m559` train 2-5
 days a week, about 25 on the floor at the morning peak and 29 at the evening
 peak, about 10 at midday, none at night; `Restart=always` starts the gym again after a crash,
-and the new gym joins the visits in progress.  A stop ends every workout on the floor within the
-30 s that `podman stop` gives it.  The trainer screen is
+and the new gym goes on with the visits in progress under their sessions.  A stop marks every
+member on the floor out within the 30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
 `#/member?user=m<NNN>` shows a club member's workouts, and
 `&view=progress` the member's weekly load and recovery (`gym<NN>` those of

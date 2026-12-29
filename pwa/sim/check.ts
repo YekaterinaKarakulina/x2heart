@@ -11,7 +11,8 @@
 //    queued exactly once, in order.
 // 5. Check that each member's sensor stream holds a link "down" record at the
 //    time of each strap drop.
-// 6. Check that each member's session stream ends with an end time, that the
+// 6. Check that each member's session stream ends with an end time (with
+//    --hours, or with the session the stop left open), that the
 //    limits and profile streams end with the member's limits and profile, and
 //    that the member's last mark on the floor is "out"; with --continuous, a
 //    crashed gym's member (step 7) too.
@@ -27,7 +28,14 @@
 //    that the gym played every visit the club's plan holds for the run and no
 //    other, and that the plan gives each member --week visits in each of 8
 //    weeks, never a hard one the day after a visit.
-// 9. Stop the cluster the check started, unless --keep.
+// 9. With --hours and --restart <s>, stop the gym at second s and check that
+//    no member stays on the floor and that it left the sessions of the visits
+//    in progress open; start a second gym on the same X2 from the club's clock
+//    where the first stopped, for the rest of --sec; then check, over both,
+//    that it went on with a visit under a session the first left open, and
+//    that each member's session stream starts each session once, named by a
+//    visit of the plan, so no visit got two sessions.
+// 10. Stop the cluster the check started, unless --keep.
 // The first member to start drops its strap at second 5 of its workout and its
 // X2 connection at second 7, so a short run sees each kind of drop.
 // With --term <s>, the check sends itself SIGTERM at second s, and the gym
@@ -36,6 +44,7 @@ import { RawText } from '../lib_x2cli/client'
 import { Reader } from '../lib_x2cli/reader'
 import { ParseOpts, USAGE } from './args.ts'
 import { MakeLink, StartCluster, InstanceTarget, type Cluster, type Target } from './cluster.ts'
+import { SessOf } from '../src/feed.ts'
 import { ClubOf, PoolSize, RunGym, StopSignal, UserOf, type FloorTick, type MemberRun } from './gym.ts'
 import { Admin } from '../lib_x2cli/admin'
 import { RawRecord } from '../lib_x2cli/client'
@@ -46,8 +55,10 @@ import type { Client } from '../lib_x2cli/client'
 const { gym, target: named, values } = ParseOpts(process.argv.slice(2), { sec: 180, spreadSec: 30, strapDropsPerHour: 30, x2DropsPerHour: 30, firstDropSec: 5, expect: true }, false)
 if (values.help) {
   console.log(
-    `usage: pnpm sim:check [options] [--keep] [--term <s>]\n${USAGE}\n  --keep                leave the cluster the check started running\n` +
-      '  --term <s>            send the check SIGTERM at second s of the run',
+    `usage: pnpm sim:check [options] [--keep] [--term <s>] [--restart <s>]\n${USAGE}\n  --keep                leave the cluster the check started running\n` +
+      '  --term <s>            send the check SIGTERM at second s of the run\n' +
+      '  --restart <s>         with --hours, stop the gym at second s and start another from the club\'s\n' +
+      '                        clock there, which goes on with the visits in progress',
   )
   process.exit(0)
 }
@@ -235,6 +246,31 @@ async function LeaveOnFloor(client: Client, user: string): Promise<void> {
   floor.close()
 }
 
+// What two gyms of one pool did to a member, A then B.
+function Merged(a: MemberRun, b: MemberRun): MemberRun {
+  const first = Object.fromEntries(FEED_STREAMS.map((s) => [s, a.first[s] >= 0n ? a.first[s] : b.first[s]])) as MemberRun['first']
+  const expected = Object.fromEntries(FEED_STREAMS.map((s) => [s, [...a.expected[s], ...b.expected[s]]])) as MemberRun['expected']
+  const made = b.first.hr >= 0n
+  return {
+    ...b,
+    limits: made ? b.limits : a.limits,
+    profile: made ? b.profile : a.profile,
+    first,
+    expected,
+    strapDrops: [...a.strapDrops, ...b.strapDrops],
+    x2Drops: a.x2Drops + b.x2Drops,
+    reopens: a.reopens + b.reopens,
+    visits: a.visits + b.visits,
+    leaves: a.leaves + b.leaves,
+    workouts: [...a.workouts, ...b.workouts],
+    arrivals: [...a.arrivals, ...b.arrivals],
+    resumed: a.resumed + b.resumed,
+    // the last session of the stream: B's, or one A left open that B did not end
+    open: b.open || a.open,
+    error: [a.error, b.error].filter(Boolean).join('; '),
+  }
+}
+
 async function Verify(client: Client, all: MemberRun[]): Promise<void> {
   // a member of a continuous run's pool who never got ready wrote nothing
   const runs = all.filter((r) => r.first.hr >= 0n)
@@ -247,6 +283,7 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
   const bad: Record<string, string> = {}
   const nodown: string[] = []
   const noend: string[] = []
+  const split: string[] = []
   const nolimits: string[] = []
   const noprofile: string[] = []
   // the members read back at once, so the latency of the fake gateway adds up once
@@ -263,9 +300,20 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
     if (!r.strapDrops.every((t) => downs.some((d) => Math.abs(d - t) <= 50))) {
       nodown.push(r.user)
     }
-    const last = got.session.length ? JSON.parse(got.session[got.session.length - 1]) : null
-    if (r.expected.session.length && !(last && last.end !== null)) {
+    const sessions = got.session.map((t) => JSON.parse(t))
+    const last = sessions.length ? sessions[sessions.length - 1] : null
+    // the club's stop leaves the session of a visit in progress open
+    if (r.expected.session.length && !(last && (last.end !== null || last.sess === r.open))) {
       noend.push(r.user)
+    }
+    if (gym.hours) {
+      const starts = sessions.filter((x) => x.end === null).map((x) => x.sess as string)
+      const named = new Set(r.arrivals.map((t) => SessOf(t, r.dev)))
+      const twice = starts.filter((x, j) => starts.indexOf(x) !== j)
+      const stray = starts.filter((x) => !named.has(x))
+      if (twice.length || stray.length) {
+        split.push(`${r.user}: twice ${twice.join(',')} unplanned ${stray.join(',')}`)
+      }
     }
     const limits = await ReadBack(client, `${r.dir}/limits`, 0n)
     if (limits[limits.length - 1] !== JSON.stringify(r.limits)) {
@@ -282,7 +330,10 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
     Check(!bad[s], `every ${s} stream holds each record the feed queued once, in order`, bad[s])
   }
   Check(nodown.length === 0, 'every sensor stream holds a link down record for each strap drop', nodown.join(','))
-  Check(noend.length === 0, 'every session stream ends with an end time', noend.join(','))
+  Check(noend.length === 0, gym.hours ? 'every session stream ends with an end time, or with the session the stop left open' : 'every session stream ends with an end time', noend.join(','))
+  if (gym.hours) {
+    Check(split.length === 0, 'each visit got one session: every session stream starts each session once, named by a visit of the plan', split.slice(0, 3).join('; '))
+  }
   Check(nolimits.length === 0, "every limits stream ends with the member's limits", nolimits.join(','))
   Check(noprofile.length === 0, "every profile stream ends with the member's profile", noprofile.join(','))
   Check(notout.length === 0, 'the last floor mark of every member is out', notout.join(','))
@@ -316,7 +367,27 @@ try {
   if (values.term !== undefined) {
     setTimeout(() => process.kill(process.pid, 'SIGTERM'), Number(values.term) * 1000)
   }
-  const runs = await RunGym({ ...gym, link: () => MakeLink(target), log, signal, observe: Observe })
+  let runs: MemberRun[]
+  if (values.restart !== undefined && gym.hours) {
+    const at = Number(values.restart)
+    const before = await RunGym({ ...gym, sec: at, link: () => MakeLink(target), log, signal, observe: Observe })
+    const link = MakeLink(target)
+    await link.ready
+    const marks = await LastMarks(link.client)
+    link.client.leave()
+    const on = before.filter((r) => marks.get(r.user) === 'in').map((r) => r.user)
+    Check(on.length === 0, `the stopped gym left no member on the floor, at second ${at}`, on.join(','))
+    const open = before.filter((r) => r.open).length
+    Check(open > 0, `the stop left the sessions of the visits in progress open: ${open}`)
+    const clock = (lastTick as FloorTick | null)?.clock ?? gym.clock
+    log(`sim.check  restart  clock:${new Date(clock).toISOString()}`)
+    const after = await RunGym({ ...gym, sec: Math.max(1, gym.sec - at), clock, link: () => MakeLink(target), log, signal, observe: Observe })
+    const resumed = after.reduce((n, r) => n + r.resumed, 0)
+    Check(resumed > 0, `the second gym went on with the visits in progress under their sessions: ${resumed}`)
+    runs = before.map((a, i) => Merged(a, after[i]))
+  } else {
+    runs = await RunGym({ ...gym, link: () => MakeLink(target), log, signal, observe: Observe })
+  }
   if (values.term !== undefined) {
     Check(signal.aborted, `the gym stopped at SIGTERM, at second ${values.term}`)
   }

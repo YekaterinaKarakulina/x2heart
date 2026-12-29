@@ -25,13 +25,15 @@
 // The gym takes the strap of a random member out of reach and drops the X2
 // connection of a random member at the rates its options set, and runs at
 // real-time pace.  A stop signal ends every workout on the floor, so the
-// trainer screen keeps no member of a stopped gym.
+// trainer screen keeps no member of a stopped gym; the club mode marks each
+// member out and leaves the session open, and a restarted club goes on with
+// the visits in progress under their sessions (Member.Join).
 import { readFileSync } from 'node:fs'
 import { Admin } from '../lib_x2cli/admin'
 import { RawRecord, RawText, type Client } from '../lib_x2cli/client'
 import { Reader } from '../lib_x2cli/reader'
 import { ReopenedError, openWriter, type Writer } from '../lib_x2cli/writer'
-import { FEED_STREAMS, MemberFeed, type FeedStream } from '../src/feed.ts'
+import { FEED_STREAMS, MemberFeed, SessOf, type FeedStream } from '../src/feed.ts'
 import { RandomWorkout, RecordingSource, WorkoutSource, type BeatSource, type Segment } from '../src/strap/beats.ts'
 import { realClock } from '../src/strap/clock.ts'
 import { EmuStrap } from '../src/strap/emu.ts'
@@ -133,7 +135,10 @@ export type Profile = { t: number; age: number; kg: number; sex: 'm' | 'f'; hr_r
 // - visits: the workouts the member started; leaves: those that ended with the
 //   member leaving the floor before the run ended;
 // - workouts: the load profile of each visit, as JSON, with expect;
-// - arrivals: in the club mode, the planned arrival of each visit played.
+// - arrivals: in the club mode, the planned arrival of each visit played;
+// - resumed: in the club mode, the visits in progress the run went on with
+//   under the session a stopped gym left open;
+// - open: in the club mode, the session the stop left open, else ''.
 export type MemberRun = {
   user: string
   dir: string
@@ -149,6 +154,8 @@ export type MemberRun = {
   leaves: number
   workouts: string[]
   arrivals: number[]
+  resumed: number
+  open: string
   error: string
 }
 
@@ -184,6 +191,20 @@ export function StopSignal(): AbortSignal {
 // Scale the loads of PROFILE by F.
 function Scaled(profile: Segment[], f: number): Segment[] {
   return profile.map((g) => ({ sec: g.sec, from: g.from * f, to: g.to * f }))
+}
+
+// PROFILE from its second SEC on: the rest of a workout that began SEC ago.
+function Cut(profile: Segment[], sec: number): Segment[] {
+  const ret: Segment[] = []
+  let at = 0
+  for (const g of profile) {
+    if (at + g.sec > sec) {
+      const k = Math.max(0, sec - at) / g.sec
+      ret.push({ sec: at + g.sec - Math.max(at, sec), from: g.from + (g.to - g.from) * k, to: g.to })
+    }
+    at += g.sec
+  }
+  return ret
 }
 
 // Scale the lengths of PROFILE by F.
@@ -249,6 +270,21 @@ async function ClearFloor(o: GymOpts, users: Set<string>): Promise<string[]> {
   }
 }
 
+// The last record of stream PATH as JSON, or null when it holds none or no
+// JSON.
+async function LastRecord(client: Client, path: string): Promise<Record<string, unknown> | null> {
+  const reader = new Reader(client, path, (ev) => [ev.eof > 0n ? ev.eof - 1n : 0n, ev.eof])
+  let last: Record<string, unknown> | null = null
+  for (let m = await reader.next(); m; m = await reader.next()) {
+    try {
+      last = JSON.parse(RawText(m.payload) ?? '')
+    } catch {
+      last = null
+    }
+  }
+  return last
+}
+
 // Settle after MS, or at once when STOP settles.
 function Sleep(ms: number, stop: Promise<void>): Promise<void> {
   let id: ReturnType<typeof setTimeout> | undefined
@@ -260,9 +296,17 @@ function Sleep(ms: number, stop: Promise<void>): Promise<void> {
 // workout.
 type EndWhy = 'leave' | 'deadline' | 'stop'
 
-// A visit of the club mode as the member plays it: its length in seconds of
-// real time, whether it is easy, and its planned arrival on the club's clock.
-type Planned = { sec: number; startAt: number; endAt: number; easy: boolean; arrival: number }
+// A visit of the club mode as the member plays it: the seconds of real time
+// its whole workout takes, and the seconds of it played before the start
+// (startAt); its end; whether it is easy; its planned arrival on the club's
+// clock; its session, which the arrival names, so a gym that restarts names
+// it alike; and whether it began before the run planned it (midway).
+type Planned = { full: number; skip: number; startAt: number; endAt: number; easy: boolean; arrival: number; sess: string; midway: boolean }
+
+// The shortest rest of a visit in progress that a run starts afresh, in
+// minutes of the club's clock; a visit whose session a stopped gym left open
+// goes on with any rest.
+const MIDWAY_MIN = 10
 
 // How long before a planned arrival the member's client logs in and opens the
 // streams.
@@ -301,6 +345,8 @@ class Member {
   private endDone: () => void = () => {}
   // the records queued and the reopens of the visits before this one
   private past = { queued: 0, reopens: 0 }
+  // the beg of the session a resumed visit goes on with
+  private resumeBeg = 0
 
   // FIRST: whether a member of the run took the first drops of firstDropSec
   private first: { taken: boolean }
@@ -345,6 +391,8 @@ class Member {
       leaves: 0,
       workouts: [],
       arrivals: [],
+      resumed: 0,
+      open: '',
       error: '',
     }
   }
@@ -404,14 +452,19 @@ class Member {
 
   // Start the workout: the strap connects and the drops begin.  T0 is the
   // start of the run, which the times of the nocontact and stop options count
-  // from.
-  start(t0: number): void {
+  // from.  The club mode's PLAN names the session, which RESUME goes on with.
+  start(t0: number, plan: Planned | null = null, resume = false): void {
     const t = Date.now()
     const link = this.link!
     this.state = 'on'
     this.run.visits++
     this.endWait = new Promise((done) => (this.endDone = done))
-    this.feed!.start(t)
+    if (resume) {
+      this.feed!.resume(plan!.sess, this.resumeBeg)
+      this.run.resumed++
+    } else {
+      this.feed!.start(t, plan?.sess)
+    }
     this.Floor('in')
     const emu = this.makeEmu!()
     this.emu = emu
@@ -489,14 +542,21 @@ class Member {
   }
 
   // End the workout now: the strap stops, the session and the floor mark end.
-  // A stopped strap's workout ends only at a stop of the run.
+  // A stopped strap's workout ends only at a stop of the run.  In the club
+  // mode a stop leaves the session open, so the visit goes on under it when
+  // the gym starts again; the "out" mark takes the member off the trainer
+  // screen meanwhile.
   end(why: EndWhy): void {
     const was = this.state
     if (was === 'on' || was === 'waiting' || (was === 'stopped' && why === 'stop')) {
       this.state = 'done'
       this.Halt()
       if (was !== 'waiting') {
-        this.feed!.end(Date.now())
+        if (why === 'stop' && this.o.hours) {
+          this.run.open = this.feed!.session
+        } else {
+          this.feed!.end(Date.now())
+        }
         this.Floor('out')
         if (why === 'leave') {
           this.run.leaves++
@@ -512,13 +572,14 @@ class Member {
   async visit(seed: number, t0: number, stopping: () => boolean, plan: Planned | null = null): Promise<void> {
     try {
       await this.setup(seed, plan)
+      const how = plan && !stopping() ? await this.Join(plan) : 'start'
       if (plan && !stopping()) {
-        await Sleep(plan.startAt - Date.now(), this.stopped)
+        await Sleep(Math.max(0, plan.startAt - Date.now()), this.stopped)
       }
-      if (stopping()) {
+      if (stopping() || how === 'skip') {
         this.end('stop')
       } else {
-        this.start(t0)
+        this.start(t0, plan, how === 'resume')
         if (plan) {
           // a member whose client got ready late still leaves on time
           this.timers.push(realClock.after(plan.endAt - Date.now(), () => this.end('leave')))
@@ -530,6 +591,30 @@ class Member {
       this.Fail(e)
     }
     this.close()
+  }
+
+  // How the member joins the visit PLAN of the club mode: a visit that began
+  // before the run goes on under its session when a stopped gym left that
+  // open, gets skipped when a session of it ended or when less than
+  // MIDWAY_MIN of it is left, and starts afresh otherwise.
+  private async Join(plan: Planned): Promise<'start' | 'resume' | 'skip'> {
+    if (!plan.midway) {
+      return 'start'
+    }
+    const last = await LastRecord(this.link!.client, `${this.run.dir}/session`)
+    if (last?.sess === plan.sess) {
+      if (last.end === null && typeof last.beg === 'number') {
+        this.resumeBeg = last.beg
+        return 'resume'
+      }
+      return 'skip'
+    }
+    // a session that began within the visit under another name, as a gym of
+    // an earlier version names it, and ended, ended the visit
+    if (last && last.end !== null && typeof last.beg === 'number' && last.beg >= plan.startAt - plan.skip * 1000 - 60000) {
+      return 'skip'
+    }
+    return plan.endAt - plan.startAt < (MIDWAY_MIN * 60000 * this.o.scale) ? 'skip' : 'start'
   }
 
   // Wait until every stream holds every record queued; record the reopens.
@@ -591,7 +676,7 @@ class Member {
     const base = RandomWorkout(seed)
     let profile = Stretched(base, o.scale)
     if (plan) {
-      profile = Stretched(base, plan.sec / base.reduce((n, g) => n + g.sec, 0))
+      profile = Cut(Stretched(base, plan.full / base.reduce((n, g) => n + g.sec, 0)), plan.skip)
       if (plan.easy) {
         profile = Scaled(profile, EASY_LOAD)
       }
@@ -742,10 +827,11 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
       for (; next < queue.length && queue[next].t <= horizon; next++) {
         const v = queue[next]
         const end = v.t + v.min * 60000
-        // a visit the run starts in its middle plays what is left of it, when at least 10 minutes are
-        if (end - Math.max(v.t, cnow) < 600000) {
+        // a visit the run starts in its middle plays what is left of it (Member.Join)
+        if (end - Math.max(v.t, cnow) < 60000) {
           continue
         }
+        const midway = v.t < cnow
         // the member gets ready SETUP_LEAD_MS before the arrival, so the workout starts on time
         const cancel = realClock.after(Math.max(0, (v.t - cnow) * o.scale - SETUP_LEAD_MS), () => {
           timers.delete(cancel)
@@ -755,9 +841,11 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
           }
           const real = (c: number) => t0 + (c - c0) * o.scale
           const startAt = Math.max(Date.now(), real(v.t))
-          const sec = (real(end) - startAt) / 1000
+          const full = (real(end) - real(v.t)) / 1000
+          const skip = Math.max(0, startAt - real(v.t)) / 1000
           const seed = (Math.imul(o.seed, 0x9e3779b1) ^ Math.imul(v.member + 1, 0x85ebca6b) ^ Math.floor(v.t / 60000)) >>> 0
-          const p: Promise<void> = m.visit(seed, t0, () => stopping, { sec, startAt, endAt: real(end), easy: v.easy, arrival: v.t }).finally(() => visiting.delete(p))
+          const sess = SessOf(v.t, m.run.dev)
+          const p: Promise<void> = m.visit(seed, t0, () => stopping, { full, skip, startAt, endAt: real(end), easy: v.easy, arrival: v.t, sess, midway }).finally(() => visiting.delete(p))
           visiting.add(p)
         })
         timers.add(cancel)

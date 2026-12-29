@@ -24,6 +24,12 @@ export type FeedOpts = {
   onPush?: (stream: FeedStream, text: string) => void
 }
 
+// The id of a session that starts at T on the strap DEV: its UTC minute and
+// the strap's address.
+export function SessOf(t: number, dev: string): string {
+  return `${new Date(t).toISOString().slice(0, 16)}Z-${dev.replace(/^.*:/, '')}`
+}
+
 // The state of the strap the sensor stream carries.
 type SensorState = { link: 'up' | 'down'; contact: boolean | null; battery: number | null }
 
@@ -53,11 +59,19 @@ export class MemberFeed {
     return this.sess
   }
 
-  // Start a workout at T, in ms since the epoch.
-  start(t: number): void {
+  // Start a workout at T, in ms since the epoch, under SESS, by default the
+  // minute of T and the strap.
+  start(t: number, sess = SessOf(t, this.o.dev)): void {
     this.beg = t
-    this.sess = `${new Date(t).toISOString().slice(0, 16)}Z-${this.o.dev.replace(/^.*:/, '')}`
+    this.sess = sess
     this.Push('session', { sess: this.sess, kind: 'workout', club: this.o.club, dev: this.o.dev, beg: t, end: null })
+  }
+
+  // Go on with the workout SESS that began at BEG and whose session holds no
+  // end: the records that follow carry SESS, and the session gets no start.
+  resume(sess: string, beg: number): void {
+    this.beg = beg
+    this.sess = sess
   }
 
   // End the workout at T.

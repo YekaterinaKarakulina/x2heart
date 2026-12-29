@@ -579,8 +579,19 @@ recordings (MIT-BIH), a native iOS app, other sensors.
   arrivals of an hour follow a fixed weighting: a crowd before work, a smaller one at lunch,
   the largest after work.  The hourly target of the floor is the expected number of members
   on it, over the plans of a large sample of members; the pool, members `m001` and on, is as
-  large as a target peak of N takes, about 19 × N.  A gym that restarts plays the same plan,
-  joining the visits in progress.  `--scale` makes the club's clock run 1/scale times as fast,
+  large as a target peak of N takes, about 19 × N.  A gym that restarts plays the same plan.
+- A deploy restarts the club's gym.  Example: when the stop ended each session and the
+  restart began the visits in progress again, m037's visit got two sessions and two
+  summaries.  Insight: the plan, which the restart shares, names each visit, so the
+  session can take its name from the visit, and the session stream tells whether the
+  visit is open.  So a session's `sess` is the minute of the planned arrival and the strap;
+  the club's stop marks each member out, which takes the tile off the trainer screen, and
+  writes no end; the restarted club reads the last `session` record of each member whose
+  visit is in progress, goes on with the rest of the visit's workout under that `sess` with
+  no new start record when it is open, skips the visit when it ended, and starts it afresh
+  when no session of it exists and 10 minutes are left.  A club that stays down leaves its
+  sessions to summary's 30-minute timeout (`ended`: `timeout`).  Rejected: skipping every
+  visit in progress, which empties the floor after each deploy for up to a visit's length.  `--scale` makes the club's clock run 1/scale times as fast,
   from `--clock`, for a check.  At its start the club creates every member's home and
   streams, so a userproc that starts after it lists every member.
 - `pnpm sim:check` in `pwa/` checks that each record reaches the streams once:
@@ -605,7 +616,11 @@ recordings (MIT-BIH), a native iOS app, other sensors.
      the floor then, that the plan of 28 days comes within 15 % of the hourly target, that
      the gym played every planned visit of the run and no other, and that the plan gives
      each member 2-5 visits in each of 8 weeks, a visit the day after a visit easy and every
-     other hard.
+     other hard.  `--restart <s>` stops the gym at second s, checks that no member stays on
+     the floor and that the stop left the visits in progress open, starts a second gym from
+     the club's clock there, and checks that it went on with those visits and that each
+     member's `session` starts each `sess` once, named by a visit of the plan.  A club's
+     `session` may end with the session its stop left open.
 - `--fake` writes to a gateway in the process (`pwa/sim/fakegw.ts`): it holds streams in
   memory and loses frames in flight on a drop (500 ms delay).  So the check runs where no
   cluster starts.  A read whose range ends past the eof follows the stream's tail.

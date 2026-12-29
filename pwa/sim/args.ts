@@ -93,6 +93,7 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       serve: { type: 'string' },
       keep: { type: 'boolean' },
       term: { type: 'string' },
+      restart: { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
   })
