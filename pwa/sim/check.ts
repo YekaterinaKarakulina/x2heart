@@ -21,7 +21,9 @@
 //    on average once it filled, and that two visits of one member played
 //    different workouts.
 // 8. With --hours, check that the floor stayed empty while the club was
-//    closed, that the floor's mean of each hour came near the hour's target,
+//    closed, that the floor's mean of each hour of the first day came near
+//    what the club's plan puts on the floor then, that the plan of 28 days
+//    came near the hourly target,
 //    that the gym played every visit the club's plan holds for the run and no
 //    other, and that the plan gives each member --week visits in each of 8
 //    weeks, never a hard one the day after a visit.
@@ -119,19 +121,40 @@ function VerifyClub(runs: MemberRun[]): void {
   })
   const most = Math.max(0, ...closed.map((t) => t.on))
   Check(closed.length > 0 && most === 0, `the floor stayed empty while the club was closed: ${closed.length} s closed, ${most} members at the most`)
-  // the mean of each local hour the run saw whole, against the target
+  // the members the plan puts on the floor in each local hour of DAYS, a mean per day
+  const planned = (days: number[]) => {
+    const on = new Array(24).fill(0)
+    for (const d of days) {
+      for (const v of club.day(d, pool)) {
+        for (let m = 0; m < v.min; m++) {
+          on[Math.floor(club.hourOf(v.t + m * 60000))] += 1 / 60 / days.length
+        }
+      }
+    }
+    return on
+  }
+  // the mean of each local hour the run saw, against the plan of the day
   const byHour = new Map<number, number[]>()
   for (const t of ticks) {
     const h = Math.floor(club.hourOf(t.clock!))
     byHour.set(h, [...(byHour.get(h) ?? []), t.on])
   }
-  const target = club.hourly(pool)
-  const hours = [...byHour.keys()].filter((h) => h >= open && h < close && byHour.get(h)!.length >= 3).sort((a, b) => a - b)
+  const day = club.dayOf(clocks[0])
+  const plan = planned([day])
+  const hours = [...byHour.keys()].filter((h) => h >= open && h < close && club.dayOf(ticks.find((t) => Math.floor(club.hourOf(t.clock!)) === h)!.clock!) === day).sort((a, b) => a - b)
   const mean = (h: number) => byHour.get(h)!.reduce((a, b) => a + b, 0) / byHour.get(h)!.length
-  const off = hours.reduce((n, h) => n + Math.abs(mean(h) - target[h]), 0)
-  const want = hours.reduce((n, h) => n + target[h], 0)
-  console.log(`sim.check  floor by hour, mean/target: ${hours.map((h) => `${h}:${mean(h).toFixed(1)}/${target[h].toFixed(1)}`).join(' ')}`)
-  Check(hours.length >= close - open - 1 && off <= 0.35 * want, `the floor followed the hourly target: off by ${((100 * off) / Math.max(1, want)).toFixed(0)} % over ${hours.length} hours`)
+  const Off = (got: (h: number) => number, want: number[], hs: number[]) =>
+    (100 * hs.reduce((n, h) => n + Math.abs(got(h) - want[h]), 0)) / Math.max(1, hs.reduce((n, h) => n + want[h], 0))
+  console.log(`sim.check  floor by hour, mean/plan: ${hours.map((h) => `${h}:${mean(h).toFixed(1)}/${plan[h].toFixed(1)}`).join(' ')}`)
+  const offDay = Off(mean, plan, hours)
+  Check(hours.length >= close - open - 1 && offDay <= 20, `the floor followed the plan of the day: off by ${offDay.toFixed(0)} % over ${hours.length} hours`)
+  // the plan of four weeks, against the target
+  const target = club.hourly(pool)
+  const month = planned(Array.from({ length: 28 }, (_, j) => day + j))
+  const open24 = Array.from({ length: close - open }, (_, j) => open + j)
+  const offMonth = Off((h) => month[h], target, open24)
+  console.log(`sim.check  plan of 28 days by hour, mean/target: ${open24.map((h) => `${h}:${month[h].toFixed(1)}/${target[h].toFixed(1)}`).join(' ')}`)
+  Check(offMonth <= 15, `the plan of 28 days followed the hourly target: off by ${offMonth.toFixed(0)} %`)
   // the visits the plan holds for the run, past its first minutes and before the last workout could end
   const from = clocks[0] + 30 * 60000
   const to = clocks[clocks.length - 1] - (gym.minutes[1] + 15) * 60000
@@ -145,13 +168,13 @@ function VerifyClub(runs: MemberRun[]): void {
   }
   const got = new Set(runs.flatMap((r, i) => r.arrivals.map((t) => `${i}@${t}`)))
   const missed = [...want2].filter((k) => !got.has(k))
-  const planned = new Set<string>()
+  const any = new Set<string>()
   for (let d = club.dayOf(clocks[0]) - 1; d <= club.dayOf(clocks[clocks.length - 1]); d++) {
     for (const v of club.day(d, pool)) {
-      planned.add(`${v.member}@${v.t}`)
+      any.add(`${v.member}@${v.t}`)
     }
   }
-  const extra = [...got].filter((k) => !planned.has(k))
+  const extra = [...got].filter((k) => !any.has(k))
   Check(want2.size > 0 && missed.length === 0 && extra.length === 0, `the gym played the club's plan: ${got.size} visits, ${want2.size} planned in the window`, `missed ${missed.slice(0, 5).join(',')} played unplanned ${extra.slice(0, 5).join(',')}`)
   // the plan of 8 weeks from the run's
   const week0 = club.weekOf(club.dayOf(clocks[0])).week

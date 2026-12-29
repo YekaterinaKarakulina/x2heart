@@ -262,7 +262,7 @@ type EndWhy = 'leave' | 'deadline' | 'stop'
 
 // A visit of the club mode as the member plays it: its length in seconds of
 // real time, whether it is easy, and its planned arrival on the club's clock.
-type Planned = { sec: number; startAt: number; easy: boolean; arrival: number }
+type Planned = { sec: number; startAt: number; endAt: number; easy: boolean; arrival: number }
 
 // How long before a planned arrival the member's client logs in and opens the
 // streams.
@@ -519,6 +519,10 @@ class Member {
         this.end('stop')
       } else {
         this.start(t0)
+        if (plan) {
+          // a member whose client got ready late still leaves on time
+          this.timers.push(realClock.after(plan.endAt - Date.now(), () => this.end('leave')))
+        }
         await this.endWait
       }
       await this.flush()
@@ -683,9 +687,9 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
   }
   let stopping = false
   let pausing = 0
-  const t0 = Date.now()
-  // the club's clock at real time NOW
-  const c0 = o.clock || t0
+  let t0 = Date.now()
+  // the club's clock at real time NOW, which starts once every member's streams exist
+  let c0 = o.clock || t0
   const clock = (now: number) => c0 + (now - t0) / o.scale
   const status = (now: number) => {
     const c = members.map((m) => m.counts())
@@ -704,7 +708,7 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
 
   let slots: Promise<void>[] = []
   let starts: (() => void)[] = []
-  // the club mode's next step: start the visits that arrive within two seconds
+  // the club mode's next step: get the members ready whose visits arrive within the setup lead
   let plan: (now: number) => void = () => {}
   if (club) {
     o.log(
@@ -718,7 +722,9 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
       o.log(`sim.setup  marked out the members a stopped gym left on the floor: ${cleared.join(',')}`)
     }
     await CreateAll(o, members)
-    o.log(`sim.club  ready  members:${size}`)
+    t0 = Date.now()
+    c0 = o.clock || t0
+    o.log(`sim.club  ready  members:${size}  clock:${Local(c0, o.tz)}`)
     const queue: Visit[] = []
     // the timers of the visits to come, and the visits on their way
     const timers = new Set<() => void>()
@@ -729,7 +735,7 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
     let day = club.dayOf(clock(Date.now())) - 1
     plan = (now: number) => {
       const cnow = clock(now)
-      const horizon = clock(now + 2000)
+      const horizon = clock(now + SETUP_LEAD_MS + 2000)
       for (; day <= club.dayOf(horizon); day++) {
         queue.push(...club.day(day, size))
       }
@@ -751,7 +757,7 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
           const startAt = Math.max(Date.now(), real(v.t))
           const sec = (real(end) - startAt) / 1000
           const seed = (Math.imul(o.seed, 0x9e3779b1) ^ Math.imul(v.member + 1, 0x85ebca6b) ^ Math.floor(v.t / 60000)) >>> 0
-          const p: Promise<void> = m.visit(seed, t0, () => stopping, { sec, startAt, easy: v.easy, arrival: v.t }).finally(() => visiting.delete(p))
+          const p: Promise<void> = m.visit(seed, t0, () => stopping, { sec, startAt, endAt: real(end), easy: v.easy, arrival: v.t }).finally(() => visiting.delete(p))
           visiting.add(p)
         })
         timers.add(cancel)

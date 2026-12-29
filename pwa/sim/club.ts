@@ -3,7 +3,7 @@
 // visits and keeps no state.
 // - The club opens at --hours <open>-<close>, local time of --tz.
 // - Each member trains k days a week, k of --week (2-5) around the member's
-//   habit, on days the planner spreads apart; a visit the day after another
+//   habit, on days the planner spreads apart, Sunday next to Monday; a visit the day after another
 //   visit is easy (its loads at EASY_LOAD), so a hard workout always follows a
 //   rest day.
 // - A member arrives near a habitual hour, drawn once from ARRIVALS, or on some
@@ -171,7 +171,8 @@ export class Club {
     let adjacent = Infinity
     for (let tries = 0; tries < 40 && adjacent > 0; tries++) {
       const pick = Pick(r, k)
-      const adj = pick.filter((d, j) => j > 0 && d - pick[j - 1] === 1).length
+      // the Sunday before a Monday counts, so every weekday gets as many visits
+      const adj = pick.filter((d) => pick.includes((d + 1) % 7)).length
       if (adj < adjacent) {
         days = pick
         adjacent = adj
