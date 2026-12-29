@@ -323,9 +323,9 @@ manner: Caddy serves `pwa/dist` from `/srv/x2heart` at
 https://heart.2-29-187-39.sslip.io and relays `/.well-known/x2*` to the X2
 console relay on `127.0.0.1:3000`; the systemd unit `x2heart-gym` runs
 `pnpm build:gym` (`pwa/dist-gym/gym.mjs`, an esbuild bundle of `pwa/sim/main.ts`)
-in podman on `node:24-slim` with `--continuous --n 40`: about 40 members of a
-pool of 80 train at any time, each leaving at the end of a workout of 16-80
-minutes and getting a successor 1-5 minutes later; `Restart=always` starts the
+in podman on `node:24-slim` with `--continuous --n 20 --pool 80`: about 20
+members of a pool of 80 train at any time, each leaving at the end of a
+workout of 16-80 minutes and getting a successor 1-5 minutes later; `Restart=always` starts the
 gym again after a crash.  A stop ends every workout on the floor within the
 30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
@@ -418,11 +418,25 @@ opens it in Bluefy, since iOS Safari has no Web Bluetooth.
   passes by `--token-file`, off the command lines that pnpm and systemd echo.
   Never put the root token into the browser.
 - WARNING: the gym writes all day into the instance that the live x2-tix uses,
-  and the streams stay across runs and restarts.  With the continuous gym's 40
-  members on the floor the X2 volume `x2temp` grew about 22 KB/s over 20
-  minutes, about 1.9 GB a day or 50 MB a day per member (an earlier wave
-  measured 14 KB/s).  The server had 132 GB free, about 70 days.  Lower the members with `--n` in the
-  unit, or stop the gym.
+  and X2 keeps every record: both partitions of the demo X2 have no retention
+  (`part`: retmb 0, retsec 0).  `/sys/txn/part-1` holds every user stream,
+  x2-tix's `/public/tix` beside the gym's, so a retention there would age out
+  x2-tix too.  A record costs about 600 bytes of disk whatever its payload,
+  and each member on the floor writes about one `hr` and one `zones` record a
+  second, about 5 MB an hour.  Measured 2026-12-29: with 40 members on the
+  floor and the 5 userprocs, `/sys/txn/part-1` grew 4.7 GB a day and
+  `/sys/txn/part-0` (the `/sys` streams) 0.26 GB a day; the volume `x2temp`
+  held 46 GB, and the disk 98 GB free.  With 20 members the disk grew about
+  2.2 GB a day (part-1 2.0, part-0 0.3), so the 98 GB last about 44 days, to
+  mid-February 2027.  Outside `x2temp`
+  nothing grows: journald stays under its default cap.  Lower the members with
+  `--n` in the unit, or stop the gym.
+  Measure with:
+
+  ```
+  ssh root@2.29.187.39 'du -sb /var/lib/containers/storage/volumes/x2temp/_data/x2sup-0/storage/*/*/sys/txn/*; df -h /'
+  echo 'part' | x2
+  ```
 
 ### Copies
 <a href="#copies"></a>

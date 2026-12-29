@@ -483,6 +483,10 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   of the demo (`scripts/demo-member.sh`, user `iphone01`) gets the role `club-sim-member` of
   section 8 and its own home, which X2 closes to other users, so the script grants `all` r on
   `/home/<u>/heart` for the screen.
+- The demo X2 keeps every record: one partition, with no retention, holds every user stream,
+  x2-tix's and the gym's alike, so a retention would age out x2-tix too.  The gym keeps 20
+  members on the floor, each writing about 5 MB of disk an hour, which bounds how long the
+  demo's disk lasts (AGENTS.md).
 - The demo X2 runs the userprocs zones, calories, recovery, summary and trimp from
   `/x2sdk/temp/x2heart/<name>`, on the volume `x2temp` of the container x2, so the binary
   outlives the container that x2-tix makes again.  Each reads every member under `/home`
