@@ -485,8 +485,8 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   `/home/<u>/heart` for the screen.
 - The demo X2 keeps every record: one partition, with no retention, holds every user stream,
   x2-tix's and the gym's alike, so a retention would age out x2-tix too.  The gym plays a club
-  open 06:00-23:00 Berlin time, about 360 member-hours a day, with peaks of about 40 members
-  before and after work; each member on the floor writes about 5 MB of disk an hour, which
+  open 06:00-23:00 Berlin time, about 265 member-hours a day, with peaks of about 25 and 29
+  members before and after work; each member on the floor writes about 5 MB of disk an hour, which
   bounds how long the demo's disk lasts (AGENTS.md).
 - The demo X2 runs the userprocs zones, calories, recovery, summary and trimp from
   `/x2sdk/temp/x2heart/<name>`, on the volume `x2temp` of the container x2, so the binary

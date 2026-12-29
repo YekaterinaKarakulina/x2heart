@@ -234,7 +234,7 @@ Deploying the demo).
 
 WARNING: the checks write `/club/sim/floor` and the members' homes under
 `/home` into the instance the live x2-tix uses, and the streams stay there
-across runs and restarts.  The gym's club writes `m001`-`m746` of
+across runs and restarts.  The gym's club writes `m001`-`m559` of
 `/club/sim` there all day, and `gym01`-`gym80` hold the history of an earlier gym, so `check:trainer` takes `--club chk --home
 /home/chk` (`path /home/chk -create -t:dir -p` once), where its `gym01`-`gym40`
 write no stream the live gym writes, and zones, which reads `/home/<u>/heart`
@@ -338,10 +338,10 @@ manner: Caddy serves `pwa/dist` from `/srv/x2heart` at
 https://heart.2-29-187-39.sslip.io and relays `/.well-known/x2*` to the X2
 console relay on `127.0.0.1:3000`; the systemd unit `x2heart-gym` runs
 `pnpm build:gym` (`pwa/dist-gym/gym.mjs`, an esbuild bundle of `pwa/sim/main.ts`)
-in podman on `node:24-slim` with `--hours 6-23 --tz Europe/Berlin --n 40`: a
-club open 06:00-23:00 Berlin time, whose 746 members `m001`-`m746` train 2-5
-days a week, about 40 on the floor at the peaks before and after work, about 13
-at midday, none at night; `Restart=always` starts the gym again after a crash,
+in podman on `node:24-slim` with `--hours 6-23 --tz Europe/Berlin --n 30`: a
+club open 06:00-23:00 Berlin time, whose 559 members `m001`-`m559` train 2-5
+days a week, about 25 on the floor at the morning peak and 29 at the evening
+peak, about 10 at midday, none at night; `Restart=always` starts the gym again after a crash,
 and the new gym joins the visits in progress.  A stop ends every workout on the floor within the
 30 s that `podman stop` gives it.  The trainer screen is
 https://heart.2-29-187-39.sslip.io/#/trainer?club=sim, and
@@ -391,9 +391,17 @@ echo 'userproc calories' | x2         # and recovery, summary and trimp, alike
   The club creates the streams of its whole pool at its start, and
   `scripts/deploy-demo.sh` restarts each userproc when `/home` holds members
   its last start did not list, so the club's members and iphone01 cost none.
-  NOTE: each `-run` passes the members' streams to its userproc as one
-  argument of about 100 bytes a member, and Linux caps one argument at 128 KB,
-  so about 1,200 members under `/home` is the most a userproc takes.  A spent budget
+  WARNING: a userproc's checkpoint names every stream it reads and writes,
+  about 16 bytes each, in one shared-memory message of at most 65,600 bytes, so
+  a userproc takes about 4,000 streams.  zones reads 4 streams of each member
+  under `/home` and writes 2, so about 680 members is the most; with more,
+  lib_x2cli logs `shm_drop ... message larger than the ring`, the checkpoint is
+  rejected ("Future seqno"), and zones and summary exit at their first
+  checkpoint and restart until the budget is spent.  `/home` holds 640 members
+  (`gym01`-`gym80`, `iphone01`, the club's 559), about 61.5 KB for zones, so
+  raise the club's `--n` or add members only after making that room.  The
+  userprocs' output goes to `/x2sdk/temp/x2sup-0/dev1.x2sup-0-0.log` in the
+  container x2.  A spent budget
   leaves zones down: `userproc zones` shows `n_restart` 1,000 and no pid, X2
   raises `proc_offline`, the members' `zones` streams stop growing, and every
   tile falls back to the page's own computation (`data-src="page"`).

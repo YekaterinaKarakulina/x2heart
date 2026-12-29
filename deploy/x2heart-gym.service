@@ -1,14 +1,14 @@
 # The x2heart gym on the demo server, /etc/systemd/system/x2heart-gym.service.  It plays the
 # gym simulator (pnpm build:gym, /opt/x2heart/gym.mjs) into the demo X2 in a node container on
 # the host's network, where X2's console relay listens on 127.0.0.1:3000.  The gym plays a club
-# (--hours): open 06:00-23:00 Berlin time, a pool of about 750 members m001... who train 2-5
-# days a week, with about 40 members on the floor at the morning and evening peaks, fewer at
-# midday and none at night; Restart=always starts the gym again after a crash, and the
+# (--hours): open 06:00-23:00 Berlin time, a pool of 559 members m001-m559 who train 2-5
+# days a week, with about 25 members on the floor at the morning peak and 29 at the evening
+# peak, about 10 at midday and none at night; Restart=always starts the gym again after a crash, and the
 # restarted gym joins the visits in progress.  It logs in as root, whose token /etc/x2heart/token holds (mode 600):
 # it creates the members' homes under /home and /club/sim.  --init runs node under a small
 # init, which passes the SIGTERM of a stop to node; the gym then ends every workout on the floor
 # and flushes for at most 20 s, within the 30 s podman stop gives it.  ExecStop ignores a
-# container that has already exited.  The club makes about 360 member-hours a day, and each
+# container that has already exited.  The club makes about 265 member-hours a day, and each
 # member on the floor writes about 5 MB an hour into an X2 partition that keeps every record
 # (AGENTS.md).
 [Unit]
@@ -20,7 +20,7 @@ After=x2.service
 Restart=always
 RestartSec=10
 ExecStartPre=-/usr/bin/podman rm -f x2heart-gym
-ExecStart=/usr/bin/podman run --rm --init --name x2heart-gym --log-driver=none --network host -v /opt/x2heart/gym.mjs:/app/gym.mjs:ro -v /etc/x2heart/token:/run/x2heart/token:ro docker.io/library/node:24-slim node /app/gym.mjs --gw ws://127.0.0.1:3000/.well-known/x2 --env dev1 --token-file /run/x2heart/token --hours 6-23 --tz Europe/Berlin --n 40
+ExecStart=/usr/bin/podman run --rm --init --name x2heart-gym --log-driver=none --network host -v /opt/x2heart/gym.mjs:/app/gym.mjs:ro -v /etc/x2heart/token:/run/x2heart/token:ro docker.io/library/node:24-slim node /app/gym.mjs --gw ws://127.0.0.1:3000/.well-known/x2 --env dev1 --token-file /run/x2heart/token --hours 6-23 --tz Europe/Berlin --n 30
 ExecStop=-/usr/bin/podman stop --ignore -t 30 x2heart-gym
 
 [Install]
