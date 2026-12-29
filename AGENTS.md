@@ -405,8 +405,11 @@ file or the command changed, and starts it when no process of it runs.
 `shards` in the script sets the processes of each userproc (zones 4, the
 others 1): shard i is the userproc `<name>_<i>`, created with the `-since` of
 `<name>`.  A member that a change of `shards` moves replays its history in its
-new shard; the 4 zones shards each replayed about a quarter of the demo's
-history in about 10 minutes on 2026-12-29 and wrote no record twice.
+new shard: on 2026-12-29 zones_1 to zones_3 each replayed about 10.6
+million inputs, a quarter of the demo's history, in about 55 minutes at once
+(x2txn's reads bound them), the tiles of their members fell back to the page's
+own computation meanwhile, and every club member's `zones` then held exactly
+one record per `hr` record.
 
 ```
 x2() { ssh root@2.29.187.39 'podman exec -i x2 bash -c "cd /x2sdk && x2cli -r"'; }

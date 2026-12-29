@@ -336,7 +336,8 @@ is taken, so a repeat makes no duplicate (x2 txt/x2/idempotency.md).
   its streams from the beginning under the same `-since`: zones keeps no state across
   members, so the replay emits the same records at the same positions, and the gateway
   drops those below the output's end; the new shard then writes on from there.  The
-  replay of a member's history costs about a minute per million `hr` records.
+  replay reads the moved members' whole history: on the demo, three new shards read about
+  10.6 million inputs each in about 55 minutes.
 - Every input of a checkpointing reader rides one partition, whose appender orders their
   records, so a resume reads them in the order the first run read.  On the demo X2 every
   member's stream and the floor sit on one partition.
