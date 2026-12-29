@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 import { FakeGw } from './fakegw.ts'
 import { InstanceTarget, type Target } from './cluster.ts'
 import { GYM_DEFAULTS, type GymOpts } from './gym.ts'
+import { Range } from './club.ts'
 
 export const USAGE = `options:
   --initdir <dir>       write to the instance in <dir> as root (pnpm sim: default $X2INITDIR)
@@ -19,9 +20,19 @@ export const USAGE = `options:
                         until SIGTERM or SIGINT, which end every workout on the floor
   --continuous          keep --n members on the floor: a member whose workout ends leaves, and
                         1-5 minutes later another member of the pool arrives with a new workout
-  --pool <members>      with --continuous, the members of the club (2 × --n)
+  --pool <members>      with --continuous, the members of the club (2 × --n); with --hours, as many
+                        as a peak of --n members on the floor takes (about 19 × --n)
+  --hours <open>-<close>  run the club: the pool trains a few days a week within these hours of
+                        the club's local time, and the floor follows the hour, up to about --n
+                        members at the evening peak; until SIGTERM or SIGINT, or --sec
+  --tz <zone>           with --hours, the club's time zone (${GYM_DEFAULTS.tz})
+  --week <a>-<b>        with --hours, a member trains a to b days a week (${GYM_DEFAULTS.week.join('-')})
+  --minutes <a>-<b>     with --hours, a visit lasts a to b minutes (${GYM_DEFAULTS.minutes.join('-')})
+  --clock <time>        with --hours, the club's time at the start, an ISO time such as
+                        2027-01-04T05:00:00+01:00 (now)
   --scale <f>           multiply the length of each generated workout and each pause by f (1);
-                        0.02 makes a visit about a minute
+                        0.02 makes a visit about a minute; with --hours, the club's clock runs
+                        1/f times as fast, so 0.002 makes a day about 3 minutes
   --spread <s>          members start at random within this many seconds (${GYM_DEFAULTS.spreadSec})
   --club <c>            the club: /club/<c>/floor (${GYM_DEFAULTS.club})
   --home <dir>          members' homes go under it: <dir>/gym01/heart (${GYM_DEFAULTS.home})
@@ -37,6 +48,15 @@ export const USAGE = `options:
   --serve <port>        with --fake, serve the fake gateway to WebSocket clients on 127.0.0.1:<port>,
                         where the dev server's relay reaches it (X2HEART_GW=127.0.0.1:<port>)`
 
+// The ms since the epoch of the ISO time S.
+function ClockOf(s: string): number {
+  const t = Date.parse(s)
+  if (!Number.isFinite(t)) {
+    throw new Error(`--clock ${s}: want an ISO time such as 2027-01-04T05:00:00+01:00`)
+  }
+  return t
+}
+
 // The options of a run: the gym's, the target, and the rest by name.
 export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = true): { gym: Omit<GymOpts, 'link' | 'log'>; target: Target | null; values: Record<string, unknown> } {
   const { values } = parseArgs({
@@ -51,6 +71,11 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
       n: { type: 'string' },
       continuous: { type: 'boolean' },
       pool: { type: 'string' },
+      hours: { type: 'string' },
+      tz: { type: 'string' },
+      week: { type: 'string' },
+      minutes: { type: 'string' },
+      clock: { type: 'string' },
       scale: { type: 'string' },
       sec: { type: 'string' },
       spread: { type: 'string' },
@@ -88,6 +113,12 @@ export function ParseOpts(argv: string[], defaults: Partial<GymOpts>, useEnv = t
     continuous: (values.continuous as boolean | undefined) ?? d.continuous,
     pool: num(values.pool, d.pool),
     scale: num(values.scale, d.scale),
+    hours: values.hours === undefined ? d.hours : Range(values.hours as string, '--hours'),
+    tz: (values.tz as string | undefined) ?? d.tz,
+    week: values.week === undefined ? d.week : Range(values.week as string, '--week'),
+    minutes: values.minutes === undefined ? d.minutes : Range(values.minutes as string, '--minutes'),
+    clock: values.clock === undefined ? d.clock : ClockOf(values.clock as string),
+    firstDropSec: d.firstDropSec,
     strapDropsPerHour: num(values['strap-drops'], d.strapDropsPerHour),
     x2DropsPerHour: num(values['x2-drops'], d.x2DropsPerHour),
     rr: (values.rr as string[] | undefined) ?? d.rr,

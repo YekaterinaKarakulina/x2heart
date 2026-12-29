@@ -20,21 +20,28 @@
 //    successor in its slot, that the floor held at least 80 % of --n members
 //    on average once it filled, and that two visits of one member played
 //    different workouts.
-// 8. Stop the cluster the check started, unless --keep.
+// 8. With --hours, check that the floor stayed empty while the club was
+//    closed, that the floor's mean of each hour came near the hour's target,
+//    that the gym played every visit the club's plan holds for the run and no
+//    other, and that the plan gives each member --week visits in each of 8
+//    weeks, never a hard one the day after a visit.
+// 9. Stop the cluster the check started, unless --keep.
+// The first member to start drops its strap at second 5 of its workout and its
+// X2 connection at second 7, so a short run sees each kind of drop.
 // With --term <s>, the check sends itself SIGTERM at second s, and the gym
 // ends every workout on the floor as a stopped demo gym does.
 import { RawText } from '../lib_x2cli/client'
 import { Reader } from '../lib_x2cli/reader'
 import { ParseOpts, USAGE } from './args.ts'
 import { MakeLink, StartCluster, InstanceTarget, type Cluster, type Target } from './cluster.ts'
-import { RunGym, StopSignal, UserOf, type FloorTick, type MemberRun } from './gym.ts'
+import { ClubOf, PoolSize, RunGym, StopSignal, UserOf, type FloorTick, type MemberRun } from './gym.ts'
 import { Admin } from '../lib_x2cli/admin'
 import { RawRecord } from '../lib_x2cli/client'
 import { openWriter } from '../lib_x2cli/writer'
 import { FEED_STREAMS } from '../src/feed.ts'
 import type { Client } from '../lib_x2cli/client'
 
-const { gym, target: named, values } = ParseOpts(process.argv.slice(2), { sec: 180, spreadSec: 30, strapDropsPerHour: 30, x2DropsPerHour: 30, expect: true }, false)
+const { gym, target: named, values } = ParseOpts(process.argv.slice(2), { sec: 180, spreadSec: 30, strapDropsPerHour: 30, x2DropsPerHour: 30, firstDropSec: 5, expect: true }, false)
 if (values.help) {
   console.log(
     `usage: pnpm sim:check [options] [--keep] [--term <s>]\n${USAGE}\n  --keep                leave the cluster the check started running\n` +
@@ -77,7 +84,7 @@ const ticks: FloorTick[] = []
 let lastTick: FloorTick | null = null
 function Observe(t: FloorTick): void {
   lastTick = t
-  if (ticks.length || t.on === gym.n) {
+  if (ticks.length || t.on === gym.n || gym.hours) {
     ticks.push(t)
   }
 }
@@ -97,6 +104,81 @@ function VerifyContinuous(runs: MemberRun[]): void {
   const again = runs.filter((r) => r.workouts.length > 1)
   const same = again.filter((r) => new Set(r.workouts).size < r.workouts.length).map((r) => r.user)
   Check(again.length > 0 && same.length === 0, `two visits of one member played different workouts: ${again.length} members visited twice or more`, same.join(','))
+}
+
+// The club mode's checks of the floor and the plan.
+function VerifyClub(runs: MemberRun[]): void {
+  const club = ClubOf(gym)
+  const pool = PoolSize(gym)
+  const [open, close] = gym.hours!
+  const clocks = ticks.map((t) => t.clock!)
+  // a visit may run a little past the close, by the time its client took to get ready
+  const closed = ticks.filter((t) => {
+    const h = club.hourOf(t.clock!)
+    return h < open || h >= close + 0.25
+  })
+  const most = Math.max(0, ...closed.map((t) => t.on))
+  Check(closed.length > 0 && most === 0, `the floor stayed empty while the club was closed: ${closed.length} s closed, ${most} members at the most`)
+  // the mean of each local hour the run saw whole, against the target
+  const byHour = new Map<number, number[]>()
+  for (const t of ticks) {
+    const h = Math.floor(club.hourOf(t.clock!))
+    byHour.set(h, [...(byHour.get(h) ?? []), t.on])
+  }
+  const target = club.hourly(pool)
+  const hours = [...byHour.keys()].filter((h) => h >= open && h < close && byHour.get(h)!.length >= 3).sort((a, b) => a - b)
+  const mean = (h: number) => byHour.get(h)!.reduce((a, b) => a + b, 0) / byHour.get(h)!.length
+  const off = hours.reduce((n, h) => n + Math.abs(mean(h) - target[h]), 0)
+  const want = hours.reduce((n, h) => n + target[h], 0)
+  console.log(`sim.check  floor by hour, mean/target: ${hours.map((h) => `${h}:${mean(h).toFixed(1)}/${target[h].toFixed(1)}`).join(' ')}`)
+  Check(hours.length >= close - open - 1 && off <= 0.35 * want, `the floor followed the hourly target: off by ${((100 * off) / Math.max(1, want)).toFixed(0)} % over ${hours.length} hours`)
+  // the visits the plan holds for the run, past its first minutes and before the last workout could end
+  const from = clocks[0] + 30 * 60000
+  const to = clocks[clocks.length - 1] - (gym.minutes[1] + 15) * 60000
+  const want2 = new Set<string>()
+  for (let d = club.dayOf(clocks[0]); d <= club.dayOf(clocks[clocks.length - 1]); d++) {
+    for (const v of club.day(d, pool)) {
+      if (v.t >= from && v.t <= to) {
+        want2.add(`${v.member}@${v.t}`)
+      }
+    }
+  }
+  const got = new Set(runs.flatMap((r, i) => r.arrivals.map((t) => `${i}@${t}`)))
+  const missed = [...want2].filter((k) => !got.has(k))
+  const planned = new Set<string>()
+  for (let d = club.dayOf(clocks[0]) - 1; d <= club.dayOf(clocks[clocks.length - 1]); d++) {
+    for (const v of club.day(d, pool)) {
+      planned.add(`${v.member}@${v.t}`)
+    }
+  }
+  const extra = [...got].filter((k) => !planned.has(k))
+  Check(want2.size > 0 && missed.length === 0 && extra.length === 0, `the gym played the club's plan: ${got.size} visits, ${want2.size} planned in the window`, `missed ${missed.slice(0, 5).join(',')} played unplanned ${extra.slice(0, 5).join(',')}`)
+  // the plan of 8 weeks from the run's
+  const week0 = club.weekOf(club.dayOf(clocks[0])).week
+  const counts: number[] = []
+  const hard: string[] = []
+  for (let i = 0; i < pool; i++) {
+    for (let w = week0; w < week0 + 8; w++) {
+      const days = club.memberWeek(i, w)
+      counts.push(days.reduce((n, d) => n + d.length, 0))
+      const before = club.memberWeek(i, w - 1)
+      days.forEach((d, j) => {
+        const prev = j > 0 ? days[j - 1].length > 0 : before[6].length > 0
+        for (const v of d) {
+          if (v.easy !== prev) {
+            hard.push(`${UserOf(i, pool)}@${v.t}`)
+          }
+        }
+      })
+    }
+  }
+  const [lo, hi] = gym.week
+  const per = (k: number) => counts.filter((c) => c === k).length
+  Check(
+    counts.every((c) => c >= lo && c <= hi),
+    `the plan gives each member ${lo}-${hi} visits a week: ${Array.from({ length: hi - lo + 1 }, (_, j) => `${lo + j}:${per(lo + j)}`).join(' ')} member-weeks`,
+  )
+  Check(hard.length === 0, 'the plan makes a visit the day after a visit easy, and every other visit hard', hard.slice(0, 5).join(','))
 }
 
 // The last floor mark of each member, by user.
@@ -181,7 +263,9 @@ async function Verify(client: Client, all: MemberRun[]): Promise<void> {
   Check(nolimits.length === 0, "every limits stream ends with the member's limits", nolimits.join(','))
   Check(noprofile.length === 0, "every profile stream ends with the member's profile", noprofile.join(','))
   Check(notout.length === 0, 'the last floor mark of every member is out', notout.join(','))
-  if (gym.continuous) {
+  if (gym.hours) {
+    VerifyClub(all)
+  } else if (gym.continuous) {
     VerifyContinuous(all)
   }
   console.log(`sim.check  records:${records}  members:${runs.length}`)
@@ -197,11 +281,12 @@ try {
     cluster = StartCluster(log)
     target = InstanceTarget(cluster.dir)
   }
-  if (gym.continuous) {
+  if (gym.continuous || gym.hours) {
     // the last member of the pool, left on the floor by a crashed gym, must get marked out
     const link = MakeLink(target)
     await link.ready
-    await LeaveOnFloor(link.client, UserOf(Math.max(gym.n, gym.pool || 2 * gym.n) - 1))
+    const pool = PoolSize(gym)
+    await LeaveOnFloor(link.client, UserOf(pool - 1, gym.hours ? pool : 0))
     link.client.leave()
   }
   const signal = StopSignal()

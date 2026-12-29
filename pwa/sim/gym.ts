@@ -9,12 +9,18 @@
 //   and resting heart rate, which calories takes;
 // - /club/<c>/floor, in lane mode: "in" at the start of the workout and "out"
 //   at its end.
-// The gym runs in one of two modes:
+// The gym runs in one of three modes:
 // - waves: n members start within the spread, play one workout each, and the
 //   run ends when every workout has ended;
 // - continuous: n slots on the floor take members from a larger pool; a member
 //   whose workout ends leaves, and after a pause of 1-5 minutes the slot takes
 //   another idle member of the pool, who plays a new workout.  The run ends at
+//   --sec or a stop signal;
+// - club: the pool trains by the week club.ts plans: each member comes a few
+//   days a week within the opening hours, and the floor peaks at about n.  The
+//   club's clock runs 1/scale times as fast as the real one, from --clock.  The
+//   gym creates the streams of every member of the pool before the first
+//   visit, so the userprocs list them all at their next start.  The run ends at
 //   --sec or a stop signal.
 // The gym takes the strap of a random member out of reach and drops the X2
 // connection of a random member at the rates its options set, and runs at
@@ -33,6 +39,7 @@ import { ParseEvent } from '../src/strap/parse.ts'
 import { Rand } from '../src/strap/rand.ts'
 import { KeepConnected } from '../src/strap/strap.ts'
 import { AppendLog, type LogState } from '../src/x2log.ts'
+import { Club, EASY_LOAD, type Visit } from './club.ts'
 
 // The link of one member's phone to X2: its client, which settles ready at
 // its first login, and the call that drops the client's connection, false
@@ -43,7 +50,8 @@ export type Link = { client: Client; ready: Promise<unknown>; drop: () => boolea
 // members training, getting ready (waiting) and flushing their streams after
 // their workout (leaving), and the slots of a continuous run pausing between
 // two visits.
-export type FloorTick = { sec: number; on: number; waiting: number; leaving: number; pausing: number }
+// In the club mode, clock is the club's time (ms since the epoch).
+export type FloorTick = { sec: number; on: number; waiting: number; leaving: number; pausing: number; clock?: number }
 
 export type GymOpts = {
   n: number // members on the floor
@@ -54,7 +62,13 @@ export type GymOpts = {
   seed: number
   continuous: boolean // keep n members on the floor, from a pool of members
   pool: number // with continuous: the members of the club; 0: 2 × n
-  scale: number // multiplies the length of each generated workout and each pause between visits
+  scale: number // multiplies the length of each generated workout and each pause between visits; in the club mode, the club's hours
+  hours: [number, number] | null // the club mode: the hours the club opens and closes, local time of tz; n is the peak of the floor
+  tz: string // the club's time zone
+  week: [number, number] // the fewest and most visits of a member in a week
+  minutes: [number, number] // the shortest and longest visit, in minutes of the club's clock
+  clock: number // the club's time at the start of the run, ms since the epoch; 0: now
+  firstDropSec: number // the first member to start drops its strap at this second of its workout and its X2 link 2 s later, where the drop rates are on; 0: never
   strapDropsPerHour: number // per member: the strap goes out of reach
   x2DropsPerHour: number // per member: the X2 connection drops
   rr: string[] // files of RR intervals in ms, one per line, played in turn; none: the generator
@@ -81,6 +95,12 @@ export const GYM_DEFAULTS: Omit<GymOpts, 'link' | 'log'> = {
   continuous: false,
   pool: 0,
   scale: 1,
+  hours: null,
+  tz: 'Europe/Berlin',
+  week: [2, 5],
+  minutes: [30, 80],
+  clock: 0,
+  firstDropSec: 0,
   strapDropsPerHour: 0,
   x2DropsPerHour: 0,
   rr: [],
@@ -112,7 +132,8 @@ export type Profile = { t: number; age: number; kg: number; sex: 'm' | 'f'; hr_r
 // - x2Drops: the X2 connections dropped; reopens: the reopens the logs heard;
 // - visits: the workouts the member started; leaves: those that ended with the
 //   member leaving the floor before the run ended;
-// - workouts: the load profile of each visit, as JSON, with expect.
+// - workouts: the load profile of each visit, as JSON, with expect;
+// - arrivals: in the club mode, the planned arrival of each visit played.
 export type MemberRun = {
   user: string
   dir: string
@@ -127,12 +148,19 @@ export type MemberRun = {
   visits: number
   leaves: number
   workouts: string[]
+  arrivals: number[]
   error: string
 }
 
-// The members' user names: gym01, gym02 ...
-export function UserOf(i: number): string {
-  return `gym${String(i + 1).padStart(2, '0')}`
+// The members' user names: gym01, gym02 ..., and in the club mode of a pool
+// of POOL members m001, m002 ...
+export function UserOf(i: number, pool = 0): string {
+  return pool ? `m${String(i + 1).padStart(Math.max(3, String(pool).length), '0')}` : `gym${String(i + 1).padStart(2, '0')}`
+}
+
+// The strap of member I: SIM001 ..., and in the club mode CLUB0001 ...
+function DevOf(i: number, club: boolean): string {
+  return club ? `polar-h10:CLUB${String(i + 1).padStart(4, '0')}` : `polar-h10:SIM${String(i + 1).padStart(3, '0')}`
 }
 
 // Read a file of RR intervals: one number of ms per line; other lines skip.
@@ -232,6 +260,14 @@ function Sleep(ms: number, stop: Promise<void>): Promise<void> {
 // workout.
 type EndWhy = 'leave' | 'deadline' | 'stop'
 
+// A visit of the club mode as the member plays it: its length in seconds of
+// real time, whether it is easy, and its planned arrival on the club's clock.
+type Planned = { sec: number; startAt: number; easy: boolean; arrival: number }
+
+// How long before a planned arrival the member's client logs in and opens the
+// streams.
+const SETUP_LEAD_MS = 15000
+
 // A member of the club: the traits the seed gives it, and the visit it makes
 // now, from setup() to close().
 class Member {
@@ -245,6 +281,10 @@ class Member {
   private cap: number | null
   private battery: number
   private created = false
+  // whether the member's home and streams exist
+  made = false
+  // settles when the run stops
+  stopped: Promise<void> = new Promise(() => {})
   private link: Link | null = null
   private feed: MemberFeed | null = null
   private limitsLog: AppendLog | null = null
@@ -262,11 +302,15 @@ class Member {
   // the records queued and the reopens of the visits before this one
   private past = { queued: 0, reopens: 0 }
 
-  constructor(o: GymOpts, i: number) {
+  // FIRST: whether a member of the run took the first drops of firstDropSec
+  private first: { taken: boolean }
+
+  constructor(o: GymOpts, i: number, pool: number, first: { taken: boolean }) {
     this.o = o
     this.i = i
+    this.first = first
     this.r = new Rand(o.seed).fork(i + 1)
-    const user = UserOf(i)
+    const user = UserOf(i, o.hours ? pool : 0)
     const r = this.r
     const age = Math.round(r.range(20, 65))
     this.restBpm = Math.round(r.range(50, 75))
@@ -282,7 +326,7 @@ class Member {
     this.run = {
       user,
       dir: `${o.home}/${user}/heart`,
-      dev: `polar-h10:SIM${String(i + 1).padStart(3, '0')}`,
+      dev: DevOf(i, o.hours !== null),
       limits: {
         t: Date.now(),
         by: 'sim',
@@ -300,17 +344,19 @@ class Member {
       visits: 0,
       leaves: 0,
       workouts: [],
+      arrivals: [],
       error: '',
     }
   }
 
-  // Get ready for a visit whose workout and strap SEED picks: the member's
-  // client logs in, creates the streams and opens them; the limits go out at
-  // the member's first visit of the run.
-  async setup(seed: number): Promise<void> {
+  // Get ready for a visit whose workout and strap SEED picks, and in the club
+  // mode PLAN sets the length and the load of: the member's client logs in,
+  // creates the streams and opens them; the limits go out at the member's first
+  // visit of the run.
+  async setup(seed: number, plan: Planned | null = null): Promise<void> {
     const { o, run } = this
     this.state = 'waiting'
-    const source = this.Source(seed)
+    const source = this.Source(seed, plan)
     const watched = Watched(source)
     this.ended = watched.done
     // the strap powers on at the start, so the workout's first beat comes then
@@ -320,16 +366,10 @@ class Member {
     const feed = new MemberFeed(link.client, { dir: run.dir, dev: run.dev, club: o.club, onPush: o.expect ? (s, text) => run.expected[s].push(text) : undefined })
     this.feed = feed
     await link.ready
-    if (!this.created) {
+    if (!this.made) {
       const admin = new Admin(link.client)
       try {
-        for (const d of [`${o.home}/${run.user}`, run.dir, '/club', `/club/${o.club}`]) {
-          await admin.createDir(d)
-        }
-        for (const s of [...FEED_STREAMS, 'limits', 'profile', ...o.empty]) {
-          await admin.createStream(`${run.dir}/${s}`)
-        }
-        await admin.createStream(`/club/${o.club}/floor`)
+        await this.create(admin)
       } finally {
         admin.close()
       }
@@ -348,6 +388,18 @@ class Member {
       this.created = true
     }
     this.floor = await openWriter(link.client, `/club/${o.club}/floor`, 'lane')
+  }
+
+  // Create the member's home and streams, and the floor, through ADMIN; a
+  // create of a name that is there succeeds.
+  async create(admin: Admin): Promise<void> {
+    const { o, run } = this
+    for (const d of [`${o.home}/${run.user}`, run.dir, '/club', `/club/${o.club}`]) {
+      await admin.createDir(d)
+    }
+    await Promise.all([...FEED_STREAMS, 'limits', 'profile', ...o.empty].map((s) => admin.createStream(`${run.dir}/${s}`)))
+    await admin.createStream(`/club/${o.club}/floor`)
+    this.made = true
   }
 
   // Start the workout: the strap connects and the drops begin.  T0 is the
@@ -381,6 +433,30 @@ class Member {
         this.run.x2Drops++
       }
     })
+    // the first member to start drops each kind once, so a short run sees both
+    if (this.o.firstDropSec > 0 && !this.first.taken) {
+      this.first.taken = true
+      const sec = this.o.firstDropSec
+      if (this.o.strapDropsPerHour > 0) {
+        this.timers.push(
+          realClock.after(sec * 1000, () => {
+            if (emu.up) {
+              this.run.strapDrops.push(Date.now())
+            }
+            emu.drop(5000)
+          }),
+        )
+      }
+      if (this.o.x2DropsPerHour > 0) {
+        this.timers.push(
+          realClock.after((sec + 2) * 1000, () => {
+            if (link.drop()) {
+              this.run.x2Drops++
+            }
+          }),
+        )
+      }
+    }
     for (const [user, sec] of this.o.nocontact) {
       if (user === this.run.user) {
         this.timers.push(realClock.after(t0 + sec * 1000 - Date.now(), () => emu.setContact(false)))
@@ -433,9 +509,12 @@ class Member {
   // Make one visit of a continuous run: get ready, train until the workout
   // ends, leave, and wait until every stream holds every record.  STOPPING
   // says that the run stopped, so the member leaves at once.
-  async visit(seed: number, t0: number, stopping: () => boolean): Promise<void> {
+  async visit(seed: number, t0: number, stopping: () => boolean, plan: Planned | null = null): Promise<void> {
     try {
-      await this.setup(seed)
+      await this.setup(seed, plan)
+      if (plan && !stopping()) {
+        await Sleep(plan.startAt - Date.now(), this.stopped)
+      }
       if (stopping()) {
         this.end('stop')
       } else {
@@ -501,10 +580,19 @@ class Member {
   }
 
   // The beats of a visit whose workout SEED picks: a recording, or a
-  // generated workout of the member's traits.
-  private Source(seed: number): BeatSource {
+  // generated workout of the member's traits, which PLAN stretches to its
+  // length and lightens when easy.
+  private Source(seed: number, plan: Planned | null): BeatSource {
     const { o, run } = this
-    let profile = Stretched(RandomWorkout(seed), o.scale)
+    const base = RandomWorkout(seed)
+    let profile = Stretched(base, o.scale)
+    if (plan) {
+      profile = Stretched(base, plan.sec / base.reduce((n, g) => n + g.sec, 0))
+      if (plan.easy) {
+        profile = Scaled(profile, EASY_LOAD)
+      }
+      run.arrivals.push(plan.arrival)
+    }
     if (o.over.includes(run.user)) {
       // the load ramps to max in 20 s, and the heart rate follows it with its lag
       profile = [{ sec: 20, from: 0.3, to: 1 }, { sec: 3600, from: 1, to: 1 }]
@@ -584,13 +672,21 @@ class Member {
 
 // Run the gym, and return what it did to each member of the club.
 export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
-  const size = o.continuous ? Math.max(o.n, o.pool || 2 * o.n) : o.n
-  const members = Array.from({ length: size }, (_, i) => new Member(o, i))
+  const club = o.hours ? ClubOf(o) : null
+  const size = PoolSize(o)
+  const first = { taken: false }
+  const members = Array.from({ length: size }, (_, i) => new Member(o, i, size, first))
   let stopDone: () => void = () => {}
   const stop = new Promise<void>((done) => (stopDone = done))
+  for (const m of members) {
+    m.stopped = stop
+  }
   let stopping = false
   let pausing = 0
   const t0 = Date.now()
+  // the club's clock at real time NOW
+  const c0 = o.clock || t0
+  const clock = (now: number) => c0 + (now - t0) / o.scale
   const status = (now: number) => {
     const c = members.map((m) => m.counts())
     const on = members.filter((m) => m.state === 'on').length
@@ -598,15 +694,73 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
     o.log(
       `sim.status  sec:${Math.round((now - t0) / 1000)}  on:${on}  queued:${Sum(c, 'queued')}  waiting:${Sum(c, 'waiting')}  ` +
         `strap_drops:${members.reduce((n, m) => n + m.run.strapDrops.length, 0)}  x2_drops:${members.reduce((n, m) => n + m.run.x2Drops, 0)}  reopens:${Sum(c, 'reopens')}` +
-        (o.continuous ? `  visits:${visits}  pausing:${pausing}` : ''),
+        (o.continuous || club ? `  visits:${visits}  pausing:${pausing}` : '') +
+        (club ? `  clock:${Local(clock(now), o.tz)}  target:${club.target(size, clock(now)).toFixed(1)}` : ''),
     )
   }
   const count = (state: Member['state']) => members.filter((m) => m.state === state).length
-  const tick = (now: number) => o.observe?.({ sec: (now - t0) / 1000, on: count('on'), waiting: count('waiting'), leaving: count('done'), pausing })
+  const tick = (now: number) =>
+    o.observe?.({ sec: (now - t0) / 1000, on: count('on'), waiting: count('waiting'), leaving: count('done'), pausing, clock: club ? clock(now) : undefined })
 
   let slots: Promise<void>[] = []
   let starts: (() => void)[] = []
-  if (o.continuous) {
+  // the club mode's next step: start the visits that arrive within two seconds
+  let plan: (now: number) => void = () => {}
+  if (club) {
+    o.log(
+      `sim.setup  members:${o.n}  pool:${size}  club:${o.club}  home:${o.home}  mode:club  hours:${o.hours!.join('-')}  tz:${o.tz}  ` +
+        `week:${o.week.join('-')}  minutes:${o.minutes.join('-')}  scale:${o.scale}  clock:${Local(c0, o.tz)}`,
+    )
+    const hourly = club.hourly(size)
+    o.log(`sim.setup  target by hour: ${hourly.map((x, h) => `${h}:${x.toFixed(0)}`).join(' ')}  member-hours a day:${hourly.reduce((a, b) => a + b, 0).toFixed(0)}`)
+    const cleared = await ClearFloor(o, new Set(members.map((m) => m.run.user)))
+    if (cleared.length) {
+      o.log(`sim.setup  marked out the members a stopped gym left on the floor: ${cleared.join(',')}`)
+    }
+    await CreateAll(o, members)
+    o.log(`sim.club  ready  members:${size}`)
+    const queue: Visit[] = []
+    // the timers of the visits to come, and the visits on their way
+    const timers = new Set<() => void>()
+    const visiting = new Set<Promise<void>>()
+    starts = [() => timers.forEach((c) => c())]
+    slots = [new Promise<void>((done) => stop.then(() => setTimeout(() => Promise.all([...visiting]).then(() => done()), 0)))]
+    let next = 0
+    let day = club.dayOf(clock(Date.now())) - 1
+    plan = (now: number) => {
+      const cnow = clock(now)
+      const horizon = clock(now + 2000)
+      for (; day <= club.dayOf(horizon); day++) {
+        queue.push(...club.day(day, size))
+      }
+      for (; next < queue.length && queue[next].t <= horizon; next++) {
+        const v = queue[next]
+        const end = v.t + v.min * 60000
+        // a visit the run starts in its middle plays what is left of it, when at least 10 minutes are
+        if (end - Math.max(v.t, cnow) < 600000) {
+          continue
+        }
+        // the member gets ready SETUP_LEAD_MS before the arrival, so the workout starts on time
+        const cancel = realClock.after(Math.max(0, (v.t - cnow) * o.scale - SETUP_LEAD_MS), () => {
+          timers.delete(cancel)
+          const m = members[v.member]
+          if (stopping || m.state !== 'idle') {
+            return
+          }
+          const real = (c: number) => t0 + (c - c0) * o.scale
+          const startAt = Math.max(Date.now(), real(v.t))
+          const sec = (real(end) - startAt) / 1000
+          const seed = (Math.imul(o.seed, 0x9e3779b1) ^ Math.imul(v.member + 1, 0x85ebca6b) ^ Math.floor(v.t / 60000)) >>> 0
+          const p: Promise<void> = m.visit(seed, t0, () => stopping, { sec, startAt, easy: v.easy, arrival: v.t }).finally(() => visiting.delete(p))
+          visiting.add(p)
+        })
+        timers.add(cancel)
+      }
+      queue.splice(0, next)
+      next = 0
+    }
+    plan(Date.now())
+  } else if (o.continuous) {
     // the visits draw from the start time too, so a restarted gym plays new workouts
     const vr = new Rand(o.seed).fork(t0 % 0x7fffffff)
     o.log(`sim.setup  members:${o.n}  pool:${size}  club:${o.club}  home:${o.home}  mode:continuous  scale:${o.scale}`)
@@ -646,8 +800,9 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
   for (;;) {
     await Sleep(1000, new Promise(() => {}))
     const now = Date.now()
+    plan(now)
     const deadline = o.sec > 0 && now - t0 >= o.sec * 1000
-    const all = members.map((m) => m.poll()).every(Boolean) && !o.continuous
+    const all = members.map((m) => m.poll()).every(Boolean) && !o.continuous && !club
     const signaled = o.signal?.aborted ?? false
     tick(now)
     if (now - last >= 10000 || deadline || all || signaled) {
@@ -660,7 +815,7 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
       break
     }
     if (deadline || all) {
-      why = o.continuous ? 'stop' : 'deadline'
+      why = o.continuous || club ? 'stop' : 'deadline'
       break
     }
   }
@@ -683,7 +838,7 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
       }
     }
   }, 10000)
-  const flushed = o.continuous ? Promise.all(slots) : Promise.all(members.map((m) => m.flush()))
+  const flushed = o.continuous || club ? Promise.all(slots) : Promise.all(members.map((m) => m.flush()))
   if (why === 'stop' && o.signal?.aborted) {
     let late = true
     await Promise.race([flushed.then(() => (late = false)), new Promise((done) => setTimeout(done, STOP_FLUSH_MS))])
@@ -698,6 +853,43 @@ export async function RunGym(o: GymOpts): Promise<MemberRun[]> {
     m.close()
   }
   return members.map((m) => m.run)
+}
+
+// The members of the pool of a run of O.
+export function PoolSize(o: Omit<GymOpts, 'link' | 'log'>): number {
+  return o.hours ? Math.max(o.n, o.pool || ClubOf(o).poolFor(o.n)) : o.continuous ? Math.max(o.n, o.pool || 2 * o.n) : o.n
+}
+
+// The planner of the club mode's week.
+export function ClubOf(o: Omit<GymOpts, 'link' | 'log'>): Club {
+  return new Club({ open: o.hours![0], close: o.hours![1], tz: o.tz, week: o.week, minutes: o.minutes, seed: o.seed })
+}
+
+// The local time T in time zone TZ, as 2027-01-04T06:00.
+function Local(t: number, tz: string): string {
+  return new Date(t).toLocaleString('sv-SE', { timeZone: tz, hour12: false }).replace(' ', 'T').slice(0, 16)
+}
+
+// The members of the pool at once.
+const CREATE_BATCH = 20
+
+// Create the home and streams of every member, a batch at a time, over one
+// link, so the userprocs list each member at their next start.
+async function CreateAll(o: GymOpts, members: Member[]): Promise<void> {
+  const link = o.link('create')
+  try {
+    await link.ready
+    const admin = new Admin(link.client)
+    try {
+      for (let i = 0; i < members.length; i += CREATE_BATCH) {
+        await Promise.all(members.slice(i, i + CREATE_BATCH).map((m) => m.create(admin)))
+      }
+    } finally {
+      admin.close()
+    }
+  } finally {
+    link.client.leave()
+  }
 }
 
 function Sum<K extends string>(xs: Record<K, number>[], k: K): number {
